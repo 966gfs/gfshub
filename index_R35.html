@@ -2891,7 +2891,7 @@
             };
 
             presets.unshift(newPreset);
-            await r35Log("생산·인원 계산기","등록",newPreset.name);
+            await r35Log("생산·인원 계산기","등록",newPreset.name+" · 목표 수량 "+targetQty+" EA / 인원 "+workers+"명 / 예상 "+totalHours+"시간");
             localStorage.setItem('calc_presets', JSON.stringify(presets));
             renderCalcPresetsTable();
 
@@ -3758,6 +3758,7 @@
             if (stockTogglePending.has(id)) return;
             const r = replacements.find(x => x.id === id);
             if (!r) return;
+            r39CaptureReplacementBaseline(replacements);
             const old = r.useRemainingStock;
             const next = old === '사용' ? '미사용' : '사용';
             const wasDirty = isReplacementListDirty;
@@ -4168,6 +4169,7 @@
             }
 
             const previous = replacements.slice();
+            r39CaptureReplacementBaseline(previous);
             const wasDirty = isReplacementListDirty;
             const previousPending = pendingReplacementCount;
             const button = document.getElementById("replacementSaveButton");
@@ -4259,6 +4261,7 @@
 
         async function deleteReplacement(id) {
             if (confirm("해당 표시면 교체 요청 내역을 삭제하시겠습니까?")) {
+                r39CaptureReplacementBaseline(replacements);
                 r35StageDelete("faceplate_replacements", replacements.find(x=>x.id===id));
                 replacements = replacements.filter(r => r.id !== id);
                 markReplacementDirty(1);
@@ -4673,16 +4676,18 @@
                 }
             };
             try {
-                try { const old=localStorage.getItem("calc_manual_saved_state"); saveCalcStateManually(); if(old!==localStorage.getItem("calc_manual_saved_state")) await r35Log("생산·인원 계산기","수정","계산 조건 저장"); } catch(e) {errors.push('계산기: '+e.message);}
+                try { const old=localStorage.getItem("calc_manual_saved_state"); saveCalcStateManually(); if(old!==localStorage.getItem("calc_manual_saved_state")) {const a=JSON.parse(old||"{}"),b=JSON.parse(localStorage.getItem("calc_manual_saved_state"));await r35Log("생산·인원 계산기",old?"수정":"등록",(b.itemName||"계산 조건")+" · "+Object.keys(b).filter(k=>a[k]!==b[k]).map(k=>k+": "+(a[k]??"-")+" → "+b[k]).join(" / "));} } catch(e) {errors.push('계산기: '+e.message);}
                 try {
                     const oldD=await loadDataFromLocalDB(); await r35CommitDeletes('defects',d,cloud); await saveAllToLocalDB(d); await writeCloud('defects',d); await r35Diff('불량 관리 대장',oldD,d); await r38FinishRestores('defects',d);
                     if (JSON.stringify(defects)===JSON.stringify(d)) {isDefectListDirty=false; pendingDefectCount=0; updateDefectDirtyStatus();}
                 } catch(e) {errors.push('불량: '+e.message);}
                 try {
-                    const oldR=await loadReplacementsFromLocalDB(); await r35CommitDeletes('faceplate_replacements',r,cloud); await saveAllReplacementsToLocalDB(r);
+                    const oldR=r39ReplacementBaseline ?? await loadReplacementsFromLocalDB(); await r35CommitDeletes('faceplate_replacements',r,cloud); await saveAllReplacementsToLocalDB(r);
                     localStorage.setItem('gfs_faceplate_aggregated_snapshot',JSON.stringify({savedAt:new Date().toISOString(),rows:aggregateRemainingStock(r)}));
-                    await writeCloud('faceplate_replacements',r); await r35Diff('표시면 교체 리스트',oldR,r); await r38FinishRestores('faceplate_replacements',r);
+                    await writeCloud('faceplate_replacements',r); await r35Diff('표시면 교체 리스트',oldR,r); await r39InventoryDiff(oldR,r); await r38FinishRestores('faceplate_replacements',r);
+                    r39ReplacementBaseline=JSON.parse(JSON.stringify(r));
                     if (JSON.stringify(replacements)===JSON.stringify(r)) {
+                        r39ReplacementBaseline=null;
                         isReplacementListDirty=false; pendingReplacementCount=0; updateReplacementDirtyStatus();
                         isInventoryListDirty=false; pendingInventoryCount=0; updateInventoryDirtyStatus();
                         document.getElementById('invSaveStatusText').textContent=cloud?'저장 완료 (DB)':'저장 완료 (이 기기)';
@@ -4742,6 +4747,14 @@ window.printCurrentReport = function(button) {
 <dialog id="r35Dialog" class="no-print"><div style="display:flex;gap:12px;align-items:center;justify-content:space-between"><h2 id="r35Title" style="font-size:20px;font-weight:bold"></h2><button onclick="document.getElementById('r35Dialog').close()">닫기</button></div><p style="font-size:12px;color:#64748b;margin:12px 0">DB 연결 시 공동 기록을 조회합니다. 미연결 시 이 기기의 기록만 표시합니다. 기존 기기 기록은 자동 이전하지 않습니다. 휴지통은 자동 삭제하지 않습니다.</p><div id="r37Filter" style="display:none;margin:12px 0;align-items:center;gap:10px"><label for="r37Days">조회 기간</label><select id="r37Days" onchange="r35Open('history')" style="border:1px solid #cbd5e1;border-radius:8px;padding:6px"><option value="7">최근 7일</option><option value="30">최근 30일</option><option value="0">전체 이력</option></select><span id="r37Count"></span></div><div id="r35Rows"></div></dialog>
 <script>
 const r35Pending=new Map();
+let r39ReplacementBaseline=null;
+function r39CaptureReplacementBaseline(rows){if(r39ReplacementBaseline===null)r39ReplacementBaseline=JSON.parse(JSON.stringify(rows));}
+async function r39InventoryDiff(before,after){
+ const key=x=>JSON.stringify([x.item,x.type,x.direction].map(v=>String(v||'').replace(/\s/g,'').toLowerCase()));
+ const a=new Map(aggregateRemainingStock(before).map(x=>[key(x),x]));
+ const b=new Map(aggregateRemainingStock(after).map(x=>[key(x),x]));
+ for(const k of new Set([...a.keys(),...b.keys()])){const old=a.get(k),next=b.get(k),x=next||old;const q1=old?.currentQty||0,q2=next?.currentQty||0;if(q1===q2)continue;await r35Log('표시면 재고관리',!old?'등록':!next?'삭제':'수정',[x.item,x.type,x.direction].join(' / ')+' · 자동 집계 재고 '+q1+' → '+q2+' EA');}
+}
 const r35DB=new Promise((resolve,reject)=>{const q=indexedDB.open('GFS_R35_Audit',1);q.onupgradeneeded=()=>q.result.createObjectStore('records',{keyPath:'key'});q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
 async function r35LocalPut(row){const db=await r35DB;return new Promise((ok,no)=>{const t=db.transaction('records','readwrite');t.objectStore('records').put(row);t.oncomplete=ok;t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)})}
 async function r35LocalRead(){const db=await r35DB;return new Promise((ok,no)=>{const q=db.transaction('records').objectStore('records').getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
@@ -4764,13 +4777,13 @@ async function r38FinishRestores(kind,rows){for(const [key,x] of r38Restores){if
 function r35Key(){return Date.now()+'-'+Math.random().toString(36).slice(2)}
 function r35Name(x){return x?.itemType||x?.item||x?.name||x?.id||'미지정'}
 async function r35Log(menu,action,detail){await r35Put({key:r35Key(),type:'history',menu,action,detail,time:new Date().toISOString()})}
-async function r35Diff(menu,before,after){const m=new Map((before||[]).map(x=>[x.id,x]));for(const x of after){const old=m.get(x.id);if(!old)await r35Log(menu,'등록',r35Name(x));else {const fields=[...new Set([...Object.keys(old),...Object.keys(x)])].filter(k=>JSON.stringify(old[k])!==JSON.stringify(x[k]));if(fields.length)await r35Log(menu,'수정',r35Name(x)+' · '+fields.map(k=>/photo/i.test(k)?'사진 변경':k+': '+String(old[k]??'').slice(0,100)+' → '+String(x[k]??'').slice(0,100)).join(' / '));}}}
+async function r35Diff(menu,before,after){const m=new Map((before||[]).map(x=>[x.id,x]));for(const x of after){const old=m.get(x.id);if(!old){if(![...r38Restores.values()].some(v=>v.row.id===x.id))await r35Log(menu,'등록',r35Name(x));}else {const fields=[...new Set([...Object.keys(old),...Object.keys(x)])].filter(k=>JSON.stringify(old[k])!==JSON.stringify(x[k]));if(fields.length)await r35Log(menu,'수정',r35Name(x)+' · '+fields.map(k=>/photo/i.test(k)?'사진 변경':k+': '+String(old[k]??'').slice(0,100)+' → '+String(x[k]??'').slice(0,100)).join(' / '));}}}
 function r35StageDelete(kind,row){if(row)r35Pending.set(kind+':'+row.id,{kind,row:JSON.parse(JSON.stringify(row)),key:r35Key(),time:new Date().toISOString()})}
 async function r35CommitDeletes(kind,rows,cloud){for(const [id,x] of r35Pending){if(x.kind!==kind)continue;if(rows.some(r=>r.id===x.row.id)){r35Pending.delete(id);continue;}await r35Put({...x,type:'trash',restored:false});if(cloud)await firestoreDb.collection(kind).doc(x.row.id).delete();await r35Log(kind==='defects'?'불량 관리 대장':'표시면 교체 리스트','삭제',r35Name(x.row));r35Pending.delete(id)}}
 async function r35ArchivePreset(row){if(!row)return;await r35Put({key:r35Key(),type:'trash',kind:'calc_presets',row,time:new Date().toISOString(),restored:false});await r35Log('생산·인원 계산기','삭제',r35Name(row))}
 async function r35Last(scope){await r35Put({key:'last',type:'last',time:new Date().toISOString(),scope});await r35RefreshLast()}
 async function r35RefreshLast(){const x=r38Cloud()?(await firestoreDb.collection('gfs_audit').doc('last').get({source:'server'})).data():(await r35LocalRead()).find(x=>x.key==='last');document.getElementById('r35LastText').textContent=x?'마지막 전체 저장: '+(x.serverTime?.toDate()||new Date(x.time)).toLocaleString('ko-KR')+' ('+x.scope+')':'마지막 전체 저장: 기록 없음'}
-async function r35Restore(x){if(!confirm('선택한 데이터를 복원하시겠습니까?'))return;const row=x.row; if(x.kind==='defects'){if(defects.some(v=>v.id===row.id))throw Error('동일 ID가 이미 존재합니다.');defects.push(row);markDefectListDirty();updateYearFilterOptions();renderTable()}else if(x.kind==='faceplate_replacements'){if(replacements.some(v=>v.id===row.id))throw Error('동일 ID가 이미 존재합니다.');replacements.push(row);markReplacementDirty();updateReplacementFilterOptions();renderReplacementTable();renderInventoryTable()}else{const a=JSON.parse(localStorage.getItem('calc_presets')||'[]');if(a.some(v=>v.id===row.id))throw Error('동일 ID가 이미 존재합니다.');if(isFirebaseReady&&firestoreDb)await firestoreDb.collection('calc_presets').doc(row.id).set(row);a.unshift(row);localStorage.setItem('calc_presets',JSON.stringify(a));renderCalcPresetsTable()}if(x.kind==='calc_presets'){await r35Log('생산·인원 계산기','복원',r35Name(row));await r35Put({...x,restored:true});}else r38Restores.set(x.key,x);showToast(x.kind==='calc_presets'?'복원 완료':'복원 반영 · 전체 저장을 눌러주세요.');await r35Open('trash')}
+async function r35Restore(x){if(!confirm('선택한 데이터를 복원하시겠습니까?'))return;const row=x.row; if(x.kind==='defects'){if(defects.some(v=>v.id===row.id))throw Error('동일 ID가 이미 존재합니다.');defects.push(row);markDefectListDirty();updateYearFilterOptions();renderTable()}else if(x.kind==='faceplate_replacements'){if(replacements.some(v=>v.id===row.id))throw Error('동일 ID가 이미 존재합니다.');r39CaptureReplacementBaseline(replacements);replacements.push(row);markReplacementDirty();updateReplacementFilterOptions();renderReplacementTable();renderInventoryTable()}else{const a=JSON.parse(localStorage.getItem('calc_presets')||'[]');if(a.some(v=>v.id===row.id))throw Error('동일 ID가 이미 존재합니다.');if(isFirebaseReady&&firestoreDb)await firestoreDb.collection('calc_presets').doc(row.id).set(row);a.unshift(row);localStorage.setItem('calc_presets',JSON.stringify(a));renderCalcPresetsTable()}if(x.kind==='calc_presets'){await r35Log('생산·인원 계산기','복원',r35Name(row));await r35Put({...x,restored:true});}else r38Restores.set(x.key,x);showToast(x.kind==='calc_presets'?'복원 완료':'복원 반영 · 전체 저장을 눌러주세요.');await r35Open('trash')}
 async function r35Open(type){const d=document.getElementById('r35Dialog'),root=document.getElementById('r35Rows');document.getElementById('r35Title').textContent=type==='trash'?'삭제 데이터 휴지통':'변경 이력';root.replaceChildren();if(!d.open)d.showModal();try{const filter=document.getElementById('r37Filter');filter.style.display=type==='history'?'flex':'none';const days=Number(document.getElementById('r37Days').value);const cutoff=Date.now()-days*86400000;const rows=(await r35Read()).filter(x=>x.type===type&&!x.restored&&!r38Restores.has(x.key)&&(type!=='history'||!days||Date.parse(x.time)>=cutoff)).sort((a,b)=>b.time.localeCompare(a.time));document.getElementById('r37Count').textContent=rows.length+'건';if(!rows.length)root.textContent='기록이 없습니다.';for(const x of rows){const div=document.createElement('div');const t=document.createElement('p');t.textContent=new Date(x.time).toLocaleString('ko-KR')+' · '+(x.menu||({'defects':'불량 관리 대장','faceplate_replacements':'표시면 교체 리스트','calc_presets':'생산·인원 계산기'}[x.kind]))+' · '+(x.action||'삭제');const p=document.createElement('p');p.textContent=x.detail||r35Name(x.row);div.append(t,p);if(type==='trash'){const b=document.createElement('button');b.textContent='복원';b.onclick=()=>r35Restore(x).catch(e=>alert(e.message));div.append(b)}root.append(div)}}catch(e){root.textContent='기록 조회 실패: '+e.message}}
 (()=>{const b=document.getElementById('globalSaveButton');for(const [label,type] of [['변경 이력','history'],['휴지통','trash']]){const el=document.createElement('button');el.type='button';el.className='r35button no-print';el.textContent=label;el.onclick=()=>r35Open(type);b.before(el)}const t=document.createElement('span');t.id='r35LastText';t.className='no-print text-xs text-slate-500';b.after(t);r35RefreshLast().catch(e=>t.textContent='기록 저장소 연결 실패')})();
 </script></body>
