@@ -869,12 +869,12 @@
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
                         <label class="block text-xs font-bold text-slate-700">품목명 <span class="text-blue-600">*</span></label>
-                        <button type="button" onclick="openSettingsModal('items')" class="text-[11px] text-blue-600 hover:text-blue-800 hover:underline flex items-center gap-1">
+                        <button type="button" onclick="openSettingsModal('faceplateItems')" class="text-[11px] text-blue-600 hover:text-blue-800 hover:underline flex items-center gap-1">
                             <i class="fa-solid fa-gear text-[10px]"></i> 품목 목록 관리
                         </button>
                     </div>
                     <div class="relative">
-                        <input type="text" id="formItemType" required list="itemSuggestions" oninput="markModalDirty()" placeholder="품목명을 검색하거나 직접 입력하세요" class="w-full pl-3.5 pr-9 py-2.5 border-2 border-slate-300 rounded-xl text-base font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition shadow-2xs">
+                        <input type="text" id="formItemType" required list="faceplateItemSuggestions" oninput="markModalDirty()" placeholder="품목명을 검색하거나 직접 입력하세요" class="w-full pl-3.5 pr-9 py-2.5 border-2 border-slate-300 rounded-xl text-base font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition shadow-2xs">
                         
                     </div>
                     <datalist id="itemSuggestions">
