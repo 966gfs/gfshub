@@ -2,6 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
+    <meta name="gfs-build-version" content="R35-stable-01">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -4831,6 +4832,17 @@ nav.addEventListener('dragover',e=>{if(!dragging)return;const b=e.target.closest
 nav.addEventListener('drop',e=>{if(!dragging)return;e.preventDefault();const b=e.target.closest('.module-tab');if(b&&b!==dragging){nav.insertBefore(dragging,after(e,b)?b.nextSibling:b);persist()}clear();dragging=null;suppressUntil=Date.now()+250});
 nav.addEventListener('click',e=>{if(Date.now()<suppressUntil){e.preventDefault();e.stopImmediatePropagation()}},true);
 const reset=document.getElementById('moduleVisibilityReset');if(reset){const btn=document.createElement('button');btn.type='button';btn.className=reset.className;btn.textContent='기본 메뉴 순서 복원';btn.onclick=()=>{apply(defaults);persist();showToast('기본 메뉴 순서로 복원했습니다.')};reset.after(btn);const help=document.createElement('p');help.className='gfs-order-help';help.textContent='상단 메뉴를 드래그하여 순서를 변경할 수 있습니다.';btn.after(help)}
+})();
+</script>
+<script>
+(function(){
+const meta=document.querySelector('meta[name="gfs-build-version"]');if(!meta)return;
+const version=meta.content;
+const badge=document.createElement('button');badge.type='button';badge.textContent=version;badge.title='현재 버전 / 클릭하여 최신 버전 확인';badge.style.cssText='font-size:11px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#475569;cursor:pointer';
+const nav=document.querySelector('.module-nav');if(nav){const line=document.createElement('div');line.style.cssText='display:flex;justify-content:flex-end;gap:8px;align-items:center;margin:4px 0';line.append(badge);nav.before(line)}
+let checking=false;
+async function check(manual){if(checking)return;checking=true;try{const url=new URL(location.pathname,location.origin);url.searchParams.set('buildcheck',String(Date.now()));const res=await fetch(url.href,{cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);const doc=new DOMParser().parseFromString(await res.text(),'text/html');const latest=doc.querySelector('meta[name="gfs-build-version"]')?.content;if(!latest)throw Error('버전 정보 없음');if(latest!==version){badge.textContent='새 버전 있음 · '+latest;badge.style.color='#b45309';badge.onclick=()=>{if(confirm('전체 저장을 완료했나요? 미저장 내용은 사라질 수 있습니다. 최신 화면을 열까요?')){const next=new URL(location.pathname,location.origin);next.searchParams.set('v',latest);location.assign(next.href)}}}else if(manual){alert('현재 최신 버전입니다: '+version)}}catch(e){if(manual)alert('최신 버전 확인 실패: '+e.message)}finally{checking=false}}
+badge.onclick=()=>check(true);check(false);setInterval(()=>{if(!document.hidden)check(false)},300000);
 })();
 </script>
 </body>
