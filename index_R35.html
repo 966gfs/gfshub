@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-15">
+    <meta name="gfs-build-version" content="R35-stable-16">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -5012,6 +5012,26 @@ const sync=()=>{row.style.display=b.hidden||b.style.display==='none'?'none':''};
 });
 if(Array.isArray(prefs.order))for(const id of prefs.order)if(rows.has(id))bar.append(rows.get(id));
 const reset=document.createElement('button');reset.type='button';reset.className='r35button';reset.textContent='도구 이름·순서 초기화';reset.onclick=()=>{if(confirm('도구 이름과 순서를 기본값으로 되돌릴까요?')){try{localStorage.removeItem(key)}catch(e){};location.reload()}};bar.append(reset);
+})();
+</script>
+<style>
+#headerContainer .r35-excel > .r35-excel-menu{width:max-content!important;min-width:min(360px,calc(100vw - 32px))!important;max-width:calc(100vw - 32px)!important;box-sizing:border-box;padding:12px!important;gap:7px!important;right:0!important;left:auto!important}
+#headerContainer .r35-excel-menu .tool-order-row{gap:8px;grid-template-columns:20px minmax(0,1fr) 28px}
+#headerContainer .r35-excel-menu .tool-order-row>button:first-of-type{display:flex;align-items:center;gap:9px;min-height:38px;padding:8px 12px!important;white-space:nowrap;font-size:14px!important;font-weight:600!important;color:#334155;border:1px solid #e2e8f0;background:#f8fafc;text-align:left}
+#headerContainer .r35-excel-menu .tool-order-row>button:first-of-type:hover{background:#eff6ff;border-color:#bfdbfe}
+#headerContainer .r35-excel-menu .tool-order-row>button:first-of-type i{width:19px;text-align:center;margin:0!important;font-size:16px}
+#headerContainer .r35-excel-menu .tool-edit{color:#64748b!important;width:28px;flex:none;padding:4px!important}
+#headerContainer .r35-excel-menu .tool-edit:hover{color:#2563eb!important;background:#eff6ff}
+#headerContainer .r35-excel-menu>span{padding:8px 10px;background:#ecfdf5;border-radius:8px;color:#047857!important;white-space:normal;overflow-wrap:anywhere;max-width:320px}
+#headerContainer .r35-excel-menu>button:last-child{color:#64748b;font-size:12px!important;text-align:center;border-color:#e2e8f0}
+@media(max-width:480px){#headerContainer .r35-excel-menu .tool-order-row>button:first-of-type{white-space:normal;overflow-wrap:anywhere}}
+</style>
+<script>
+(()=>{const bar=document.querySelector('.r35-excel-menu');if(!bar)return;
+const icons=[['fa-file-excel','#059669'],['fa-print','#6366f1'],['fa-folder-open','#d97706'],['fa-floppy-disk','#0284c7'],['fa-clock-rotate-left','#7c3aed'],['fa-trash','#dc2626']];
+for(const row of bar.querySelectorAll('.tool-order-row')){const n=Number(row.dataset.toolId.split('-').pop()),spec=icons[n],b=row.querySelector('button');if(!spec||!b)continue;let i=b.querySelector('i');if(!i){i=document.createElement('i');b.prepend(i)}i.className='fa-solid '+spec[0];i.style.color=spec[1];i.setAttribute('aria-hidden','true')}
+const status=bar.querySelector(':scope > span');if(status){status.style.fontWeight='600'}
+const reset=bar.querySelector(':scope > button:last-child');if(reset){const i=document.createElement('i');i.className='fa-solid fa-rotate-left mr-2';i.style.color='#64748b';reset.prepend(i)}
 })();
 </script>
 </body>
