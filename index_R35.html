@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-01">
+    <meta name="gfs-build-version" content="R35-stable-02">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -147,7 +147,7 @@
 @media(min-width:1100px){
 #viewReplace .readable-ledger :is(th,td):nth-child(1) {position:sticky;left:0;min-width:112px;width:112px;max-width:112px;z-index:2;}
 #viewReplace .readable-ledger :is(th,td):nth-child(2) {position:sticky;left:112px;min-width:144px;width:144px;max-width:144px;z-index:2;}
-#viewReplace .readable-ledger :is(th,td):nth-child(3) {position:sticky;left:256px;min-width:220px;width:220px;max-width:220px;white-space:normal;overflow-wrap:anywhere;z-index:2;box-shadow:3px 0 5px #0f172a14;}
+#viewReplace .readable-ledger :is(th,td):nth-child(3) {position:sticky;left:256px;min-width:400px;width:400px;max-width:400px;white-space:normal;overflow-wrap:normal;z-index:2;box-shadow:3px 0 5px #0f172a14;}
 #viewReplace .readable-ledger th:nth-child(-n+3){background:#233b59;}
 #viewReplace .readable-ledger td:nth-child(-n+3){background:#fff;}
 #viewReplace .readable-ledger tr:nth-child(even) td:nth-child(-n+3){background:#f5f8fc;}
@@ -188,6 +188,7 @@
  #viewCalc .grid{gap:8px!important;} #viewCalc .p-6,#viewCalc .p-5{padding:8px!important;}
 }
 </style>
+<style>@media screen { #viewReplace #replacementTableBody td.replacement-item-name {white-space:normal!important;word-break:keep-all!important;overflow-wrap:anywhere!important;line-height:1.55!important;height:auto!important;max-height:none!important;overflow:visible!important;text-overflow:clip!important;vertical-align:middle;} #viewReplace #replacementTableBody tr {height:auto!important;max-height:none!important;} }</style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
@@ -3734,7 +3735,7 @@
                 tr.innerHTML = `
                     <td class="px-4 py-3 text-xs text-slate-600 whitespace-nowrap font-medium">${item.requestDate || '-'}</td>
                     <td class="px-4 py-3 text-center whitespace-nowrap">${stockBadge}</td>
-                    <td class="px-4 py-3 text-xs font-bold text-slate-800 whitespace-nowrap">${item.item || '-'}</td>
+                    <td class="px-4 py-3 text-xs font-bold text-slate-800 replacement-item-name">${item.item || '-'}</td>
                     <td class="px-4 py-3 text-center whitespace-nowrap">${typeBadge}</td>
                     <td class="px-4 py-3 text-xs whitespace-nowrap">
                         <span class="px-2.5 py-1 rounded-lg text-xs bg-blue-50 text-blue-700 font-semibold border border-blue-200 inline-flex items-center gap-1">
