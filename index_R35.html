@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-30">
+    <meta name="gfs-build-version" content="R35-stable-31">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -5117,5 +5117,23 @@ apply.onclick=async()=>{if(busy)return;busy=true;apply.disabled=true;try{if(!r38
 #mainContainer #viewReplace table.readable-ledger :is(th,td):nth-child(9){width:9%!important;}
 #mainContainer #viewReplace table.readable-ledger :is(th,td):nth-child(10){width:6%!important;}
 #mainContainer #viewReplace table.readable-ledger :is(th,td):nth-child(11){width:13%!important;}
-#mainContainer #viewReplace table.readable-ledger :is(th,td):nth-child(12){width:6%!important;}#mainContainer #viewReplace #replacementTableBody td:nth-child(11){white-space:pre-line!important;overflow-wrap:anywhere!important;word-break:keep-all!important;}#mainContainer #viewReplace #replacementTableBody td:nth-child(5) span{display:inline-block!important;white-space:normal!important;word-break:keep-all!important;}}</style></body>
+#mainContainer #viewReplace table.readable-ledger :is(th,td):nth-child(12){width:6%!important;}#mainContainer #viewReplace #replacementTableBody td:nth-child(11){white-space:pre-line!important;overflow-wrap:anywhere!important;word-break:keep-all!important;}#mainContainer #viewReplace #replacementTableBody td:nth-child(5) span{display:inline-block!important;white-space:normal!important;word-break:keep-all!important;}}</style>
+<style>
+#mainContainer table.gfs-column-layout thead th{text-align:center!important;cursor:grab;user-select:none}
+#mainContainer table.gfs-column-layout thead th.gfs-col-target{outline:2px solid #2563eb;outline-offset:-2px;background:#dbeafe!important}
+#mainContainer table.gfs-column-layout thead th:active{cursor:grabbing}
+.gfs-column-reset{font-size:12px;color:#64748b;border:1px solid #cbd5e1;border-radius:7px;padding:4px 8px;background:white}
+</style>
+<script>
+(()=>{const ids=['issueBody','defectTableBody','replacementTableBody','inventoryTableBody','calcPresetTableBody'];
+for(const id of ids){const body=document.getElementById(id),table=body?.closest('table'),head=table?.tHead?.rows[0];if(!head)continue;const headers=Array.from(head.cells),n=headers.length;if(n<2)continue;const key='gfs_column_order_v1_'+id,base=headers.map((_,i)=>i);let order=base.slice(),drag=null;try{const v=JSON.parse(localStorage.getItem(key)||'null');if(Array.isArray(v)&&v.length===n&&new Set(v).size===n&&v.every(x=>Number.isInteger(x)&&x>=0&&x<n))order=v}catch(e){}
+table.classList.add('gfs-column-layout');headers.forEach((h,i)=>{h.dataset.gfsColumn=i;h.draggable=true;h.title='드래그하여 열 순서 변경';h.addEventListener('dragstart',e=>{drag=i;e.dataTransfer.setData('text/plain',String(i));e.dataTransfer.effectAllowed='move'});h.addEventListener('dragover',e=>{if(drag!==null&&drag!==i){e.preventDefault();h.classList.add('gfs-col-target')}});h.addEventListener('dragleave',()=>h.classList.remove('gfs-col-target'));h.addEventListener('dragend',()=>{drag=null;headers.forEach(x=>x.classList.remove('gfs-col-target'))});h.addEventListener('drop',e=>{e.preventDefault();h.classList.remove('gfs-col-target');if(drag===null||drag===i)return;const next=order.filter(x=>x!==drag),at=next.indexOf(i)+(e.clientX>h.getBoundingClientRect().left+h.getBoundingClientRect().width/2?1:0);next.splice(at,0,drag);order=next;persist();apply()})});
+const persist=()=>{try{localStorage.setItem(key,JSON.stringify(order))}catch(e){showToast('열 순서 저장 실패',true)}};
+function arrange(row){const cells=Array.from(row.cells);if(cells.length!==n||cells.some(c=>c.colSpan!==1))return;cells.forEach((c,i)=>{if(c.dataset.gfsColumn===undefined)c.dataset.gfsColumn=i});const map=new Map(cells.map(c=>[Number(c.dataset.gfsColumn),c]));if(map.size!==n)return;if(cells.some((c,i)=>Number(c.dataset.gfsColumn)!==order[i]))for(const i of order)row.append(map.get(i))}
+const observer=new MutationObserver(()=>apply());function apply(){observer.disconnect();try{arrange(head);for(const row of body.rows)arrange(row)}finally{observer.observe(body,{childList:true,subtree:true})}}
+const reset=document.createElement('button');reset.type='button';reset.className='gfs-column-reset no-print';reset.textContent='열 순서 초기화';reset.onclick=()=>{order=base.slice();persist();apply()};const holder=document.createElement('div');holder.className='no-print';holder.style.cssText='display:flex;justify-content:flex-end;padding:4px 8px';holder.append(reset);table.parentElement.before(holder);apply();
+}
+})();
+</script>
+</body>
 </html>
