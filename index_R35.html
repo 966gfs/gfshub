@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-08">
+    <meta name="gfs-build-version" content="R35-stable-09">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -457,7 +457,7 @@
                     <div class="flex items-center gap-2 flex-wrap">
                         <button onclick="exportToCSV()" class="inline-flex items-center space-x-1.5 bg-white hover:bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg border border-slate-300 font-semibold transition shadow-2xs hover:border-slate-400" title="현재 표의 내역을 엑셀 CSV 파일로 저장">
                             <i class="fa-solid fa-file-excel text-emerald-600"></i>
-                            <span>엑셀(CSV)</span>
+                            <span>엑셀(XLSX)</span>
                         </button>
 
                         <button type="button" onclick="window.printCurrentReport(this)" class="inline-flex items-center space-x-1.5 bg-white hover:bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg border border-slate-300 font-semibold transition shadow-2xs hover:border-slate-400" title="A4 보고서 인쇄 미리보기">
@@ -806,7 +806,7 @@
                     <div class="flex items-center gap-2 flex-wrap">
                         <button onclick="exportReplacementsToCSV()" class="inline-flex items-center space-x-1.5 bg-white hover:bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg border border-slate-300 font-semibold transition shadow-2xs hover:border-slate-400" title="현재 표의 교체 내역을 엑셀 CSV 파일로 저장">
                             <i class="fa-solid fa-file-excel text-emerald-600"></i>
-                            <span>엑셀(CSV)</span>
+                            <span>엑셀(XLSX)</span>
                         </button>
 
                         <button type="button" onclick="window.printCurrentReport(this)" class="inline-flex items-center space-x-1.5 bg-white hover:bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg border border-slate-300 font-semibold transition shadow-2xs hover:border-slate-400" title="A4 보고서 인쇄 미리보기">
@@ -883,7 +883,7 @@
 <input id="invSearchInput" oninput="renderInventoryTable()" placeholder="품목, 단면/양면, 교체방향 검색" class="border rounded-xl px-4 py-2 text-sm flex-grow">
                 <div hidden style="display:none!important"><button id="btnSaveInventory" type="button" onclick="commitInventoryToDB()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition shadow-sm whitespace-nowrap"><i class="fa-solid fa-floppy-disk"></i><span id="btnSaveInventoryText">저장</span></button></div>
                 <span id="invSaveStatusBadge" class="text-xs text-slate-500"><span id="invSaveStatusText" role="status" aria-live="polite">교체 리스트 연동</span></span>
-                <button onclick="exportInventoryToCSV()" class="border rounded-lg px-3 py-2 text-xs">엑셀(CSV)</button>
+                <button onclick="exportInventoryToCSV()" class="border rounded-lg px-3 py-2 text-xs">엑셀(XLSX)</button>
                 <button type="button" onclick="window.printCurrentReport(this)" class="border rounded-lg px-3 py-2 text-xs">보고서 인쇄</button>
                 <p class="w-full text-xs text-slate-500">교체 요청일 기준으로 현재 미사용 내역을 자동 합산합니다. 사용으로 변경하면 해당 수량이 제외됩니다.</p>
             </div>
@@ -893,7 +893,7 @@
         </div>
 <section id="viewIssue" class="hidden space-y-6">
 <div class="grid grid-cols-2 gap-4"><div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm"><p class="text-sm text-slate-500">총 불출 요청 건수</p><strong id="issueCount" class="text-2xl text-slate-900">0</strong></div><div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm"><p class="text-sm text-slate-500">검정일자 미등록</p><strong id="issuePending" class="text-2xl text-amber-600">0</strong></div></div>
-<div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap gap-2 items-center no-print"><select id="issueYear" onchange="renderIssue()" class="border border-slate-300 rounded-xl px-3 py-2.5 text-sm"><option value="">전체 연도</option></select><select id="issueMonth" onchange="renderIssue()" class="border border-slate-300 rounded-xl px-3 py-2.5 text-sm"><option value="">전체 월</option></select><input id="issueSearch" oninput="renderIssue()" placeholder="품목, 출고이동요청번호, 비고 검색" class="flex-1 min-w-[180px] border border-slate-300 rounded-xl px-4 py-2.5 text-sm"><button onclick="issueReset()" class="border rounded-xl px-3 py-2.5 text-sm">필터 초기화</button><button onclick="issueCSV()" class="border rounded-xl px-3 py-2.5 text-sm">엑셀(CSV)</button><button onclick="window.printCurrentReport(this)" class="border rounded-xl px-3 py-2.5 text-sm">보고서 인쇄</button><button onclick="openIssue()" class="bg-blue-600 text-white rounded-xl px-4 py-2.5 text-sm font-bold">+ 불출 내역 등록</button></div>
+<div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap gap-2 items-center no-print"><select id="issueYear" onchange="renderIssue()" class="border border-slate-300 rounded-xl px-3 py-2.5 text-sm"><option value="">전체 연도</option></select><select id="issueMonth" onchange="renderIssue()" class="border border-slate-300 rounded-xl px-3 py-2.5 text-sm"><option value="">전체 월</option></select><input id="issueSearch" oninput="renderIssue()" placeholder="품목, 출고이동요청번호, 비고 검색" class="flex-1 min-w-[180px] border border-slate-300 rounded-xl px-4 py-2.5 text-sm"><button onclick="issueReset()" class="border rounded-xl px-3 py-2.5 text-sm">필터 초기화</button><button onclick="issueCSV()" class="border rounded-xl px-3 py-2.5 text-sm">엑셀(XLSX)</button><button onclick="window.printCurrentReport(this)" class="border rounded-xl px-3 py-2.5 text-sm">보고서 인쇄</button><button onclick="openIssue()" class="bg-blue-600 text-white rounded-xl px-4 py-2.5 text-sm font-bold">+ 불출 내역 등록</button></div>
 <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm print-container"><div class="p-4 text-sm font-bold text-slate-700" id="issueResult"></div><div class="overflow-x-auto"><table class="readable-ledger min-w-full text-left"><thead class="bg-slate-100 text-sm font-bold text-slate-700"><tr><th class="px-4 py-3 whitespace-nowrap">요청일</th><th class="px-4 py-3">품목</th><th class="px-4 py-3 whitespace-nowrap">출고이동요청번호</th><th class="px-4 py-3 whitespace-nowrap">검정일자</th><th class="px-4 py-3">비고</th><th class="px-4 py-3 text-center no-print">관리</th></tr></thead><tbody id="issueBody" class="divide-y divide-slate-200 text-sm text-slate-700"></tbody></table></div></div></section>
     </main>
 
@@ -4367,7 +4367,7 @@
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
-            showToast("표시면 교체 리스트가 엑셀(CSV) 파일로 내보내기 되었습니다.");
+            showToast("표시면 교체 리스트가 엑셀(XLSX) 파일로 내보내기 되었습니다.");
         }
 
         // ==========================================
@@ -4567,7 +4567,7 @@
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
-            showToast("표시면 재고 현황이 엑셀(CSV) 파일로 내보내기 되었습니다.");
+            showToast("표시면 재고 현황이 엑셀(XLSX) 파일로 내보내기 되었습니다.");
         }
 
         function backupJSON() {
@@ -4688,7 +4688,7 @@
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
-            showToast("현재 필터링된 내역이 엑셀(CSV) 파일로 내보내기 되었습니다.");
+            showToast("현재 필터링된 내역이 엑셀(XLSX) 파일로 내보내기 되었습니다.");
         }
 
         function showToast(msg, isError = false) {
@@ -4889,6 +4889,25 @@ const nav=document.querySelector('.module-nav');if(nav){const line=document.crea
 let checking=false;
 async function check(manual){if(checking)return;checking=true;try{const url=new URL(location.pathname,location.origin);url.searchParams.set('buildcheck',String(Date.now()));const res=await fetch(url.href,{cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);const doc=new DOMParser().parseFromString(await res.text(),'text/html');const latest=doc.querySelector('meta[name="gfs-build-version"]')?.content;if(!latest)throw Error('버전 정보 없음');if(latest!==version){badge.textContent='새 버전 있음 · '+latest;badge.style.color='#b45309';badge.onclick=()=>{if(confirm('전체 저장을 완료했나요? 미저장 내용은 사라질 수 있습니다. 최신 화면을 열까요?')){const next=new URL(location.pathname,location.origin);next.searchParams.set('v',latest);location.assign(next.href)}}}else if(manual){alert('현재 최신 버전입니다: '+version)}}catch(e){if(manual)alert('최신 버전 확인 실패: '+e.message)}finally{checking=false}}
 badge.onclick=()=>check(true);check(false);setInterval(()=>{if(!document.hidden)check(false)},300000);
+})();
+</script>
+<script>
+(function(){
+const specs=[
+['불출내역관리',['요청일','품목','출고이동요청번호','검정일자','비고'],[15,55,25,15,40],all=>(all?issueRows:issueFiltered()).map(x=>[x.date,x.item,x.number,x.inspection,x.note])],
+['불량관리대장',['날짜','품목명','로트 번호','생산 수량','불량 수량','불량률 (%)','불량 원인','비고'],[15,55,18,15,15,15,30,40],all=>(all?defects:getFilteredDefects()).map(x=>[x.date,x.itemType,x.lotNo,Number(x.prodQty||0),Number(x.defectQty||0),Number(x.prodQty)>0?Number(x.defectQty||0)/Number(x.prodQty):0,x.defectCause,x.remarks])],
+['표시면교체리스트',['요청일','잔여재고사용여부','품목','단면/양면','교체방향','ERP코드','수량','현장명','출고이동요청번호','납기요청일','비고'],[15,20,55,14,16,18,12,30,25,15,40],all=>(all?replacements:getFilteredReplacements()).map(x=>[x.requestDate,x.useRemainingStock,x.item,x.itemTypeCategory||(String(x.item).includes('양면')?'양면':'단면'),x.direction,x.erpCode,Number(x.qty||0),x.siteName,x.reqNo,x.dueDate,x.remarks])],
+['표시면재고관리',['품목','단면/양면','교체방향','수량'],[55,16,20,15],all=>(all?aggregateRemainingStock(replacements):getFilteredInventory()).map(x=>[x.item,x.type,x.direction,Number(x.currentQty||0)])]
+];
+let lib,folder,busy=false;
+function load(){if(window.ExcelJS)return Promise.resolve();if(!lib)lib=new Promise((resolve,reject)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';t.onload=()=>window.ExcelJS?resolve():reject(Error('엑셀 라이브러리 없음'));t.onerror=()=>reject(Error('엑셀 라이브러리 연결 실패'));document.head.append(t)}).catch(e=>{lib=null;throw e});return lib}
+async function workbook(spec,rows){await load();const w=new ExcelJS.Workbook(),sh=w.addWorksheet(spec[0],{views:[{state:'frozen',ySplit:1}]});sh.columns=spec[1].map((h,i)=>({header:h,width:spec[2][i]}));sh.autoFilter={from:{row:1,column:1},to:{row:1,column:spec[1].length}};const head=sh.getRow(1);head.height=30;head.eachCell(c=>{c.font={name:'맑은 고딕',size:11,bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF203854'}};c.alignment={vertical:'middle',horizontal:'center',wrapText:true}});for(const values of rows){const row=sh.addRow(values.map(v=>v??''));let lines=1;row.eachCell({includeEmpty:true},(c,i)=>{const h=spec[1][i-1];c.font={name:'맑은 고딕',size:11,color:{argb:'FF203854'}};c.alignment={vertical:'middle',horizontal:typeof c.value==='number'?'right':'left',wrapText:true};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:row.number%2?'FFF1F5F9':'FFFFFFFF'}};if(typeof c.value==='number')c.numFmt=h==='불량률 (%)'?'0.00%':'#,##0';if(typeof c.value==='string'){const len=[...c.value].reduce((n,ch)=>n+(ch.charCodeAt(0)>255?2:1),0);lines=Math.max(lines,Math.ceil(len/Math.max(1,spec[2][i-1]-3)),c.value.split('\n').length)}});row.height=Math.min(409,Math.max(28,lines*16+8))}return w.xlsx.writeBuffer()}
+async function download(i){try{const spec=specs[i],buf=await workbook(spec,spec[3](false));const url=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=url;a.download=spec[0]+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}catch(e){showToast('엑셀 다운로드 실패: '+e.message,true)}}
+function dbOp(write,value){return new Promise((resolve,reject)=>{const req=indexedDB.open('gfs-excel-folder-v1',1);req.onupgradeneeded=()=>req.result.createObjectStore('settings');req.onerror=()=>reject(req.error);req.onsuccess=()=>{const db=req.result,tx=db.transaction('settings',write?'readwrite':'readonly'),store=tx.objectStore('settings'),op=write?store.put(value,'folder'):store.get('folder');tx.oncomplete=()=>{db.close();resolve(op.result)};tx.onerror=()=>{db.close();reject(tx.error)};tx.onabort=()=>{db.close();reject(tx.error)}}})}
+const anchor=document.getElementById('globalSaveButton'),bar=document.createElement('div');bar.style.cssText='display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin:5px 0';const status=document.createElement('span');status.style.cssText='font-size:12px;color:#64748b';status.textContent='엑셀 저장 폴더 미지정';const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.className='px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-700';b.textContent=label;b.onclick=fn;return b};const pick=button('엑셀 저장 폴더 설정',async()=>{try{if(!window.showDirectoryPicker)throw Error('Chrome 또는 Edge에서 HTTPS 홈페이지를 열어주세요.');folder=await window.showDirectoryPicker({mode:'readwrite',id:'gfs-excel-folder'});status.textContent='저장 폴더: '+folder.name;try{await dbOp(true,folder)}catch(e){status.textContent+=' (다음 접속 시 재지정 필요)'}}catch(e){if(e.name!=='AbortError')showToast(e.message,true)}});
+const save=button('전체 엑셀 저장',async()=>{if(busy)return;if(!folder){showToast('엑셀 저장 폴더를 먼저 지정해주세요.',true);return}if(anchor.dataset.saveState!=='clean'){showToast('먼저 전체 저장을 완료해주세요.',true);return}busy=true;save.disabled=pick.disabled=true;try{if(await folder.queryPermission({mode:'readwrite'})!=='granted'&&await folder.requestPermission({mode:'readwrite'})!=='granted')throw Error('폴더 쓰기 권한이 필요합니다.');if(!confirm('지정 폴더의 동일 이름 엑셀 파일 4개를 현재 전체 데이터로 갱신합니다. 엑셀 파일을 닫아주세요. 계속할까요?'))return;const snapshots=specs.map(sp=>sp[3](true));const results=[];for(let i=0;i<specs.length;i++){const sp=specs[i];let stream;try{const buf=await workbook(sp,snapshots[i]);const file=await folder.getFileHandle(sp[0]+'.xlsx',{create:true});stream=await file.createWritable();await stream.write(buf);await stream.close();results.push(sp[0]+': 성공 ('+snapshots[i].length+'건)')}catch(e){if(stream)try{await stream.abort()}catch(_){}results.push(sp[0]+': 실패 ('+e.message+')')}}status.textContent='엑셀 저장: '+results.filter(x=>x.includes(': 성공')).length+'/4 완료';alert(results.join('\n'))}catch(e){showToast('엑셀 저장 실패: '+e.message,true)}finally{busy=false;save.disabled=pick.disabled=false}});
+bar.append(status,pick,save);document.querySelector('.module-nav')?.after(bar);dbOp(false).then(h=>{if(h&&!folder){folder=h;status.textContent='저장 폴더: '+h.name}}).catch(()=>{});
+['issueCSV','exportToCSV','exportReplacementsToCSV','exportInventoryToCSV'].forEach((name,i)=>{window[name]=()=>download(i)});
 })();
 </script>
 </body>
