@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-49">
+    <meta name="gfs-build-version" content="R35-stable-50">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -5194,5 +5194,20 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #mainContainer .gfs-filter-panel :is(input,select){min-height:34px!important;padding-top:6px!important;padding-bottom:6px!important}
 #mainContainer .gfs-sticky-table-wrap{max-height:72vh!important}
 #mainContainer :is(#viewDefect,#viewReplace,#viewInventory,#viewIssue,#viewCalc) .gfs-filter-panel{margin-bottom:8px!important}
-}</style></body>
+}</style><style>@media screen{
+#mainContainer .gfs-filter-panel.gfs-unified{display:flex!important;align-items:center!important;gap:8px!important;padding:10px 12px!important;min-height:64px!important;box-sizing:border-box}
+#mainContainer .gfs-unified>.gfs-main-search{flex:1 1 180px!important;width:auto!important;min-width:140px!important}
+#mainContainer .gfs-unified>.gfs-main-search input{width:100%!important}
+#mainContainer .gfs-unified>.gfs-period,#mainContainer .gfs-unified>.gfs-main-search,#mainContainer .gfs-unified>.gfs-main-search input{height:38px!important;box-sizing:border-box;font-size:13px!important}
+#mainContainer .gfs-unified>.gfs-register{height:42px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;white-space:nowrap;font-size:14px!important;font-weight:700!important;padding:0 16px!important;border-radius:12px!important;background:#2563eb!important;color:white!important}
+#mainContainer .gfs-unified>.gfs-extra{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#mainContainer .gfs-unified>.gfs-filter-meta{margin-left:0!important}
+#mainContainer :is(#viewDefect,#viewReplace,#viewInventory,#viewIssue,#viewCalc) table.readable-ledger tbody tr{height:60px!important}
+#mainContainer :is(#viewDefect,#viewReplace,#viewInventory,#viewIssue,#viewCalc) table.readable-ledger tbody td{padding-top:10px!important;padding-bottom:10px!important;box-sizing:border-box}
+#mainContainer :is(#viewDefect,#viewReplace,#viewInventory,#viewIssue,#viewCalc) table.readable-ledger thead th{height:48px!important;box-sizing:border-box}
+}</style><script>
+(()=>{const cfg=[['viewDefect','filterYear','filterMonth','searchInput','openModal()'],['viewReplace','replaceFilterYear','replaceFilterMonth','replaceSearchInput','openReplacementModal()'],['viewInventory','invFilterYear','invFilterMonth','invSearchInput',null],['viewIssue','issueYear','issueMonth','issueSearch','openIssue()'],['viewCalc','calcFilterYear','calcFilterMonth','calcSearchInput','saveCurrentCalcPreset()']];
+function init(){for(const [id,y,m,q,action] of cfg){const v=document.getElementById(id),p=v?.querySelector('.gfs-filter-panel'),search=document.getElementById(q),year=document.getElementById(y),month=document.getElementById(m);if(!p||!search||!year||!month||p.classList.contains('gfs-unified'))continue;const meta=p.querySelector('.gfs-filter-meta');if(!meta)continue;const searchBox=search.parentElement.classList.contains('relative')?search.parentElement:search;const reg=action?v.querySelector('button[onclick="'+action+'"]'):null;const extra=document.createElement('div');extra.className='gfs-extra';const nodes=[...p.querySelectorAll('select,button,input, [role="status"]')].filter(n=>!meta.contains(n)&&![year,month,search,reg].includes(n)&&!n.closest('[hidden]')&&getComputedStyle(n).display!=='none');for(const n of nodes){if(n.closest('button')&&n.tagName!=='BUTTON')continue;extra.append(n)}year.classList.add('gfs-period');month.classList.add('gfs-period');searchBox.classList.add('gfs-main-search');const keep=[year,month,searchBox];if(reg){reg.classList.add('gfs-register');keep.push(reg)}if(extra.children.length)keep.push(extra);keep.push(meta);for(const n of keep)p.append(n);for(const n of [...p.children]){if(keep.includes(n))continue;if(n.tagName==='P'){n.style.display='none';p.title=n.textContent.trim();continue}if(n.querySelector('button,input,select,[id]'))continue;n.remove()}p.classList.add('gfs-unified')}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,50));else setTimeout(init,50);window.addEventListener('load',()=>setTimeout(init,50));})();
+</script></body>
 </html>
