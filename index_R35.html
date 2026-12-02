@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-45">
+    <meta name="gfs-build-version" content="R35-stable-46">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -3217,7 +3217,10 @@
             });
         }
 
+        function gfsNormalizeLot(value,date){const v=String(value??'').trim(),m=String(date??'').match(/^(\d{4})-\d{2}-\d{2}$/);return m&&/^\d{1,3}$/.test(v)?m[1].slice(-2)+'-'+v.padStart(3,'0'):v}
         function renderTable() {
+            for(const row of defects){const next=gfsNormalizeLot(row.lotNo,row.date);if(next!==String(row.lotNo??'').trim()){row.lotNo=next;markDefectListDirty(1);}}
+
             const tbody = document.getElementById('defectTableBody');
             tbody.innerHTML = '';
 
@@ -3560,7 +3563,7 @@
                 id: id || ('item_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4)),
                 date: document.getElementById('formDate').value,
                 itemType: document.getElementById('formItemType').value,
-                lotNo: document.getElementById('formLotNo').value,
+                lotNo: gfsNormalizeLot(document.getElementById('formLotNo').value,document.getElementById('formDate').value),
                 prodQty: Number(document.getElementById('formProdQty').value),
                 defectQty: Number(document.getElementById('formDefectQty').value),
                 defectCause: document.getElementById('formDefectCause').value,
@@ -5158,7 +5161,7 @@ document.addEventListener('click',e=>{const c=e.target.closest(selector);if(c)co
 }</style><script>
 (()=>{function init(){document.querySelectorAll('#mainContainer :is(#viewDefect,#viewCalc,#viewReplace,#viewInventory,#viewIssue) table').forEach(t=>{if(!t.tHead||!t.tBodies.length)return;const p=t.parentElement;if(!p)return;t.classList.add('gfs-sticky-table');p.classList.add('gfs-sticky-table-wrap')})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();})();
 </script><script>
-function gfsNormalizeLot(value,date){const v=String(value??'').trim(),m=String(date??'').match(/^(\d{4})-\d{2}-\d{2}$/);return m&&/^\d{1,3}$/.test(v)?m[1].slice(-2)+'-'+v.padStart(3,'0'):v}
+
 (()=>{const bulk=document.getElementById('gfsBulkImportButton');if(!bulk)return;const button=document.createElement('button');button.type='button';button.className='r35button no-print';button.textContent='불량 LOT 번호 일괄 정리';bulk.insertAdjacentElement('afterend',button);
 button.onclick=()=>{if(!r38Cloud()){alert('Firebase 연결 후 진행해주세요.');return}if(isModalDirty||document.getElementById('globalSaveButton')?.disabled){alert('편집 또는 저장을 먼저 완료해주세요.');return}const changes=defects.filter(x=>gfsNormalizeLot(x.lotNo,x.date)!==String(x.lotNo??'').trim());if(!changes.length){alert('변환할 LOT 번호가 없습니다.');return}if(!confirm('LOT 번호 '+changes.length+'건 변환 예정\n'+changes.slice(0,5).map(x=>x.lotNo+' → '+gfsNormalizeLot(x.lotNo,x.date)).join('\n')+'\n변환 후 전체 저장을 눌러주세요.'))return;for(const x of changes)x.lotNo=gfsNormalizeLot(x.lotNo,x.date);markDefectListDirty(changes.length);renderTable();alert('LOT 번호 '+changes.length+'건 화면 반영 완료. 우측 상단 전체 저장을 눌러주세요.');};})();
 </script></body>
