@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-36">
+    <meta name="gfs-build-version" content="R35-stable-37">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -858,8 +858,8 @@
         <!-- TAB 4: Faceplate Inventory Manager (표시면 재고관리) -->
         <div id="viewInventory" class="hidden space-y-6">
             <div class="grid grid-cols-2 gap-4">
+                <div class="bg-white p-5 rounded-2xl border"><p class="text-xs text-slate-500">관리 품목 종류</p><h3 id="statInvItemCount" class="text-2xl font-bold">0 종</h3><div class="mt-3 pt-3 border-t border-slate-100"><p class="text-xs font-semibold text-slate-500 mb-2">재고 수량 TOP 3</p><div id="statInvTopItems" class="flex flex-wrap gap-2"></div></div></div>
                 <div class="bg-white p-5 rounded-2xl border"><p class="text-xs text-slate-500">총 잔여 수량</p><h3 id="statInvTotalQty" class="text-2xl font-bold">0 EA</h3></div>
-                <div class="bg-white p-5 rounded-2xl border"><p class="text-xs text-slate-500">관리 품목 종류</p><h3 id="statInvItemCount" class="text-2xl font-bold">0 종</h3></div>
             </div>
             <div class="bg-white rounded-2xl border p-4 no-print flex flex-wrap items-center gap-3">
                 <select id="invFilterYear" onchange="renderInventoryTable()" class="px-3 py-2.5 border border-slate-300 rounded-xl text-sm bg-white font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs cursor-pointer">
@@ -4407,6 +4407,19 @@
             const rows = getFilteredInventory();
             document.getElementById('statInvTotalQty').textContent = rows.reduce((n,r)=>n+r.currentQty,0).toLocaleString()+' EA';
             document.getElementById('statInvItemCount').textContent = rows.length.toLocaleString()+' 종';
+            const topRoot=document.getElementById('statInvTopItems');
+            if(topRoot){
+                topRoot.replaceChildren();
+                const top=rows.slice().sort((a,b)=>b.currentQty-a.currentQty||a.item.localeCompare(b.item,'ko')||a.type.localeCompare(b.type,'ko')).slice(0,3);
+                top.forEach((r,i)=>{
+                    const chip=document.createElement('div');chip.className='flex items-center gap-2 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs';
+                    const rank=document.createElement('span');rank.className='font-bold text-blue-700';rank.textContent=String(i+1);
+                    const name=document.createElement('span');name.className='text-slate-700';name.textContent=r.item+' · '+r.type;
+                    const qty=document.createElement('strong');qty.className='text-slate-900 whitespace-nowrap';qty.textContent=r.currentQty.toLocaleString()+' EA';
+                    chip.append(rank,name,qty);topRoot.append(chip);
+                });
+                if(!top.length){const empty=document.createElement('span');empty.className='text-xs text-slate-400';empty.textContent='집계된 재고 없음';topRoot.append(empty);}
+            }
             document.getElementById('emptyInventoryState').classList.toggle('hidden',rows.length>0);
             for (const r of rows) {
                 const tr = document.createElement('tr');
