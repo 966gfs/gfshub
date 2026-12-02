@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-12">
+    <meta name="gfs-build-version" content="R35-stable-13">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -4961,5 +4961,17 @@ menu.addEventListener('toggle',()=>{excel.hidden=!exports[active()?.id];excel.st
 for(const id of ids){const v=document.getElementById(id);if(!v)continue;v.querySelectorAll('button').forEach(b=>{const action=b.getAttribute('onclick');if(action===exports[id]||action==='window.printCurrentReport(this)'||action==='issueReset()'){b.style.setProperty('display','none','important');if(id==='viewDefect'||id==='viewReplace'){const row=b.parentElement?.parentElement;if(row?.classList.contains('border-t')&&row.textContent.includes('도구'))row.style.setProperty('display','none','important')}}});}
 document.body.classList.remove('r19-compact');try{localStorage.removeItem('gfs_r19_compact')}catch(e){}
 })();
-</script></body>
+</script><style>
+@media screen {
+#r35LastText,#globalSaveStatus{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap!important}
+#headerContainer #dbStatusBadge{font-size:11px!important;align-self:center;flex-shrink:0}
+#headerContainer .r35-brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#globalSaveButton[data-save-state="dirty"]{outline:2px solid #f59e0b;outline-offset:2px}
+#globalSaveButton[data-save-state="error"]{outline:2px solid #dc2626;outline-offset:2px}
+}
+</style>
+<script>
+(()=>{const h=document.getElementById('headerContainer'),b=document.getElementById('globalSaveButton'),cloud=document.getElementById('dbStatusBadge'),brand=h?.firstElementChild,tools=h?.querySelector('.module-tools'),data=tools?.querySelector('button[onclick="openSystemCenter()"]');if(!b||!brand||!cloud||!data)return;brand.classList.add('r35-brand');brand.append(cloud);tools.insertBefore(b,data);const status=document.getElementById('globalSaveStatus'),last=document.getElementById('r35LastText');const refresh=()=>{b.title=['전체 저장',status?.textContent,last?.textContent].filter(Boolean).join(' · ')};for(const el of [status,last])if(el)new MutationObserver(refresh).observe(el,{childList:true,subtree:true,characterData:true});refresh()})();
+</script>
+</body>
 </html>
