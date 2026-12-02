@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-59">
+    <meta name="gfs-build-version" content="R35-stable-60">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -5306,5 +5306,43 @@ body #issueForm>div,body #issueForm>label:has(#issueItem),body #issueForm>label:
 body #issueForm .issue-category button{padding:6px 8px!important;min-height:36px}
 body :is(#defectForm,#replacementForm,#inventoryForm,#issueForm) button{line-height:1.3!important}
 body :is(#defectForm,#inventoryForm,#issueForm)>div:last-child{padding-top:6px!important}
+}
+</style><style id="gfs-r60-registration">
+@media screen and (max-width:767px){
+body :is(#defectModal,#replacementModal,#inventoryModal)>div>div:first-child :is(h3),body #issueForm h2{font-size:16px!important;line-height:1.35!important}
+body :is(#defectModal,#replacementModal,#inventoryModal)>div>div:first-child p{font-size:11px!important;line-height:1.4!important}
+body :is(#defectForm,#replacementForm,#inventoryForm,#issueForm) :is(input:not([type=hidden]):not([type=file]):not([type=checkbox]):not([type=radio]),select,textarea){font-size:14px!important;font-weight:500!important}
+body :is(#defectForm,#replacementForm,#inventoryForm,#issueForm) input::placeholder{font-size:11px!important;font-weight:400!important}
+body :is(#defectForm,#replacementForm,#inventoryForm,#issueForm) button{font-size:12px!important;white-space:nowrap!important;word-break:keep-all!important;flex-shrink:0}
+body :is(#defectForm,#replacementForm,#inventoryForm,#issueForm)>div:last-child{display:flex!important;flex-wrap:wrap!important;gap:6px!important;align-items:center!important;justify-content:flex-end!important}
+body :is(#defectForm,#replacementForm,#inventoryForm,#issueForm)>div:last-child button{min-height:38px!important;height:auto!important;min-width:76px!important;padding:8px 12px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;white-space:nowrap!important}
+body #replacementForm>div:last-child>span{flex:1 0 100%!important;font-size:11px!important;line-height:1.4!important}
+body #replacementForm>div:last-child>div{display:flex!important;width:100%!important;gap:8px!important;justify-content:flex-end!important;margin:0!important}
+body #replacementForm>div:last-child>div>button{margin:0!important;flex:1!important}
+body #replacementForm>div:first-of-type>.grid>div:nth-child(2){grid-column:1/-1}
+body #replacementForm>div:first-of-type>.grid>div:nth-child(1){grid-column:1/-1}
+body #replacementForm>div:first-of-type>div:first-child{flex-wrap:wrap;gap:3px}
+body #replacementForm .overflow-x-auto:has(#modalItemTableBody){overflow:visible!important;max-height:none!important}
+body #replacementForm table:has(#modalItemTableBody){display:block!important;width:100%!important;min-width:0!important;table-layout:auto!important}
+body #replacementForm table:has(#modalItemTableBody)>thead{display:none!important}
+body #modalItemTableBody{display:block!important;width:100%!important}
+body #modalItemTableBody>tr{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px 8px!important;padding:9px!important;height:auto!important;min-height:0!important;width:100%!important;position:relative!important}
+body #modalItemTableBody>tr>td{display:block!important;position:static!important;width:auto!important;min-width:0!important;max-width:none!important;height:auto!important;padding:0!important;text-align:left!important;white-space:normal!important}
+body #modalItemTableBody>tr>td::before{display:block!important;font-size:11px!important;font-weight:600!important;color:#64748b!important;margin-bottom:3px!important;line-height:1.3!important}
+body #modalItemTableBody>tr>td:nth-child(1){grid-column:1/-1;font-size:12px!important;padding-right:40px!important}
+body #modalItemTableBody>tr>td:nth-child(1)::before{content:'품목 번호 ';display:inline!important}
+body #modalItemTableBody>tr>td:nth-child(2),body #modalItemTableBody>tr>td:nth-child(8){grid-column:1/-1}
+body #modalItemTableBody>tr>td:nth-child(2)::before{content:'품목명 *'}
+body #modalItemTableBody>tr>td:nth-child(3)::before{content:'ERP 코드'}
+body #modalItemTableBody>tr>td:nth-child(4)::before{content:'구분 *'}
+body #modalItemTableBody>tr>td:nth-child(5)::before{content:'교체방향 *'}
+body #modalItemTableBody>tr>td:nth-child(6)::before{content:'잔여재고 사용'}
+body #modalItemTableBody>tr>td:nth-child(7)::before{content:'수량(EA) *'}
+body #modalItemTableBody>tr>td:nth-child(8)::before{content:'품목별 비고'}
+body #modalItemTableBody>tr>td:nth-child(9){position:absolute!important;right:8px!important;top:4px!important}
+body #modalItemTableBody>tr>td:nth-child(9)::before{display:none!important}
+body #replacementForm .space-x-4{display:flex!important;flex-wrap:wrap!important;gap:5px 10px!important}
+body #replacementForm .space-x-4>*{margin:0!important}
+body #replacementForm .space-y-2\.5>div:first-child>div{flex-wrap:wrap!important}
 }
 </style></body></html>
