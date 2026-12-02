@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-10">
+    <meta name="gfs-build-version" content="R35-stable-11">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -4925,5 +4925,24 @@ bar.className='r35-excel-menu';bar.append(status,pick,save);const menu=document.
 <script>
 (()=>{const target=document.getElementById('r35DataActions');document.querySelectorAll('[data-r35-move-backup]').forEach(el=>target.append(el));target.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{if(b.classList.contains('r35button'))document.getElementById('systemCenter').close()}));})();
 </script>
+<style>
+@media screen {
+#headerContainer.module-header{gap:12px 16px!important;padding-top:14px!important;padding-bottom:14px!important}
+#headerContainer .module-tab{min-height:74px!important;padding:12px 14px!important}
+#headerContainer .module-icon{width:44px!important;height:44px!important;flex-basis:44px!important;font-size:20px!important}
+#headerContainer .module-copy strong{font-size:16px!important}
+#headerContainer .module-copy small{font-size:12px!important}
+#headerContainer h1{font-size:18px!important}
+#headerContainer h1+p{font-size:12px!important}
+#headerContainer .module-tools>button,#headerContainer .module-tools>details>summary{min-height:34px;font-size:13px!important}
+:is(#viewDefect,#viewReplace,#viewInventory,#viewIssue)>.grid:first-child{gap:12px!important}
+:is(#viewDefect,#viewReplace,#viewInventory,#viewIssue)>.grid:first-child>div{padding:10px 16px!important;min-height:76px!important}
+:is(#viewDefect,#viewReplace,#viewInventory,#viewIssue)>.grid:first-child h3,:is(#viewDefect,#viewReplace,#viewInventory,#viewIssue)>.grid:first-child>div>strong{font-size:22px!important;line-height:1.2!important;margin-top:3px!important}
+:is(#viewDefect,#viewReplace)>.grid:first-child>div>.no-print{padding:8px!important}
+:is(#viewDefect,#viewReplace)>.grid:first-child>div>.no-print i{font-size:17px!important}
+:is(#viewDefect,#viewReplace)>.grid:first-child .top3-hint{font-size:11px!important;margin-top:2px!important}
+@media(max-width:760px){#headerContainer .module-tab{min-height:62px!important;padding:8px!important}#headerContainer .module-icon{width:34px!important;height:34px!important;flex-basis:34px!important}#headerContainer .module-copy strong{font-size:14px!important}#headerContainer .module-copy small{font-size:11px!important}}
+}
+</style>
 </body>
 </html>
