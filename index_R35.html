@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-14">
+    <meta name="gfs-build-version" content="R35-stable-15">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -4980,5 +4980,39 @@ document.body.classList.remove('r19-compact');try{localStorage.removeItem('gfs_r
 #viewIssue > .grid:first-child > div > strong {display:block;font-weight:700;}
 }
 </style>
+<style>
+.r35-excel-menu .tool-order-row{display:flex;align-items:center;gap:6px;min-width:0}
+.r35-excel-menu .tool-order-row>button:first-of-type{flex:1;min-width:0;overflow-wrap:anywhere}
+.r35-excel-menu .tool-grip{cursor:grab;color:#94a3b8;padding:5px;touch-action:none}
+.r35-excel-menu .tool-edit{padding:5px;color:#64748b;border:0;background:transparent}
+.r35-excel-menu .tool-order-row.drag-over{outline:2px solid #2563eb;border-radius:8px}
+</style>
+<script>
+(()=>{const menu=document.querySelector('.r35-excel'),bar=menu?.querySelector('.r35-excel-menu');if(!bar)return;
+const key='gfs_tool_preferences_v1';let prefs={};try{prefs=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch(e){}
+const save=()=>{try{localStorage.setItem(key,JSON.stringify(prefs))}catch(e){showToast('이 브라우저에 설정을 저장하지 못했습니다.')}};
+const originals=[...bar.querySelectorAll(':scope > button')];
+for(const [label,type,icon] of [['변경 이력','history','fa-clock-rotate-left'],['휴지통','trash','fa-trash']]){
+const old=[...document.querySelectorAll('#r35DataActions button')].find(b=>b.textContent.trim()===label);if(old)old.remove();
+const b=document.createElement('button');b.type='button';b.className='r35button';b.innerHTML='<i class="fa-solid '+icon+' mr-2"></i>'+label;b.onclick=()=>{menu.open=false;r35Open(type)};bar.append(b);originals.push(b);}
+const rows=new Map();let dragging=null;
+originals.forEach((b,i)=>{const id='tool-'+i,original=b.textContent.trim(),row=document.createElement('div');row.className='tool-order-row';row.dataset.toolId=id;
+const grip=document.createElement('span');grip.className='tool-grip';grip.draggable=true;grip.title='드래그하여 순서 변경';grip.textContent='⠿';
+const edit=document.createElement('button');edit.type='button';edit.className='tool-edit';edit.title='도구 이름 변경';edit.setAttribute('aria-label',original+' 이름 변경');edit.innerHTML='<i class="fa-solid fa-pen"></i>';
+const rename=name=>{const icon=b.querySelector('i');b.replaceChildren();if(icon)b.append(icon);b.append(document.createTextNode(name));b.title=original;};
+if(prefs.names?.[id])rename(prefs.names[id]);
+edit.onclick=()=>{const name=prompt('도구 이름 변경 (빈칸 입력 시 기본 이름)',prefs.names?.[id]||original);if(name===null)return;prefs.names={...prefs.names,[id]:name.trim().slice(0,40)||original};rename(prefs.names[id]);save()};
+b.before(row);row.append(grip,b,edit);rows.set(id,row);
+grip.addEventListener('dragstart',e=>{dragging=id;e.dataTransfer.setData('text/plain',id);e.dataTransfer.effectAllowed='move'});
+grip.addEventListener('dragend',()=>{dragging=null;rows.forEach(r=>r.classList.remove('drag-over'))});
+row.addEventListener('dragover',e=>{if(dragging&&dragging!==id){e.preventDefault();row.classList.add('drag-over')}});
+row.addEventListener('dragleave',()=>row.classList.remove('drag-over'));
+row.addEventListener('drop',e=>{e.preventDefault();row.classList.remove('drag-over');const from=rows.get(dragging);if(!from||from===row)return;const rect=row.getBoundingClientRect();bar.insertBefore(from,e.clientY>rect.top+rect.height/2?row.nextSibling:row);prefs.order=[...bar.querySelectorAll('.tool-order-row')].map(r=>r.dataset.toolId);save()});
+const sync=()=>{row.style.display=b.hidden||b.style.display==='none'?'none':''};new MutationObserver(sync).observe(b,{attributes:true,attributeFilter:['hidden','style']});sync();
+});
+if(Array.isArray(prefs.order))for(const id of prefs.order)if(rows.has(id))bar.append(rows.get(id));
+const reset=document.createElement('button');reset.type='button';reset.className='r35button';reset.textContent='도구 이름·순서 초기화';reset.onclick=()=>{if(confirm('도구 이름과 순서를 기본값으로 되돌릴까요?')){try{localStorage.removeItem(key)}catch(e){};location.reload()}};bar.append(reset);
+})();
+</script>
 </body>
 </html>
