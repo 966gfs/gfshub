@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-39">
+    <meta name="gfs-build-version" content="R35-stable-40">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -5143,5 +5143,13 @@ const reset=document.createElement('button');reset.type='button';reset.className
 (()=>{const selector='td[data-gfs-request-copy]';const value=c=>c.textContent.trim();const valid=c=>value(c)&&value(c)!=='-';function enhance(){document.querySelectorAll(selector).forEach(c=>{if(!valid(c))return;c.tabIndex=0;c.setAttribute('role','button');c.title='클릭하여 출고이동요청번호 복사';c.setAttribute('aria-label',value(c)+' 복사')})}
 async function copy(c){if(!valid(c))return;const v=value(c);try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(v);else{const t=document.createElement('textarea');t.value=v;t.style.cssText='position:fixed;left:-9999px';document.body.append(t);try{t.select();if(!document.execCommand('copy'))throw Error('copy failed')}finally{t.remove();c.focus()}}showToast('출고이동요청번호 복사 완료: '+v)}catch(e){showToast('복사 실패: 브라우저 클립보드 권한을 확인해주세요.',true)}}
 document.addEventListener('click',e=>{const c=e.target.closest(selector);if(c)copy(c)});document.addEventListener('keydown',e=>{const c=e.target.closest(selector);if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();copy(c)}});const o=new MutationObserver(enhance);for(const id of ['issueBody','replacementTableBody']){const b=document.getElementById(id);if(b)o.observe(b,{childList:true,subtree:true})}enhance()})();
-</script></body>
+</script><style>@media screen{
+#mainContainer :is(#viewDefect,#viewCalc,#viewReplace,#viewInventory,#viewIssue) table.readable-ledger :is(th,td){font-family:Inter,"Malgun Gothic",sans-serif!important;font-variant-numeric:normal;letter-spacing:0!important}
+#mainContainer :is(#viewDefect,#viewCalc,#viewReplace,#viewInventory,#viewIssue) table.readable-ledger tbody td{font-size:14px!important;line-height:1.5!important;font-weight:400!important;color:#334155;vertical-align:middle}
+#mainContainer :is(#viewDefect,#viewCalc,#viewReplace,#viewInventory,#viewIssue) table.readable-ledger tbody td :is(span,div,p):not(.fa-solid):not(.fa-regular):not(.gfs-col-resize){font-family:inherit!important;font-size:inherit!important;letter-spacing:inherit!important}
+#mainContainer :is(#defectTableBody,#issueBody) td[data-gfs-column="1"],#mainContainer #replacementTableBody td[data-gfs-column="2"],#mainContainer #inventoryTableBody td[data-gfs-column="0"]{font-weight:600!important;color:#1e293b!important}
+#mainContainer #issueBody tr.issue-date-start:not(:first-child)>td[data-gfs-column="0"],#mainContainer #issueBody tr.issue-date-start:first-child>td[data-gfs-column="0"]{font-weight:700!important;color:#1e40af!important}
+#mainContainer table.readable-ledger td[data-gfs-request-copy][role="button"]{color:#2563eb!important}
+#mainContainer :is(#viewDefect,#viewCalc,#viewReplace,#viewInventory,#viewIssue) table.readable-ledger thead th{font-size:14px!important;font-weight:700!important;line-height:1.45!important}
+}</style></body>
 </html>
