@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-46">
+    <meta name="gfs-build-version" content="R35-stable-47">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -916,7 +916,7 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">로트 번호</label>
-                        <input type="text" id="formLotNo" required oninput="markModalDirty()" placeholder="예: 26-001" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+                        <input type="text" id="formLotNo" required oninput="markModalDirty()" onblur="this.value=gfsNormalizeLot(this.value,document.getElementById('formDate').value)" placeholder="예: 25 → 26-025" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
                     </div>
                 </div>
 
