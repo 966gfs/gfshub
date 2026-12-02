@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-29">
+    <meta name="gfs-build-version" content="R35-stable-30">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -3780,7 +3780,7 @@
                     <td class="px-4 py-3 text-center whitespace-nowrap">${typeBadge}</td>
                     <td class="px-4 py-3 text-xs whitespace-nowrap">
                         <span class="px-2.5 py-1 rounded-lg text-xs bg-blue-50 text-blue-700 font-semibold border border-blue-200 inline-flex items-center gap-1">
-                            <i class="fa-solid fa-arrow-right-arrow-left text-[10px]"></i> ${item.direction || '-'}
+                            ${item.direction || '-'}
                         </span>
                     </td>
                     <td class="px-4 py-3 text-xs font-mono font-medium text-slate-700 whitespace-nowrap">${item.erpCode || '-'}</td>
@@ -5106,5 +5106,16 @@ file.onchange=async()=>{candidates=[];preview.replaceChildren();apply.disabled=t
 d.querySelectorAll('[data-kind]').forEach(x=>x.onchange=render);btn.onclick=()=>{if(menu)menu.open=false;d.showModal()};d.querySelector('[data-close]').onclick=()=>d.close();
 apply.onclick=async()=>{if(busy)return;busy=true;apply.disabled=true;try{if(!r38Cloud())throw Error('Firebase 연결 후 등록해주세요.');if(issueDirty||isReplacementListDirty||replacementSaving)throw Error('기존 변경사항을 먼저 전체 저장해주세요.');const [i,r]=await Promise.all([firestoreDb.collection('material_issues').get({source:'server'}),firestoreDb.collection('faceplate_replacements').get({source:'server'})]);if(issueDirty||isReplacementListDirty||replacementSaving)throw Error('다른 변경사항이 발생했습니다. 다시 시도해주세요.');issueRows=i.docs.map(x=>({...x.data(),id:x.id}));issueBase=JSON.parse(JSON.stringify(issueRows));issueLoaded=true;replacements=r.docs.map(x=>({...x.data(),id:x.id}));render();const a=candidates.filter(c=>selected(c.kind)&&!c.duplicate&&!c.blocked&&c.checked!==false);const b=a.filter(c=>c.kind==='replace'),j=a.filter(c=>c.kind==='issue');const before=aggregateRemainingStock(replacements).reduce((n,x)=>n+x.currentQty,0),after=aggregateRemainingStock([...replacements,...b.map(c=>c.row)]).reduce((n,x)=>n+x.currentQty,0);if(!a.length||!confirm('불출 '+j.length+'건 / 교체 '+b.length+'건 등록 예정\n잔여재고 합계 '+before+' → '+after+' EA\n등록 후 전체 저장을 눌러야 합니다. 계속할까요?'))return;if(b.length){r39CaptureReplacementBaseline(replacements);replacements.push(...b.map(c=>({...c.row,id:'rep_'+r35Key()})));markReplacementDirty(b.length);updateReplacementFilterOptions();renderReplacementTable();renderInventoryTable()}if(j.length){issueRows.push(...j.map(c=>({...c.row,id:r35Key()})));issueMark()}d.close();showToast('일괄 등록 반영 완료. 전체 저장을 눌러주세요.')}catch(e){summary.textContent=e.message}finally{busy=false;render()}};
 })();
-</script><style>#mainContainer #issueBody tr.issue-date-white>td{background:#fff!important}#mainContainer #issueBody tr.issue-date-blue>td{background:#eaf3ff!important}#mainContainer #issueBody tr.issue-date-start:not(:first-child)>td{border-top:2px solid #9eb8d5!important}#mainContainer #issueBody tr.issue-date-start>td:first-child{font-weight:700!important;color:#1e40af!important}#mainContainer #issueBody tr:hover>td{background:#dbeafe!important}</style></body>
+</script><style>#mainContainer #issueBody tr.issue-date-white>td{background:#fff!important}#mainContainer #issueBody tr.issue-date-blue>td{background:#eaf3ff!important}#mainContainer #issueBody tr.issue-date-start:not(:first-child)>td{border-top:2px solid #9eb8d5!important}#mainContainer #issueBody tr.issue-date-start>td:first-child{font-weight:700!important;color:#1e40af!important}#mainContainer #issueBody tr:hover>td{background:#dbeafe!important}</style><style>@media screen{#mainContainer #viewReplace table.readable-ledger :is(th,td):nth-child(1){width:6%!important;}
+#mainContainer #viewReplace table.readable-ledger :is(th,td):nth-child(2){width:6%!important;}
+#mainContainer #viewReplace table.readable-ledger :is(th,td):nth-child(3){width:18%!important;}
+#mainContainer #viewReplace table.readable-ledger :is(th,td):nth-child(4){width:5%!important;}
+#mainContainer #viewReplace table.readable-ledger :is(th,td):nth-child(5){width:8%!important;}
+#mainContainer #viewReplace table.readable-ledger :is(th,td):nth-child(6){width:7%!important;}
+#mainContainer #viewReplace table.readable-ledger :is(th,td):nth-child(7){width:4%!important;}
+#mainContainer #viewReplace table.readable-ledger :is(th,td):nth-child(8){width:12%!important;}
+#mainContainer #viewReplace table.readable-ledger :is(th,td):nth-child(9){width:9%!important;}
+#mainContainer #viewReplace table.readable-ledger :is(th,td):nth-child(10){width:6%!important;}
+#mainContainer #viewReplace table.readable-ledger :is(th,td):nth-child(11){width:13%!important;}
+#mainContainer #viewReplace table.readable-ledger :is(th,td):nth-child(12){width:6%!important;}#mainContainer #viewReplace #replacementTableBody td:nth-child(11){white-space:pre-line!important;overflow-wrap:anywhere!important;word-break:keep-all!important;}#mainContainer #viewReplace #replacementTableBody td:nth-child(5) span{display:inline-block!important;white-space:normal!important;word-break:keep-all!important;}}</style></body>
 </html>
