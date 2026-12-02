@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-27">
+    <meta name="gfs-build-version" content="R35-stable-28">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -4997,6 +4997,7 @@ for(const [label,type,icon] of [['변경 이력','history','fa-clock-rotate-left
 const old=[...document.querySelectorAll('#r35DataActions button')].find(b=>b.textContent.trim()===label);if(old)old.remove();
 const b=document.createElement('button');b.type='button';b.className='r35button';b.innerHTML='<i class="fa-solid '+icon+' mr-2"></i>'+label;b.onclick=()=>{menu.open=false;r35Open(type)};bar.append(b);originals.push(b);}
 const rows=new Map();let dragging=null;
+const bulk=document.createElement('button');bulk.type='button';bulk.id='gfsBulkImportButton';bulk.className='r35button no-print';bulk.innerHTML='<i class="fa-solid fa-file-import" style="color:#2563eb"></i> 엑셀 데이터 일괄 등록';bar.append(bulk);originals.push(bulk);
 originals.forEach((b,i)=>{const id='tool-'+i,original=b.textContent.trim(),row=document.createElement('div');row.className='tool-order-row';row.dataset.toolId=id;
 const grip=document.createElement('span');grip.className='tool-grip';grip.draggable=true;grip.title='드래그하여 순서 변경';grip.textContent='⠿';
 const edit=document.createElement('button');edit.type='button';edit.className='tool-edit';edit.title='도구 이름 변경';edit.setAttribute('aria-label',original+' 이름 변경');edit.innerHTML='<i class="fa-solid fa-pen"></i>';
@@ -5088,7 +5089,7 @@ html{scrollbar-gutter:stable}
 <style>#defectSaveStatusBadge,#replaceSaveStatusBadge{display:none!important}</style>
 <style>#issueDialog .issue-category>span{display:block;font-size:14px;font-weight:600;margin-bottom:6px}#issueDialog .issue-category>div{display:flex;gap:8px}#issueDialog .issue-category button{flex:1;border:1px solid #cbd5e1;border-radius:10px;padding:9px 12px;font-weight:600;background:#fff;color:#475569}#issueDialog .issue-category button[aria-pressed="true"]{background:#eff6ff;border-color:#2563eb;color:#1d4ed8}#issueDialog #issueCategorySupply[aria-pressed="true"]{background:#ecfdf5;border-color:#059669;color:#047857}#issueErp{background:#f1f5f9;color:#1d4ed8;font-weight:600}#issueDialog{max-height:94vh;overflow-y:auto} #mainContainer #viewIssue table th:nth-child(1){width:12%}#mainContainer #viewIssue table th:nth-child(2){width:29%}#mainContainer #viewIssue table th:nth-child(3){width:12%}#mainContainer #viewIssue table th:nth-child(4){width:17%}#mainContainer #viewIssue table th:nth-child(5){width:12%}#mainContainer #viewIssue table th:nth-child(6){width:10%}#mainContainer #viewIssue table th:nth-child(7){width:8%}</style><script>
 (()=>{const menu=document.querySelector('.r35-excel'),bar=menu?.querySelector('.r35-excel-menu');
-const btn=document.createElement('button');btn.type='button';btn.id='gfsBulkImportButton';btn.className='r35button no-print';btn.style.cssText='display:flex!important;align-items:center;gap:9px;width:100%;min-height:38px;padding:8px 12px;font-size:14px;font-weight:600;color:#334155;background:#f8fafc';btn.innerHTML='<i class="fa-solid fa-file-import" style="color:#2563eb"></i> 엑셀 데이터 일괄 등록';const row=document.createElement('div');row.className='tool-order-row';row.style.cssText='display:flex!important;min-width:0';row.append(btn);if(bar){bar.prepend(row);row.style.setProperty('display','flex','important');btn.style.setProperty('display','flex','important')}else{console.warn('엑셀 일괄 등록: 도구 메뉴 없음')}
+const btn=document.getElementById('gfsBulkImportButton');if(!btn){console.warn('엑셀 일괄 등록: 도구 메뉴 없음');return;}
 const d=document.createElement('dialog');d.style.cssText='width:min(1100px,94vw);max-height:88vh;padding:20px;border-radius:16px;border:1px solid #cbd5e1;overflow:auto';d.innerHTML='<h2 class="text-lg font-bold mb-3">엑셀 데이터 일괄 등록</h2><p class="text-sm mb-3">불출 내역 관리 / 표시면 교체 리스트만 읽습니다. 미사용 교체 내역은 재고에 합산됩니다.</p><input type="file" accept=".xlsx" class="mb-3"><div class="text-sm mb-3"><label><input type="checkbox" data-kind="issue" checked> 불출 내역 관리</label>　<label><input type="checkbox" data-kind="replace" checked> 표시면 교체 리스트</label></div><p data-summary class="text-sm font-bold mb-3"></p><div data-preview style="max-height:48vh;overflow:auto"></div><div class="flex gap-2 mt-4"><button data-apply disabled class="bg-blue-600 text-white rounded-lg px-4 py-2 disabled:opacity-40">선택 내역 등록</button><button data-close class="border rounded-lg px-4 py-2">닫기</button></div>';document.body.append(d);
 let candidates=[],busy=false;const summary=d.querySelector('[data-summary]'),preview=d.querySelector('[data-preview]'),apply=d.querySelector('[data-apply]'),file=d.querySelector('input[type=file]');
 const norm=v=>String(v??'').trim().replace(/\s+/g,' '), compact=v=>norm(v).replace(/\s/g,'').toLowerCase();
