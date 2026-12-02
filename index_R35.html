@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-44">
+    <meta name="gfs-build-version" content="R35-stable-45">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -5160,6 +5160,6 @@ document.addEventListener('click',e=>{const c=e.target.closest(selector);if(c)co
 </script><script>
 function gfsNormalizeLot(value,date){const v=String(value??'').trim(),m=String(date??'').match(/^(\d{4})-\d{2}-\d{2}$/);return m&&/^\d{1,3}$/.test(v)?m[1].slice(-2)+'-'+v.padStart(3,'0'):v}
 (()=>{const bulk=document.getElementById('gfsBulkImportButton');if(!bulk)return;const button=document.createElement('button');button.type='button';button.className='r35button no-print';button.textContent='불량 LOT 번호 일괄 정리';bulk.insertAdjacentElement('afterend',button);
-button.onclick=async()=>{if(!r38Cloud()){showToast('Firebase 연결 후 진행해주세요.');return}if(isDefectListDirty||isModalDirty||document.getElementById('globalSaveButton')?.disabled){showToast('기존 변경사항을 먼저 전체 저장해주세요.');return}button.disabled=true;try{const snap=await firestoreDb.collection('defects').get({source:'server'});if(isDefectListDirty||isModalDirty||document.getElementById('globalSaveButton')?.disabled)throw Error('다른 변경사항이 발생했습니다.');const changes=snap.docs.map(doc=>({doc,old:doc.data().lotNo,next:gfsNormalizeLot(doc.data().lotNo,doc.data().date)})).filter(x=>x.next!==String(x.old??'').trim());if(!changes.length){showToast('변환할 LOT 번호가 없습니다.');return}if(!confirm('숫자만 입력된 LOT 번호 '+changes.length+'건을 등록일 연도 기준으로 변환합니다.\n'+changes.slice(0,5).map(x=>x.old+' → '+x.next).join('\n')+'\n다른 항목은 변경하지 않습니다. 계속할까요?'))return;let done=0;for(let i=0;i<changes.length;i+=200){const chunk=changes.slice(i,i+200);await firestoreDb.runTransaction(async tx=>{const current=await Promise.all(chunk.map(x=>tx.get(x.doc.ref)));current.forEach((doc,j)=>{const x=chunk[j];if(!doc.exists||doc.data().lotNo!==x.old||gfsNormalizeLot(doc.data().lotNo,doc.data().date)!==x.next)throw Error('다른 사용자가 데이터를 변경했습니다. 다시 시도해주세요.');tx.update(x.doc.ref,{lotNo:x.next})})});done+=chunk.length}showToast('LOT 번호 '+done+'건 변환 및 저장 완료');}catch(e){showToast('LOT 변환 중 오류: '+e.message)}finally{button.disabled=false}};})();
+button.onclick=()=>{if(!r38Cloud()){alert('Firebase 연결 후 진행해주세요.');return}if(isModalDirty||document.getElementById('globalSaveButton')?.disabled){alert('편집 또는 저장을 먼저 완료해주세요.');return}const changes=defects.filter(x=>gfsNormalizeLot(x.lotNo,x.date)!==String(x.lotNo??'').trim());if(!changes.length){alert('변환할 LOT 번호가 없습니다.');return}if(!confirm('LOT 번호 '+changes.length+'건 변환 예정\n'+changes.slice(0,5).map(x=>x.lotNo+' → '+gfsNormalizeLot(x.lotNo,x.date)).join('\n')+'\n변환 후 전체 저장을 눌러주세요.'))return;for(const x of changes)x.lotNo=gfsNormalizeLot(x.lotNo,x.date);markDefectListDirty(changes.length);renderTable();alert('LOT 번호 '+changes.length+'건 화면 반영 완료. 우측 상단 전체 저장을 눌러주세요.');};})();
 </script></body>
 </html>
