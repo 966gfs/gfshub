@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-47">
+    <meta name="gfs-build-version" content="R35-stable-48">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -5164,5 +5164,22 @@ document.addEventListener('click',e=>{const c=e.target.closest(selector);if(c)co
 
 (()=>{const bulk=document.getElementById('gfsBulkImportButton');if(!bulk)return;const button=document.createElement('button');button.type='button';button.className='r35button no-print';button.textContent='불량 LOT 번호 일괄 정리';bulk.insertAdjacentElement('afterend',button);
 button.onclick=()=>{if(!r38Cloud()){alert('Firebase 연결 후 진행해주세요.');return}if(isModalDirty||document.getElementById('globalSaveButton')?.disabled){alert('편집 또는 저장을 먼저 완료해주세요.');return}const changes=defects.filter(x=>gfsNormalizeLot(x.lotNo,x.date)!==String(x.lotNo??'').trim());if(!changes.length){alert('변환할 LOT 번호가 없습니다.');return}if(!confirm('LOT 번호 '+changes.length+'건 변환 예정\n'+changes.slice(0,5).map(x=>x.lotNo+' → '+gfsNormalizeLot(x.lotNo,x.date)).join('\n')+'\n변환 후 전체 저장을 눌러주세요.'))return;for(const x of changes)x.lotNo=gfsNormalizeLot(x.lotNo,x.date);markDefectListDirty(changes.length);renderTable();alert('LOT 번호 '+changes.length+'건 화면 반영 완료. 우측 상단 전체 저장을 눌러주세요.');};})();
+</script><style>@media screen{
+#mainContainer .gfs-filter-panel{border:1px solid #dbe4ee!important;border-radius:14px!important;background:white!important;box-shadow:0 1px 3px #0f172a08!important}
+#mainContainer .gfs-filter-panel :is(input,select){min-height:38px;border-color:#cbd5e1!important;font-size:13px!important}
+#mainContainer .gfs-filter-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;flex-basis:100%;padding:10px 14px;border-top:1px solid #e2e8f0;background:#f8fafc;border-radius:0 0 12px 12px;box-sizing:border-box}
+#mainContainer .gfs-filter-meta .r19-tools{display:flex!important;flex:1;min-width:160px;gap:10px;margin:0!important;padding:0!important;border:0!important;background:transparent!important}
+#mainContainer .gfs-filter-meta .r19-count,#mainContainer .gfs-filter-meta #issueResult,#mainContainer .gfs-filter-meta .gfs-calc-result{color:#1e40af;font-weight:700;font-size:13px;padding:0!important;margin:0!important}
+#mainContainer .gfs-filter-meta .r19-filter{font-size:12px;color:#64748b;margin-right:auto}
+#mainContainer .gfs-filter-meta .gfs-reset-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
+#mainContainer .gfs-filter-meta .gfs-column-reset{font-size:12px!important;padding:6px 10px!important;color:#475569!important;background:white!important;border:1px solid #cbd5e1!important;border-radius:7px!important}
+#mainContainer .gfs-filter-meta .gfs-column-reset:hover{background:#eff6ff!important;color:#1d4ed8!important}
+#mainContainer :is(#viewInventory,#viewIssue) .gfs-filter-panel,#mainContainer #calcPresetFilters.gfs-filter-panel{padding:12px!important;gap:8px!important}
+#mainContainer :is(#viewInventory,#viewIssue,#viewCalc) .gfs-filter-meta{border-radius:8px}
+}</style><script>
+(()=>{const configs=[['viewDefect','searchInput'],['viewReplace','replaceSearchInput'],['viewInventory','invSearchInput'],['viewIssue','issueSearch'],['viewCalc','calcSearchInput']];
+function init(){for(const [id,searchId] of configs){const view=document.getElementById(id),search=document.getElementById(searchId);if(!view||!search)continue;const panel=id==='viewCalc'?document.getElementById('calcPresetFilters'):search.closest('.bg-white.rounded-2xl.no-print');if(!panel||panel.querySelector('.gfs-filter-meta'))continue;const resets=[...view.querySelectorAll('.gfs-column-reset')];if(!resets.length)continue;panel.classList.add('gfs-filter-panel');const meta=document.createElement('div');meta.className='gfs-filter-meta no-print';const bar=view.querySelector('.r19-tools');if(bar)meta.append(bar);else if(id==='viewIssue'){const result=document.getElementById('issueResult');if(result)meta.append(result)}else if(id==='viewCalc'){const count=document.createElement('span');count.className='gfs-calc-result';const refresh=()=>{const t=view.querySelector('table.gfs-column-layout tbody')||view.querySelector('table.readable-ledger tbody');const n=t?[...t.rows].filter(r=>r.cells.length>1).length:0;count.textContent='조회 결과 '+n+'건'};meta.append(count);const t=view.querySelector('table.readable-ledger tbody');if(t)new MutationObserver(refresh).observe(t,{childList:true,subtree:true});refresh()}const group=document.createElement('div');group.className='gfs-reset-group';const holders=new Set(resets.map(b=>b.parentElement));resets.forEach(b=>group.append(b));holders.forEach(h=>{if(!h.children.length)h.remove()});meta.append(group);panel.append(meta)}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,0));else setTimeout(init,0);window.addEventListener('load',init);
+})();
 </script></body>
 </html>
