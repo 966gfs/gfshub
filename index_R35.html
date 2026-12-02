@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-05">
+    <meta name="gfs-build-version" content="R35-stable-06">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -212,6 +212,30 @@
 #viewReplace #replacementTableBody td:nth-child(2) button span{padding-left:4px!important;padding-right:4px!important;}
 #viewReplace #replacementTableBody td:nth-child(3){line-height:1.55!important;}
 }</style>
+<style id="gfs-unified-ui">
+@media screen {
+#mainContainer {font-family:Inter, "Malgun Gothic", sans-serif;}
+#mainContainer :is(input,select,textarea,button) {font-family:inherit;}
+#mainContainer :is(#viewDefect,#viewCalc,#viewReplace,#viewInventory,#viewIssue) .readable-ledger {font-family:inherit;letter-spacing:0;}
+#mainContainer :is(#viewDefect,#viewCalc,#viewReplace,#viewInventory,#viewIssue) table.readable-ledger thead th {font-size:14px!important;font-weight:700!important;line-height:1.45!important;letter-spacing:0!important;background:#e8eef5!important;color:#334155!important;padding-top:12px!important;padding-bottom:12px!important;vertical-align:middle;}
+#mainContainer :is(#viewDefect,#viewCalc,#viewReplace,#viewInventory,#viewIssue) table.readable-ledger tbody td {font-size:14px!important;line-height:1.5!important;padding-top:14px!important;padding-bottom:14px!important;vertical-align:middle;border-bottom:1px solid #e2e8f0;letter-spacing:0;}
+#mainContainer .readable-ledger tbody tr:nth-child(odd){background:#fff;}
+#mainContainer .readable-ledger tbody tr:nth-child(even){background:#f5f7fa;}
+#mainContainer .readable-ledger tbody tr:hover{background:#edf5ff!important;}
+#mainContainer :is(#defectTableBody,#issueBody) td:nth-child(2),#mainContainer #replacementTableBody td:nth-child(3),#mainContainer #inventoryTableBody td:first-child {font-weight:600!important;color:#1e293b;white-space:normal!important;overflow-wrap:anywhere;word-break:keep-all;}
+#mainContainer .readable-ledger td button:is([title="수정"],[title="삭제"]) {width:32px!important;height:32px!important;border-radius:8px!important;background:#eef2f7;color:#64748b;display:inline-flex;align-items:center;justify-content:center;}
+#mainContainer .readable-ledger td button[title="수정"]:hover{background:#dbeafe;color:#2563eb;}
+#mainContainer .readable-ledger td button[title="삭제"]:hover{background:#fee2e2;color:#dc2626;}
+#mainContainer #viewReplace table.readable-ledger :is(th,td):last-child{width:6%!important;}
+#mainContainer #viewReplace table.readable-ledger :is(th,td):nth-child(3){width:21%!important;}
+#mainContainer #viewReplace #replacementTableBody td:last-child button {width:32px!important;height:32px!important;margin:1px!important;}
+#mainContainer #viewReplace #replacementTableBody td:nth-child(11){white-space:normal!important;overflow-wrap:anywhere!important;text-overflow:clip!important;}
+#mainContainer .r19-tools{font-size:13px;min-height:44px;}
+#mainContainer .r19-tools button{font-size:13px;min-height:32px;}
+#mainContainer .r19-compact table.readable-ledger tbody td{padding-top:7px!important;padding-bottom:7px!important;}
+#mainContainer .r19-compact table.readable-ledger thead th{padding-top:8px!important;padding-bottom:8px!important;}
+}
+</style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
