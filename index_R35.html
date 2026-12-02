@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-37">
+    <meta name="gfs-build-version" content="R35-stable-38">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -858,7 +858,7 @@
         <!-- TAB 4: Faceplate Inventory Manager (표시면 재고관리) -->
         <div id="viewInventory" class="hidden space-y-6">
             <div class="grid grid-cols-2 gap-4">
-                <div class="bg-white p-5 rounded-2xl border"><p class="text-xs text-slate-500">관리 품목 종류</p><h3 id="statInvItemCount" class="text-2xl font-bold">0 종</h3><div class="mt-3 pt-3 border-t border-slate-100"><p class="text-xs font-semibold text-slate-500 mb-2">재고 수량 TOP 3</p><div id="statInvTopItems" class="flex flex-wrap gap-2"></div></div></div>
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between" role="button" tabindex="0" data-top3="inventory" aria-label="품목별 TOP 3 보기" title="클릭하여 품목별 TOP 3 확인"><div><p class="text-xs font-semibold text-slate-400">관리 품목 종류</p><h3 id="statInvItemCount" class="text-2xl font-bold text-slate-900 mt-1">0 종</h3><span class="top3-hint">품목별 TOP 3 보기 ↗</span></div><div class="bg-blue-50 text-blue-600 p-3 rounded-xl no-print"><i class="fa-solid fa-list-check text-xl"></i></div></div>
                 <div class="bg-white p-5 rounded-2xl border"><p class="text-xs text-slate-500">총 잔여 수량</p><h3 id="statInvTotalQty" class="text-2xl font-bold">0 EA</h3></div>
             </div>
             <div class="bg-white rounded-2xl border p-4 no-print flex flex-wrap items-center gap-3">
@@ -4407,19 +4407,6 @@
             const rows = getFilteredInventory();
             document.getElementById('statInvTotalQty').textContent = rows.reduce((n,r)=>n+r.currentQty,0).toLocaleString()+' EA';
             document.getElementById('statInvItemCount').textContent = rows.length.toLocaleString()+' 종';
-            const topRoot=document.getElementById('statInvTopItems');
-            if(topRoot){
-                topRoot.replaceChildren();
-                const top=rows.slice().sort((a,b)=>b.currentQty-a.currentQty||a.item.localeCompare(b.item,'ko')||a.type.localeCompare(b.type,'ko')).slice(0,3);
-                top.forEach((r,i)=>{
-                    const chip=document.createElement('div');chip.className='flex items-center gap-2 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs';
-                    const rank=document.createElement('span');rank.className='font-bold text-blue-700';rank.textContent=String(i+1);
-                    const name=document.createElement('span');name.className='text-slate-700';name.textContent=r.item+' · '+r.type;
-                    const qty=document.createElement('strong');qty.className='text-slate-900 whitespace-nowrap';qty.textContent=r.currentQty.toLocaleString()+' EA';
-                    chip.append(rank,name,qty);topRoot.append(chip);
-                });
-                if(!top.length){const empty=document.createElement('span');empty.className='text-xs text-slate-400';empty.textContent='집계된 재고 없음';topRoot.append(empty);}
-            }
             document.getElementById('emptyInventoryState').classList.toggle('hidden',rows.length>0);
             for (const r of rows) {
                 const tr = document.createElement('tr');
@@ -4778,8 +4765,8 @@
 (function(){
  const dialog=document.getElementById('top3Dialog'); let kind='defect';
  function aggregate(rows,isDef){const m=new Map();for(const r of rows){const name=String((isDef?r.itemType:r.item)||'미지정 품목').trim();const key=name.replace(/\s+/g,'').toLowerCase();const a=m.get(key)||{name,count:0,qty:0};a.count++;const q=Number(isDef?r.defectQty:r.qty);a.qty+=Number.isFinite(q)&&q>0?q:0;m.set(key,a);}return [...m.values()].filter(a=>!isDef||a.qty>0).sort((a,b)=>(isDef?b.qty-a.qty:b.count-a.count)||b.qty-a.qty||a.name.localeCompare(b.name,'ko')).slice(0,3);}
- function refresh(){if(!dialog.open)return;const d=kind==='defect';const rows=aggregate(d?getFilteredDefects():getFilteredReplacements(),d);const metric=a=>d?a.qty:a.count;const unit=d?' EA':'건';const fmt=n=>n.toLocaleString('ko-KR');document.getElementById('top3Title').textContent=d?'불량 발생 품목 TOP 3':'교체 요청 품목 TOP 3';document.getElementById('top3Subtitle').textContent=(d?'누적 불량 수량 기준':'교체 리스트 등록 행 수 기준')+' · 현재 검색 및 필터 반영';const root=document.getElementById('top3Rows');root.replaceChildren();if(!rows.length){const p=document.createElement('p');p.style.padding='24px 0';p.textContent='집계할 데이터가 없습니다.';root.append(p);}rows.forEach((a,i)=>{const row=document.createElement('div');row.className='top3-row';const line=document.createElement('div');line.className='top3-line';const name=document.createElement('strong');name.textContent=(i+1)+'위  '+a.name;const val=document.createElement('strong');val.textContent=fmt(metric(a))+unit;line.append(name,val);const track=document.createElement('div');track.className='top3-track';const bar=document.createElement('div');bar.className='top3-bar';bar.style.width=(metric(a)/metric(rows[0])*100)+'%';bar.style.background=(d?['#b91c1c','#dc2626','#f87171']:['#1d4ed8','#2563eb','#60a5fa'])[i];track.append(bar);const detail=document.createElement('p');detail.style.cssText='font-size:13px;color:#64748b;margin-top:5px';detail.textContent=d?'등록 건수: '+fmt(a.count)+'건':'누적 요청 수량: '+fmt(a.qty)+' EA';row.append(line,track,detail);root.append(row);});document.getElementById('top3Total').textContent='TOP 3 합계: '+fmt(rows.reduce((s,a)=>s+metric(a),0))+unit;}
- document.querySelectorAll('[data-top3]').forEach(el=>{const open=()=>{kind=el.dataset.top3;dialog.showModal();refresh();};el.addEventListener('click',open);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});});document.getElementById('top3Close').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});const observer=new MutationObserver(refresh);for(const id of ['defectTableBody','replacementTableBody']){const el=document.getElementById(id);if(el)observer.observe(el,{childList:true,subtree:true,characterData:true});}
+ function refresh(){if(!dialog.open)return;const d=kind==='defect',inv=kind==='inventory';const rows=inv?getFilteredInventory().map(r=>({name:r.item,type:r.type,qty:r.currentQty})).sort((a,b)=>b.qty-a.qty||a.name.localeCompare(b.name,'ko')||a.type.localeCompare(b.type,'ko')).slice(0,3):aggregate(d?getFilteredDefects():getFilteredReplacements(),d);const metric=a=>d||inv?a.qty:a.count;const unit=d||inv?' EA':'건';const fmt=n=>n.toLocaleString('ko-KR');document.getElementById('top3Title').textContent=inv?'표시면 재고 품목 TOP 3':d?'불량 발생 품목 TOP 3':'교체 요청 품목 TOP 3';document.getElementById('top3Subtitle').textContent=(inv?'미사용 잔여 수량 기준':d?'누적 불량 수량 기준':'교체 리스트 등록 행 수 기준')+' · 현재 검색 및 필터 반영';const root=document.getElementById('top3Rows');root.replaceChildren();if(!rows.length){const p=document.createElement('p');p.style.padding='24px 0';p.textContent='집계할 데이터가 없습니다.';root.append(p);}rows.forEach((a,i)=>{const row=document.createElement('div');row.className='top3-row';const line=document.createElement('div');line.className='top3-line';const name=document.createElement('strong');name.textContent=(i+1)+'위  '+a.name;const val=document.createElement('strong');val.textContent=fmt(metric(a))+unit;line.append(name,val);const track=document.createElement('div');track.className='top3-track';const bar=document.createElement('div');bar.className='top3-bar';bar.style.width=(metric(a)/metric(rows[0])*100)+'%';bar.style.background=(d?['#b91c1c','#dc2626','#f87171']:['#1d4ed8','#2563eb','#60a5fa'])[i];track.append(bar);const detail=document.createElement('p');detail.style.cssText='font-size:13px;color:#64748b;margin-top:5px';detail.textContent=inv?'단면/양면: '+a.type:d?'등록 건수: '+fmt(a.count)+'건':'누적 요청 수량: '+fmt(a.qty)+' EA';row.append(line,track,detail);root.append(row);});document.getElementById('top3Total').textContent='TOP 3 합계: '+fmt(rows.reduce((s,a)=>s+metric(a),0))+unit;}
+ document.querySelectorAll('[data-top3]').forEach(el=>{const open=()=>{kind=el.dataset.top3;dialog.showModal();refresh();};el.addEventListener('click',open);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});});document.getElementById('top3Close').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});const observer=new MutationObserver(refresh);for(const id of ['defectTableBody','replacementTableBody','inventoryTableBody']){const el=document.getElementById(id);if(el)observer.observe(el,{childList:true,subtree:true,characterData:true});}
 })();
 </script><script>window.addEventListener("DOMContentLoaded",()=>refreshGlobalSaveIndicator());</script><script>
 (()=>{
@@ -4951,9 +4938,9 @@ bar.className='r35-excel-menu';bar.append(status,pick,save);const menu=document.
 :is(#viewDefect,#viewReplace,#viewInventory,#viewIssue)>.grid:first-child{gap:12px!important}
 :is(#viewDefect,#viewReplace,#viewInventory,#viewIssue)>.grid:first-child>div{padding:10px 16px!important;min-height:76px!important}
 :is(#viewDefect,#viewReplace,#viewInventory,#viewIssue)>.grid:first-child h3,:is(#viewDefect,#viewReplace,#viewInventory,#viewIssue)>.grid:first-child>div>strong{font-size:22px!important;line-height:1.2!important;margin-top:3px!important}
-:is(#viewDefect,#viewReplace)>.grid:first-child>div>.no-print{padding:8px!important}
-:is(#viewDefect,#viewReplace)>.grid:first-child>div>.no-print i{font-size:17px!important}
-:is(#viewDefect,#viewReplace)>.grid:first-child .top3-hint{font-size:11px!important;margin-top:2px!important}
+:is(#viewDefect,#viewReplace,#viewInventory)>.grid:first-child>div>.no-print{padding:8px!important}
+:is(#viewDefect,#viewReplace,#viewInventory)>.grid:first-child>div>.no-print i{font-size:17px!important}
+:is(#viewDefect,#viewReplace,#viewInventory)>.grid:first-child .top3-hint{font-size:11px!important;margin-top:2px!important}
 @media(max-width:760px){#headerContainer .module-tab{min-height:62px!important;padding:8px!important}#headerContainer .module-icon{width:34px!important;height:34px!important;flex-basis:34px!important}#headerContainer .module-copy strong{font-size:14px!important}#headerContainer .module-copy small{font-size:11px!important}}
 }
 </style>
