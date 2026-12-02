@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-51">
+    <meta name="gfs-build-version" content="R35-stable-52">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -888,7 +888,7 @@
                 <p class="w-full text-xs text-slate-500">교체 요청일 기준으로 현재 미사용 내역을 자동 합산합니다. 사용으로 변경하면 해당 수량이 제외됩니다.</p>
             </div>
             <div class="bg-white rounded-2xl border overflow-hidden print-container"><div class="overflow-x-auto">
-                <table class="readable-ledger min-w-full text-left"><thead class="bg-slate-100 text-xs font-bold"><tr><th class="px-4 py-3">품목</th><th class="px-4 py-3">단면/양면</th><th class="px-4 py-3 text-right">수량</th><th class="px-4 py-3 text-center no-print">관리</th></tr></thead><tbody id="inventoryTableBody" class="divide-y text-sm"></tbody></table>
+                <table class="readable-ledger min-w-full text-left"><thead class="bg-slate-100 text-xs font-bold"><tr><th class="px-4 py-3">품목</th><th class="px-4 py-3">단면/양면</th><th class="px-4 py-3 text-right">수량</th><th class="px-4 py-3">비고</th><th class="px-4 py-3 text-center no-print">관리</th></tr></thead><tbody id="inventoryTableBody" class="divide-y text-sm"></tbody></table>
             </div><div id="emptyInventoryState" class="hidden text-center py-12 text-slate-500">미사용 표시면 내역이 없습니다.</div></div>
         </div>
 <div id="viewIssue" class="hidden space-y-6">
@@ -4379,6 +4379,14 @@
         function normalizeStockText(value) {
             return String(value ?? '').normalize('NFC').replace(/[\u200B-\u200D\uFEFF]/g, '').trim().replace(/\s+/g, ' ');
         }
+        function gfsInventoryNoteId(item,type){return 'note_'+encodeURIComponent(JSON.stringify([item,type].map(v=>normalizeStockText(v).replace(/\s/g,'').toLowerCase())))}
+        function gfsInventoryRemark(item,type){return inventory.find(x=>x.id===gfsInventoryNoteId(item,type))?.remarks||''}
+        async function gfsEditInventoryRemark(r){
+            if(!isFirebaseReady||!firestoreDb){showToast('DB 연결 후 비고를 입력해주세요.',true);return}
+            const id=gfsInventoryNoteId(r.item,r.type),old=gfsInventoryRemark(r.item,r.type);
+            const value=prompt(r.item+' / '+r.type+' 비고 입력',old);if(value===null||value===old)return;
+            try{const ref=firestoreDb.collection('faceplate_inventory').doc(id);await firestoreDb.runTransaction(async tx=>{const doc=await tx.get(ref);if((doc.data()?.remarks||'')!==old)throw Error('다른 사용자가 비고를 변경했습니다. 다시 확인해주세요.');tx.set(ref,{id,item:r.item,type:r.type,remarks:value.trim(),recordKind:'aggregate_note'},{merge:true})});const found=inventory.find(x=>x.id===id);if(found)found.remarks=value.trim();else inventory.push({id,item:r.item,type:r.type,remarks:value.trim(),recordKind:'aggregate_note'});renderInventoryTable();showToast('비고 저장 완료');}catch(e){showToast('비고 저장 실패: '+e.message,true)}
+        }
         function aggregateRemainingStock(records) {
             const groups = new Map();
             for (const r of records) {
@@ -4388,7 +4396,7 @@
                 const qty = Number(String(r.qty ?? '').replace(/,/g, '').trim());
                 if (!item || !Number.isFinite(qty) || qty <= 0) continue;
                 const key = JSON.stringify([item, type].map(v => v.replace(/\s/g, '').toLowerCase()));
-                if (!groups.has(key)) groups.set(key, {item, type, currentQty: 0});
+                if (!groups.has(key)) groups.set(key, {item, type, currentQty: 0, remarks: gfsInventoryRemark(item,type)});
                 groups.get(key).currentQty += qty;
             }
             return [...groups.values()].sort((a,b) => a.item.localeCompare(b.item,'ko') || a.type.localeCompare(b.type,'ko'));
@@ -4415,7 +4423,7 @@
                 const tr = document.createElement('tr');
                 [r.item,r.type,r.currentQty.toLocaleString()+' EA'].forEach((v,i)=>{
                     const td = document.createElement('td'); td.className='px-4 py-3 '+(i===2?'text-right font-bold':''); td.textContent=v; tr.appendChild(td);
-                }); const manage=document.createElement('td');manage.className='px-4 py-3 text-center whitespace-nowrap no-print';manage.append(gfsManageButton('수정',()=>gfsStockSources(r,'수정')),gfsManageButton('삭제',()=>gfsStockSources(r,'삭제')));tr.append(manage);tbody.appendChild(tr);
+                }); const note=document.createElement('td');note.className='px-4 py-3';const edit=document.createElement('button');edit.type='button';edit.className='gfs-inv-note';edit.textContent=r.remarks||'비고 입력';edit.title='클릭하여 비고 입력 또는 수정';edit.onclick=()=>gfsEditInventoryRemark(r);note.append(edit);tr.append(note); const manage=document.createElement('td');manage.className='px-4 py-3 text-center whitespace-nowrap no-print';manage.append(gfsManageButton('수정',()=>gfsStockSources(r,'수정')),gfsManageButton('삭제',()=>gfsStockSources(r,'삭제')));tr.append(manage);tbody.appendChild(tr);
             }
         }
         function gfsManageButton(label,fn){
@@ -4556,9 +4564,9 @@
         function exportInventoryToCSV() {
             const filtered = getFilteredInventory();
             let csvContent = "\uFEFF";
-            csvContent += "품목,단면/양면,수량\n";
+            csvContent += "품목,단면/양면,수량,비고\n";
             filtered.forEach(r => {
-                csvContent += [r.item,r.type,r.currentQty].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')+'\n';
+                csvContent += [r.item,r.type,r.currentQty,r.remarks].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')+'\n';
             });
 
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -4900,7 +4908,7 @@ const specs=[
 ['불출내역관리',['요청일','품목','ERP 코드','출고이동요청번호','검정일자','비고'],[15,55,18,25,15,40],all=>(all?issueRows:issueFiltered()).map(x=>[x.date,x.item,issueCode(x),x.number,x.inspection,x.note])],
 ['불량관리대장',['날짜','품목명','로트 번호','생산 수량','불량 수량','불량률 (%)','불량 원인','비고'],[15,55,18,15,15,15,30,40],all=>(all?defects:getFilteredDefects()).map(x=>[x.date,x.itemType,x.lotNo,Number(x.prodQty||0),Number(x.defectQty||0),Number(x.prodQty)>0?Number(x.defectQty||0)/Number(x.prodQty):0,x.defectCause,x.remarks])],
 ['표시면교체리스트',['요청일','잔여재고사용여부','품목','단면/양면','교체방향','ERP코드','수량','현장명','출고이동요청번호','납기요청일','비고'],[15,20,55,14,16,18,12,30,25,15,40],all=>(all?replacements:getFilteredReplacements()).map(x=>[x.requestDate,x.useRemainingStock,x.item,x.itemTypeCategory||(String(x.item).includes('양면')?'양면':'단면'),x.direction,x.erpCode,Number(x.qty||0),x.siteName,x.reqNo,x.dueDate,x.remarks])],
-['표시면재고관리',['품목','단면/양면','수량'],[55,16,15],all=>(all?aggregateRemainingStock(replacements):getFilteredInventory()).map(x=>[x.item,x.type,Number(x.currentQty||0)])]
+['표시면재고관리',['품목','단면/양면','수량','비고'],[55,16,15,35],all=>(all?aggregateRemainingStock(replacements):getFilteredInventory()).map(x=>[x.item,x.type,Number(x.currentQty||0),x.remarks])]
 ];
 let lib,folder,busy=false;
 function load(){if(window.ExcelJS)return Promise.resolve();if(!lib)lib=new Promise((resolve,reject)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';t.onload=()=>window.ExcelJS?resolve():reject(Error('엑셀 라이브러리 없음'));t.onerror=()=>reject(Error('엑셀 라이브러리 연결 실패'));document.head.append(t)}).catch(e=>{lib=null;throw e});return lib}
@@ -5209,5 +5217,5 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 (()=>{const cfg=[['viewDefect','filterYear','filterMonth','searchInput','openModal()'],['viewReplace','replaceFilterYear','replaceFilterMonth','replaceSearchInput','openReplacementModal()'],['viewInventory','invFilterYear','invFilterMonth','invSearchInput',null],['viewIssue','issueYear','issueMonth','issueSearch','openIssue()'],['viewCalc','calcFilterYear','calcFilterMonth','calcSearchInput','saveCurrentCalcPreset()']];
 function init(){for(const [id,y,m,q,action] of cfg){const v=document.getElementById(id),p=v?.querySelector('.gfs-filter-panel'),search=document.getElementById(q),year=document.getElementById(y),month=document.getElementById(m);if(!p||!search||!year||!month||p.classList.contains('gfs-unified'))continue;const meta=p.querySelector('.gfs-filter-meta');if(!meta)continue;const searchBox=search.parentElement.classList.contains('relative')?search.parentElement:search;const reg=action?v.querySelector('button[onclick="'+action+'"]'):null;const extra=document.createElement('div');extra.className='gfs-extra';const nodes=[...p.querySelectorAll('select,button,input, [role="status"]')].filter(n=>!meta.contains(n)&&![year,month,search,reg].includes(n)&&!n.closest('[hidden]')&&getComputedStyle(n).display!=='none');for(const n of nodes){if(n.closest('button')&&n.tagName!=='BUTTON')continue;extra.append(n)}year.classList.add('gfs-period');month.classList.add('gfs-period');searchBox.classList.add('gfs-main-search');const keep=[year,month,searchBox];if(reg){reg.classList.add('gfs-register');keep.push(reg)}if(extra.children.length)keep.push(extra);keep.push(meta);for(const n of keep)p.append(n);for(const n of [...p.children]){if(keep.includes(n))continue;if(n.tagName==='P'){n.style.display='none';p.title=n.textContent.trim();continue}if(n.querySelector('button,input,select,[id]'))continue;n.remove()}p.classList.add('gfs-unified')}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,50));else setTimeout(init,50);window.addEventListener('load',()=>setTimeout(init,50));})();
-</script><style>@media screen{#mainContainer :is(#viewDefect,#viewReplace,#viewIssue,#viewCalc) :is(button[onclick="openModal()"],button[onclick="openReplacementModal()"],button[onclick="openIssue()"],button[onclick="saveCurrentCalcPreset()"]){display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;height:42px!important;min-height:42px!important;min-width:142px!important;padding:0 16px!important;box-sizing:border-box!important;border-radius:12px!important;font-size:14px!important;font-weight:700!important;line-height:1.2!important;white-space:nowrap!important;background:#2563eb!important;color:#fff!important;flex-shrink:0!important}#mainContainer :is(#viewDefect,#viewReplace,#viewIssue,#viewCalc) :is(button[onclick="openModal()"],button[onclick="openReplacementModal()"],button[onclick="openIssue()"],button[onclick="saveCurrentCalcPreset()"]) :is(i,span){font-size:inherit!important;line-height:inherit!important}}</style></body>
+</script><style>@media screen{#mainContainer :is(#viewDefect,#viewReplace,#viewIssue,#viewCalc) :is(button[onclick="openModal()"],button[onclick="openReplacementModal()"],button[onclick="openIssue()"],button[onclick="saveCurrentCalcPreset()"]){display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;height:42px!important;min-height:42px!important;min-width:142px!important;padding:0 16px!important;box-sizing:border-box!important;border-radius:12px!important;font-size:14px!important;font-weight:700!important;line-height:1.2!important;white-space:nowrap!important;background:#2563eb!important;color:#fff!important;flex-shrink:0!important}#mainContainer :is(#viewDefect,#viewReplace,#viewIssue,#viewCalc) :is(button[onclick="openModal()"],button[onclick="openReplacementModal()"],button[onclick="openIssue()"],button[onclick="saveCurrentCalcPreset()"]) :is(i,span){font-size:inherit!important;line-height:inherit!important}}</style><style>@media screen{#inventoryTableBody .gfs-inv-note{display:block;width:100%;min-height:30px;text-align:center;white-space:normal;overflow-wrap:anywhere;border:1px solid #dbe4ee;border-radius:7px;padding:5px 8px;color:#334155;background:transparent;cursor:pointer}#inventoryTableBody .gfs-inv-note:hover{background:#eff6ff;border-color:#93c5fd}}</style></body>
 </html>
