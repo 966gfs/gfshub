@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-16">
+    <meta name="gfs-build-version" content="R35-stable-17">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -5032,6 +5032,36 @@ const icons=[['fa-file-excel','#059669'],['fa-print','#6366f1'],['fa-folder-open
 for(const row of bar.querySelectorAll('.tool-order-row')){const n=Number(row.dataset.toolId.split('-').pop()),spec=icons[n],b=row.querySelector('button');if(!spec||!b)continue;let i=b.querySelector('i');if(!i){i=document.createElement('i');b.prepend(i)}i.className='fa-solid '+spec[0];i.style.color=spec[1];i.setAttribute('aria-hidden','true')}
 const status=bar.querySelector(':scope > span');if(status){status.style.fontWeight='600'}
 const reset=bar.querySelector(':scope > button:last-child');if(reset){const i=document.createElement('i');i.className='fa-solid fa-rotate-left mr-2';i.style.color='#64748b';reset.prepend(i)}
+})();
+</script>
+<style>
+#headerContainer .gfs-settings-custom{width:max-content!important;min-width:min(360px,calc(100vw - 32px))!important;max-width:calc(100vw - 32px)!important;box-sizing:border-box;gap:7px!important;padding:12px!important}
+.gfs-settings-custom .setting-row{display:grid;grid-template-columns:20px minmax(0,1fr) 28px;align-items:center;gap:8px}
+.gfs-settings-custom .setting-row>button.setting-action,.gfs-settings-custom .setting-row #moduleVisibilityButton{width:100%;display:flex;align-items:center;gap:9px;min-height:38px;padding:8px 12px;font-size:14px!important;font-weight:600;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.gfs-settings-custom .setting-row i{width:19px;text-align:center}
+.gfs-settings-custom .setting-grip{cursor:grab;color:#94a3b8;text-align:center}
+.gfs-settings-custom .setting-edit{color:#64748b;background:transparent;border:0;padding:4px}
+.gfs-settings-custom .setting-row.drag-over{outline:2px solid #2563eb;border-radius:8px}
+.gfs-settings-custom .setting-reset{font-size:12px;color:#64748b;border:1px solid #e2e8f0;border-radius:8px;padding:6px}
+.gfs-settings-custom .setting-width{display:grid;gap:5px}
+</style>
+<script>
+(()=>{const d=document.querySelector('.r15-settings:not(.r35-excel)'),p=d?.querySelector('.r15-settings-panel'),data=document.querySelector('.module-tools > button[onclick="openSystemCenter()"]');if(!p||!data)return;
+const key='gfs_settings_preferences_v1';let prefs={};try{prefs=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch(e){}
+const persist=()=>{try{localStorage.setItem(key,JSON.stringify(prefs))}catch(e){showToast('설정을 저장하지 못했습니다.',true)}};
+p.classList.add('gfs-settings-custom');const label=p.querySelector('.r15-setting-label'),width=document.getElementById('btnWidthDefault')?.parentElement,visibility=document.getElementById('moduleVisibilityControl'),base=p.querySelector('button[onclick="openSettingsModal()"]'),db=p.querySelector('button[onclick="openDbConfigModal()"]');
+if(!label||!width||!visibility||!base||!db)return;
+const widthGroup=document.createElement('div');widthGroup.className='setting-width';label.before(widthGroup);widthGroup.append(label,width);p.append(data);data.addEventListener('click',()=>{d.open=false});
+const specs=[['width',widthGroup,label,'화면 너비','fa-arrows-left-right','#0284c7'],['visibility',visibility,visibility.querySelector('button'),'메뉴 표시','fa-eye','#059669'],['base',base,base,'기준설정','fa-sliders','#2563eb'],['db',db,db,'Firebase','fa-cloud','#d97706'],['data',data,data,'데이터 관리','fa-shield-halved','#7c3aed']];
+const rows=new Map();let dragging=null;
+for(const [id,el,target,original,icon,color] of specs){const row=document.createElement('div');row.className='setting-row';row.dataset.settingId=id;const grip=document.createElement('span');grip.className='setting-grip';grip.textContent='⠿';grip.draggable=true;grip.title='드래그하여 순서 변경';const edit=document.createElement('button');edit.type='button';edit.className='setting-edit';edit.title=original+' 이름 변경';edit.innerHTML='<i class="fa-solid fa-pen"></i>';if(el===target)target.classList.add('setting-action');
+const rename=name=>{const i=document.createElement('i');i.className='fa-solid '+icon;i.style.color=color;target.replaceChildren(i,document.createTextNode(' '+name));};rename(prefs.names?.[id]||original);
+edit.onclick=()=>{const n=prompt('설정 이름 변경 (빈칸은 기본 이름)',prefs.names?.[id]||original);if(n===null)return;prefs.names={...prefs.names,[id]:n.trim().slice(0,40)||original};rename(prefs.names[id]);persist()};
+el.before(row);row.append(grip,el,edit);rows.set(id,row);
+grip.ondragstart=e=>{dragging=id;e.dataTransfer.setData('text/plain',id);e.dataTransfer.effectAllowed='move'};grip.ondragend=()=>{dragging=null;rows.forEach(x=>x.classList.remove('drag-over'))};row.ondragover=e=>{if(dragging&&dragging!==id){e.preventDefault();row.classList.add('drag-over')}};row.ondragleave=()=>row.classList.remove('drag-over');row.ondrop=e=>{e.preventDefault();row.classList.remove('drag-over');const from=rows.get(dragging);if(!from||from===row)return;const rect=row.getBoundingClientRect();p.insertBefore(from,e.clientY>rect.top+rect.height/2?row.nextSibling:row);prefs.order=[...p.querySelectorAll(':scope > .setting-row')].map(x=>x.dataset.settingId);persist()};
+}
+if(Array.isArray(prefs.order))for(const id of prefs.order)if(rows.has(id))p.append(rows.get(id));
+const reset=document.createElement('button');reset.type='button';reset.className='setting-reset';reset.innerHTML='<i class="fa-solid fa-rotate-left"></i> 설정 이름·순서 초기화';reset.onclick=()=>{if(confirm('환경설정 이름과 순서를 기본값으로 되돌릴까요?')){localStorage.removeItem(key);location.reload()}};p.append(reset);
 })();
 </script>
 </body>
