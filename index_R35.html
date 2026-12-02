@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-41">
+    <meta name="gfs-build-version" content="R35-stable-42">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -5151,5 +5151,11 @@ document.addEventListener('click',e=>{const c=e.target.closest(selector);if(c)co
 #mainContainer #issueBody tr.issue-date-start:not(:first-child)>td[data-gfs-column="0"],#mainContainer #issueBody tr.issue-date-start:first-child>td[data-gfs-column="0"]{font-weight:700!important;color:#1e40af!important}
 #mainContainer table.readable-ledger td[data-gfs-request-copy][role="button"]{color:#2563eb!important}
 #mainContainer :is(#viewDefect,#viewCalc,#viewReplace,#viewInventory,#viewIssue) table.readable-ledger thead th{font-size:14px!important;font-weight:700!important;line-height:1.45!important}
-}</style><style>@media screen{#mainContainer table.readable-ledger thead th .gfs-copy-hint{display:block;font-size:11px!important;font-weight:500!important;color:#2563eb;line-height:1.3;margin-top:3px;letter-spacing:0}}</style></body>
+}</style><style>@media screen{#mainContainer table.readable-ledger thead th .gfs-copy-hint{display:block;font-size:11px!important;font-weight:500!important;color:#2563eb;line-height:1.3;margin-top:3px;letter-spacing:0}}</style><style>@media screen{
+#mainContainer .gfs-sticky-table-wrap{max-height:65vh!important;overflow:auto!important;scrollbar-gutter:stable}
+#mainContainer :is(#viewDefect,#viewCalc,#viewReplace,#viewInventory,#viewIssue) table.gfs-sticky-table thead{position:sticky!important;top:0!important;z-index:20!important}
+#mainContainer table.gfs-sticky-table thead th{background:#e8eef5!important}
+}</style><script>
+(()=>{function init(){document.querySelectorAll('#mainContainer :is(#viewDefect,#viewCalc,#viewReplace,#viewInventory,#viewIssue) table').forEach(t=>{if(!t.tHead||!t.tBodies.length)return;const p=t.parentElement;if(!p)return;t.classList.add('gfs-sticky-table');p.classList.add('gfs-sticky-table-wrap')})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();})();
+</script></body>
 </html>
