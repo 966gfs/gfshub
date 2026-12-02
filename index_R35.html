@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-48">
+    <meta name="gfs-build-version" content="R35-stable-49">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -5181,5 +5181,18 @@ button.onclick=()=>{if(!r38Cloud()){alert('Firebase 연결 후 진행해주세�
 function init(){for(const [id,searchId] of configs){const view=document.getElementById(id),search=document.getElementById(searchId);if(!view||!search)continue;const panel=id==='viewCalc'?document.getElementById('calcPresetFilters'):search.closest('.bg-white.rounded-2xl.no-print');if(!panel||panel.querySelector('.gfs-filter-meta'))continue;const resets=[...view.querySelectorAll('.gfs-column-reset')];if(!resets.length)continue;panel.classList.add('gfs-filter-panel');const meta=document.createElement('div');meta.className='gfs-filter-meta no-print';const bar=view.querySelector('.r19-tools');if(bar)meta.append(bar);else if(id==='viewIssue'){const result=document.getElementById('issueResult');if(result)meta.append(result)}else if(id==='viewCalc'){const count=document.createElement('span');count.className='gfs-calc-result';const refresh=()=>{const t=view.querySelector('table.gfs-column-layout tbody')||view.querySelector('table.readable-ledger tbody');const n=t?[...t.rows].filter(r=>r.cells.length>1).length:0;count.textContent='조회 결과 '+n+'건'};meta.append(count);const t=view.querySelector('table.readable-ledger tbody');if(t)new MutationObserver(refresh).observe(t,{childList:true,subtree:true});refresh()}const group=document.createElement('div');group.className='gfs-reset-group';const holders=new Set(resets.map(b=>b.parentElement));resets.forEach(b=>group.append(b));holders.forEach(h=>{if(!h.children.length)h.remove()});meta.append(group);panel.append(meta)}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,0));else setTimeout(init,0);window.addEventListener('load',init);
 })();
-</script></body>
+</script><style>@media screen{
+#mainContainer .gfs-filter-panel{display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:8px!important;padding:10px 12px!important;overflow:visible!important}
+#mainContainer .gfs-filter-panel>div:not(.gfs-filter-meta):not([hidden]){padding:0!important;border:0!important}
+#mainContainer .gfs-filter-panel>.gfs-filter-meta{width:auto!important;flex-basis:auto!important;flex:0 1 auto!important;border:0!important;background:transparent!important;padding:0!important;gap:8px!important;margin-left:auto!important}
+#mainContainer .gfs-filter-meta .r19-tools{min-width:0!important;flex:0 0 auto!important;white-space:nowrap}
+#mainContainer .gfs-filter-meta .r19-filter{display:none!important}
+#mainContainer .gfs-filter-meta .gfs-reset-group{flex-wrap:nowrap!important;gap:4px!important}
+#mainContainer .gfs-filter-meta .gfs-column-reset{white-space:nowrap;padding:5px 8px!important}
+#mainContainer .gfs-filter-panel>p{flex-basis:100%;margin:0!important;font-size:11px!important;line-height:1.3!important}
+#mainContainer .gfs-filter-panel input{min-width:140px!important}
+#mainContainer .gfs-filter-panel :is(input,select){min-height:34px!important;padding-top:6px!important;padding-bottom:6px!important}
+#mainContainer .gfs-sticky-table-wrap{max-height:72vh!important}
+#mainContainer :is(#viewDefect,#viewReplace,#viewInventory,#viewIssue,#viewCalc) .gfs-filter-panel{margin-bottom:8px!important}
+}</style></body>
 </html>
