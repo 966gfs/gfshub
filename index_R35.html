@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-13">
+    <meta name="gfs-build-version" content="R35-stable-14">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -125,8 +125,8 @@
     
 @media screen {
 #mainContainer {padding-top:20px!important;padding-bottom:24px!important;}
-#mainContainer > div[id^="view"] {margin-top:0!important;}
-#mainContainer > div[id^="view"] > * + * {margin-top:16px!important;}
+#mainContainer > :is(div,section)[id^="view"] {margin-top:0!important;}
+#mainContainer > :is(div,section)[id^="view"] > * + * {margin-top:16px!important;}
 .module-header {gap:10px 16px;padding-top:10px;padding-bottom:10px;}
 .module-tab {min-height:68px;padding:10px;}
 #viewDefect > .grid p.text-slate-400,#viewReplace > .grid p.text-slate-400,#viewInventory p.text-slate-400 {color:#475569;font-weight:700;}
@@ -4973,5 +4973,12 @@ document.body.classList.remove('r19-compact');try{localStorage.removeItem('gfs_r
 <script>
 (()=>{const h=document.getElementById('headerContainer'),b=document.getElementById('globalSaveButton'),cloud=document.getElementById('dbStatusBadge'),brand=h?.firstElementChild,tools=h?.querySelector('.module-tools'),data=tools?.querySelector('button[onclick="openSystemCenter()"]');if(!b||!brand||!cloud||!data)return;brand.classList.add('r35-brand');brand.append(cloud);tools.insertBefore(b,data);const status=document.getElementById('globalSaveStatus'),last=document.getElementById('r35LastText');const refresh=()=>{b.title=['전체 저장',status?.textContent,last?.textContent].filter(Boolean).join(' · ')};for(const el of [status,last])if(el)new MutationObserver(refresh).observe(el,{childList:true,subtree:true,characterData:true});refresh()})();
 </script>
+<style>
+@media screen {
+#mainContainer > #viewIssue > .grid:first-child > div {min-height:76px!important;box-sizing:border-box;}
+#viewIssue > .grid:first-child > div > p {font-size:12px!important;line-height:16px!important;}
+#viewIssue > .grid:first-child > div > strong {display:block;font-weight:700;}
+}
+</style>
 </body>
 </html>
