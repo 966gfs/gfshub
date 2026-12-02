@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-03">
+    <meta name="gfs-build-version" content="R35-stable-04">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -1025,10 +1025,6 @@
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">출고이동요청번호</label>
                             <input type="text" id="replaceFormReqNo" oninput="markReplacementModalDirty()" placeholder="예: REQ-202611-001" class="w-full px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-blue-500 bg-white">
-                        </div>
-                        <div class="sm:col-span-3">
-                            <label class="block text-xs font-bold text-slate-700 mb-1">공통 요청 비고</label>
-                            <input type="text" id="replaceFormRemarks" oninput="markReplacementModalDirty()" placeholder="발주처 특이사항, 납품 위치, 포장 요청 등" class="w-full px-3 py-1.5 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 bg-white">
                         </div>
                     </div>
                 </div>
@@ -4074,7 +4070,6 @@
                     document.getElementById('replaceFormSiteName').value = found.siteName || '';
                     document.getElementById('replaceFormReqNo').value = found.reqNo || '';
                     document.getElementById('replaceFormDueDate').value = found.dueDate || '';
-                    document.getElementById('replaceFormRemarks').value = found.remarks || '';
 
                     addModalItemRow({
                         useRemainingStock: found.useRemainingStock || '미사용',
@@ -4092,7 +4087,6 @@
                 document.getElementById('replaceFormSiteName').value = '';
                 document.getElementById('replaceFormReqNo').value = '';
                 document.getElementById('replaceFormDueDate').value = '';
-                document.getElementById('replaceFormRemarks').value = '';
 
                 // 기본 1행 추가
                 addModalItemRow();
@@ -4127,7 +4121,6 @@
             const siteName = document.getElementById('replaceFormSiteName')?.value.trim();
             const dueDate = document.getElementById('replaceFormDueDate')?.value;
             const reqNo = document.getElementById('replaceFormReqNo')?.value.trim();
-            const commonRemarks = document.getElementById('replaceFormRemarks')?.value.trim();
 
             if (!requestDate) {
                 replacementMessage("요청일을 선택해주세요.");
@@ -4184,11 +4177,7 @@
                     return;
                 }
 
-                // 공통 비고와 품목별 비고 결합
-                let finalRemarks = itemRemarks;
-                if (commonRemarks) {
-                    finalRemarks = itemRemarks ? `${commonRemarks} / ${itemRemarks}` : commonRemarks;
-                }
+                const finalRemarks = itemRemarks;
 
                 itemsToSave.push({
                     useRemainingStock,
