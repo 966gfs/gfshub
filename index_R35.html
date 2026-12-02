@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-35">
+    <meta name="gfs-build-version" content="R35-stable-36">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -119,7 +119,7 @@
           .readable-ledger tbody tr:nth-child(even) { background-color: #f5f8fc; }
           .readable-ledger tbody tr:hover { background-color: #e8f1ff !important; }
           #defectTableBody td:nth-child(5), #defectTableBody td:nth-child(6) { font-weight: 800; }
-          #replacementTableBody td:nth-child(7), #inventoryTableBody td:nth-child(4) { font-weight: 800; font-variant-numeric: tabular-nums; }
+          #replacementTableBody td:nth-child(7), #inventoryTableBody td:nth-child(3) { font-weight: 800; font-variant-numeric: tabular-nums; }
           #replacementTableBody td:nth-child(2) button { font-size: 13px; font-weight: 700; }
         }
     
@@ -880,7 +880,7 @@
                                 <option value="11">11월</option>
                                 <option value="12">12월</option>
                             </select>
-<input id="invSearchInput" oninput="renderInventoryTable()" placeholder="품목, 단면/양면, 교체방향 검색" class="border rounded-xl px-4 py-2 text-sm flex-grow">
+<input id="invSearchInput" oninput="renderInventoryTable()" placeholder="품목, 단면/양면 검색" class="border rounded-xl px-4 py-2 text-sm flex-grow">
                 <div hidden style="display:none!important"><button id="btnSaveInventory" type="button" onclick="commitInventoryToDB()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition shadow-sm whitespace-nowrap"><i class="fa-solid fa-floppy-disk"></i><span id="btnSaveInventoryText">저장</span></button></div>
                 <span id="invSaveStatusBadge" class="text-xs text-slate-500"><span id="invSaveStatusText" role="status" aria-live="polite">교체 리스트 연동</span></span>
                 <button onclick="exportInventoryToCSV()" class="border rounded-lg px-3 py-2 text-xs">엑셀(XLSX)</button>
@@ -888,7 +888,7 @@
                 <p class="w-full text-xs text-slate-500">교체 요청일 기준으로 현재 미사용 내역을 자동 합산합니다. 사용으로 변경하면 해당 수량이 제외됩니다.</p>
             </div>
             <div class="bg-white rounded-2xl border overflow-hidden print-container"><div class="overflow-x-auto">
-                <table class="readable-ledger min-w-full text-left"><thead class="bg-slate-100 text-xs font-bold"><tr><th class="px-4 py-3">품목</th><th class="px-4 py-3">단면/양면</th><th class="px-4 py-3">교체방향</th><th class="px-4 py-3 text-right">수량</th><th class="px-4 py-3 text-center no-print">관리</th></tr></thead><tbody id="inventoryTableBody" class="divide-y text-sm"></tbody></table>
+                <table class="readable-ledger min-w-full text-left"><thead class="bg-slate-100 text-xs font-bold"><tr><th class="px-4 py-3">품목</th><th class="px-4 py-3">단면/양면</th><th class="px-4 py-3 text-right">수량</th><th class="px-4 py-3 text-center no-print">관리</th></tr></thead><tbody id="inventoryTableBody" class="divide-y text-sm"></tbody></table>
             </div><div id="emptyInventoryState" class="hidden text-center py-12 text-slate-500">미사용 표시면 내역이 없습니다.</div></div>
         </div>
 <div id="viewIssue" class="hidden space-y-6">
@@ -4382,19 +4382,18 @@
                 if ((normalizeStockText(r.useRemainingStock) || '미사용') !== '미사용') continue;
                 const item = normalizeStockText(r.item);
                 const type = normalizeStockText(r.itemTypeCategory) || (item.includes('양면') ? '양면' : '단면');
-                const direction = normalizeStockText(r.direction);
                 const qty = Number(String(r.qty ?? '').replace(/,/g, '').trim());
                 if (!item || !Number.isFinite(qty) || qty <= 0) continue;
-                const key = JSON.stringify([item, type, direction].map(v => v.replace(/\s/g, '').toLowerCase()));
-                if (!groups.has(key)) groups.set(key, {item, type, direction, currentQty: 0});
+                const key = JSON.stringify([item, type].map(v => v.replace(/\s/g, '').toLowerCase()));
+                if (!groups.has(key)) groups.set(key, {item, type, currentQty: 0});
                 groups.get(key).currentQty += qty;
             }
-            return [...groups.values()].sort((a,b) => a.item.localeCompare(b.item,'ko') || a.type.localeCompare(b.type,'ko') || a.direction.localeCompare(b.direction,'ko'));
+            return [...groups.values()].sort((a,b) => a.item.localeCompare(b.item,'ko') || a.type.localeCompare(b.type,'ko'));
         }
         function getFilteredInventory() {
             const q = (document.getElementById('invSearchInput')?.value || '').trim().toLowerCase();
             const year=document.getElementById("invFilterYear").value, month=document.getElementById("invFilterMonth").value;
-            return aggregateRemainingStock(replacements.filter(r=>{const [y,m]=String(r.requestDate||"").split("-");return (!year||y===year)&&(!month||m===month);})).filter(r => [r.item,r.type,r.direction].join(' ').toLowerCase().includes(q));
+            return aggregateRemainingStock(replacements.filter(r=>{const [y,m]=String(r.requestDate||"").split("-");return (!year||y===year)&&(!month||m===month);})).filter(r => [r.item,r.type].join(' ').toLowerCase().includes(q));
         }
         function renderInventoryTable() {
             const el=document.getElementById('invFilterYear');
@@ -4411,8 +4410,8 @@
             document.getElementById('emptyInventoryState').classList.toggle('hidden',rows.length>0);
             for (const r of rows) {
                 const tr = document.createElement('tr');
-                [r.item,r.type,r.direction,r.currentQty.toLocaleString()+' EA'].forEach((v,i)=>{
-                    const td = document.createElement('td'); td.className='px-4 py-3 '+(i===3?'text-right font-bold':''); td.textContent=v; tr.appendChild(td);
+                [r.item,r.type,r.currentQty.toLocaleString()+' EA'].forEach((v,i)=>{
+                    const td = document.createElement('td'); td.className='px-4 py-3 '+(i===2?'text-right font-bold':''); td.textContent=v; tr.appendChild(td);
                 }); const manage=document.createElement('td');manage.className='px-4 py-3 text-center whitespace-nowrap no-print';manage.append(gfsManageButton('수정',()=>gfsStockSources(r,'수정')),gfsManageButton('삭제',()=>gfsStockSources(r,'삭제')));tr.append(manage);tbody.appendChild(tr);
             }
         }
@@ -4421,9 +4420,9 @@
         }
         function gfsStockSources(group,mode){
             const year=document.getElementById('invFilterYear').value,month=document.getElementById('invFilterMonth').value;
-            const key=r=>JSON.stringify([r.item,r.type,r.direction].map(v=>v.replace(/\s/g,'').toLowerCase()));
+            const key=r=>JSON.stringify([r.item,r.type].map(v=>v.replace(/\s/g,'').toLowerCase()));
             const sources=replacements.filter(r=>{const [y,m]=String(r.requestDate||'').split('-');const a=aggregateRemainingStock([r]);return (!year||year===y)&&(!month||month===m)&&a.length&&key(a[0])===key(group)});
-            const d=document.createElement('dialog');d.className='rounded-2xl border border-slate-300 p-6 w-[min(760px,92vw)] max-h-[85vh] overflow-auto text-slate-700';const h=document.createElement('h3');h.className='font-bold text-lg mb-3';h.textContent='재고 원본 내역 '+mode;const p=document.createElement('p');p.className='text-sm mb-4';p.textContent=group.item+' · '+group.type+' · '+group.direction+' / 재고는 교체 요청에서 자동 집계됩니다. '+(mode==='삭제'?'선택한 교체 요청 원본도 삭제됩니다.':'수정할 교체 요청을 선택하세요.');d.append(h,p);
+            const d=document.createElement('dialog');d.className='rounded-2xl border border-slate-300 p-6 w-[min(760px,92vw)] max-h-[85vh] overflow-auto text-slate-700';const h=document.createElement('h3');h.className='font-bold text-lg mb-3';h.textContent='재고 원본 내역 '+mode;const p=document.createElement('p');p.className='text-sm mb-4';p.textContent=group.item+' · '+group.type+' / 재고는 교체 요청에서 자동 집계됩니다. '+(mode==='삭제'?'선택한 교체 요청 원본도 삭제됩니다.':'수정할 교체 요청을 선택하세요.');d.append(h,p);
             for(const r of sources){const row=document.createElement('div');row.className='flex items-center justify-between gap-3 border-t py-3';const t=document.createElement('span');t.textContent=[r.requestDate,r.siteName,r.reqNo, r.qty+' EA'].filter(Boolean).join(' / ');row.append(t,gfsManageButton(mode,()=>{d.close();if(mode==='수정')editReplacement(r.id);else deleteReplacement(r.id);}));d.append(row);}
             const close=document.createElement('button');close.type='button';close.className='border rounded-lg px-4 py-2 mt-4';close.textContent='닫기';close.onclick=()=>d.close();d.append(close);d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal();
         }
@@ -4554,9 +4553,9 @@
         function exportInventoryToCSV() {
             const filtered = getFilteredInventory();
             let csvContent = "\uFEFF";
-            csvContent += "품목,단면/양면,교체방향,수량\n";
+            csvContent += "품목,단면/양면,수량\n";
             filtered.forEach(r => {
-                csvContent += [r.item,r.type,r.direction,r.currentQty].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')+'\n';
+                csvContent += [r.item,r.type,r.currentQty].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')+'\n';
             });
 
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -4806,10 +4805,10 @@ const r35Pending=new Map();
 let r39ReplacementBaseline=null;
 function r39CaptureReplacementBaseline(rows){if(r39ReplacementBaseline===null)r39ReplacementBaseline=JSON.parse(JSON.stringify(rows));}
 async function r39InventoryDiff(before,after){
- const key=x=>JSON.stringify([x.item,x.type,x.direction].map(v=>String(v||'').replace(/\s/g,'').toLowerCase()));
+ const key=x=>JSON.stringify([x.item,x.type].map(v=>String(v||'').replace(/\s/g,'').toLowerCase()));
  const a=new Map(aggregateRemainingStock(before).map(x=>[key(x),x]));
  const b=new Map(aggregateRemainingStock(after).map(x=>[key(x),x]));
- for(const k of new Set([...a.keys(),...b.keys()])){const old=a.get(k),next=b.get(k),x=next||old;const q1=old?.currentQty||0,q2=next?.currentQty||0;if(q1===q2)continue;await r35Log('표시면 재고관리',!old?'등록':!next?'삭제':'수정',[x.item,x.type,x.direction].join(' / ')+' · 자동 집계 재고 '+q1+' → '+q2+' EA');}
+ for(const k of new Set([...a.keys(),...b.keys()])){const old=a.get(k),next=b.get(k),x=next||old;const q1=old?.currentQty||0,q2=next?.currentQty||0;if(q1===q2)continue;await r35Log('표시면 재고관리',!old?'등록':!next?'삭제':'수정',[x.item,x.type].join(' / ')+' · 자동 집계 재고 '+q1+' → '+q2+' EA');}
 }
 const r35DB=new Promise((resolve,reject)=>{const q=indexedDB.open('GFS_R35_Audit',1);q.onupgradeneeded=()=>q.result.createObjectStore('records',{keyPath:'key'});q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
 async function r35LocalPut(row){const db=await r35DB;return new Promise((ok,no)=>{const t=db.transaction('records','readwrite');t.objectStore('records').put(row);t.oncomplete=ok;t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)})}
@@ -4898,7 +4897,7 @@ const specs=[
 ['불출내역관리',['요청일','품목','ERP 코드','출고이동요청번호','검정일자','비고'],[15,55,18,25,15,40],all=>(all?issueRows:issueFiltered()).map(x=>[x.date,x.item,issueCode(x),x.number,x.inspection,x.note])],
 ['불량관리대장',['날짜','품목명','로트 번호','생산 수량','불량 수량','불량률 (%)','불량 원인','비고'],[15,55,18,15,15,15,30,40],all=>(all?defects:getFilteredDefects()).map(x=>[x.date,x.itemType,x.lotNo,Number(x.prodQty||0),Number(x.defectQty||0),Number(x.prodQty)>0?Number(x.defectQty||0)/Number(x.prodQty):0,x.defectCause,x.remarks])],
 ['표시면교체리스트',['요청일','잔여재고사용여부','품목','단면/양면','교체방향','ERP코드','수량','현장명','출고이동요청번호','납기요청일','비고'],[15,20,55,14,16,18,12,30,25,15,40],all=>(all?replacements:getFilteredReplacements()).map(x=>[x.requestDate,x.useRemainingStock,x.item,x.itemTypeCategory||(String(x.item).includes('양면')?'양면':'단면'),x.direction,x.erpCode,Number(x.qty||0),x.siteName,x.reqNo,x.dueDate,x.remarks])],
-['표시면재고관리',['품목','단면/양면','교체방향','수량'],[55,16,20,15],all=>(all?aggregateRemainingStock(replacements):getFilteredInventory()).map(x=>[x.item,x.type,x.direction,Number(x.currentQty||0)])]
+['표시면재고관리',['품목','단면/양면','수량'],[55,16,15],all=>(all?aggregateRemainingStock(replacements):getFilteredInventory()).map(x=>[x.item,x.type,Number(x.currentQty||0)])]
 ];
 let lib,folder,busy=false;
 function load(){if(window.ExcelJS)return Promise.resolve();if(!lib)lib=new Promise((resolve,reject)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';t.onload=()=>window.ExcelJS?resolve():reject(Error('엑셀 라이브러리 없음'));t.onerror=()=>reject(Error('엑셀 라이브러리 연결 실패'));document.head.append(t)}).catch(e=>{lib=null;throw e});return lib}
