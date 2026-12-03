@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-62">
+    <meta name="gfs-build-version" content="R35-stable-63">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GFS 유도등</title>
     <link rel="icon" type="image/svg+xml" href="./gfs-shortcut.svg">
@@ -1981,7 +1981,7 @@
                     snapshot.forEach(doc => {
                         list.push({ id: doc.id, ...doc.data() });
                     });
-                    list.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+                    list.sort((a, b) => gfsNewest(a,b,'date'));
                     defects = list;
                     updateYearFilterOptions();
                     renderTable();
@@ -2015,7 +2015,7 @@
                     snapshot.forEach(doc => {
                         list.push({ id: doc.id, ...doc.data() });
                     });
-                    list.sort((a, b) => new Date(b.requestDate || 0) - new Date(a.requestDate || 0));
+                    list.sort((a, b) => gfsNewest(a,b,'requestDate'));
                     if (list.length > 0 || !snapshot.metadata.fromCache) {
                         replacements = list;
                         updateReplacementFilterOptions();
@@ -2961,6 +2961,8 @@
             showToast("시뮬레이션 결과가 리스트에 저장되었습니다.");
         }
 
+function gfsRegistrationTime(r){const m=/^(?:(?:item|rep|inv|preset)_)?(\d{13})(?:[_-]|$)/.exec(String(r.id||''));if(m)return Number(m[1]);const v=r.createdAt;return typeof v==='number'?v:typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(v)?Date.parse(v)||0:0;}
+function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a[field]||''))||gfsRegistrationTime(b)-gfsRegistrationTime(a);}
         function calcPresetDate(p) {
             if (/^\d{4}-\d{2}-\d{2}/.test(p.createdDate || '')) return p.createdDate.slice(0,10);
             const m = /^preset_(\d{13})$/.exec(p.id || '');
@@ -2974,7 +2976,7 @@
             const years = [...new Set([String(new Date().getFullYear()), ...all.map(p=>calcPresetDate(p).slice(0,4)).filter(Boolean)])].sort().reverse();
             el.replaceChildren(new Option('전체 연도',''), ...years.map(y=>new Option(y+'년',y))); el.value=years.includes(year)?year:'';
             const q = document.getElementById('calcSearchInput').value.trim().toLowerCase();
-            return all.filter(p=>{const d=calcPresetDate(p);return (!el.value||d.slice(0,4)===el.value)&&(!month||d.slice(5,7)===month)&&(!q||[p.name,p.data?.itemName].some(v=>String(v||'').toLowerCase().includes(q)));});
+            return all.filter(p=>{const d=calcPresetDate(p);return (!el.value||d.slice(0,4)===el.value)&&(!month||d.slice(5,7)===month)&&(!q||[p.name,p.data?.itemName].some(v=>String(v||'').toLowerCase().includes(q)));}).sort((a,b)=>calcPresetDate(b).localeCompare(calcPresetDate(a))||gfsRegistrationTime(b)-gfsRegistrationTime(a));
         }
         function resetCalcFilter(){for(const id of ['calcFilterYear','calcFilterMonth','calcSearchInput'])document.getElementById(id).value='';renderCalcPresetsTable();}
         function renderCalcPresetsTable() {
@@ -3264,7 +3266,7 @@
                 document.getElementById('emptyState').classList.add('hidden');
             }
 
-            filtered.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+            filtered.sort((a, b) => gfsNewest(a,b,'date'));
 
             filtered.forEach(item => {
                 const prodNum = Number(item.prodQty || 0);
@@ -3766,7 +3768,7 @@
                 else emptyEl.classList.add('hidden');
             }
 
-            filtered.sort((a, b) => new Date(b.requestDate || 0) - new Date(a.requestDate || 0));
+            filtered.sort((a, b) => gfsNewest(a,b,'requestDate'));
 
             filtered.forEach(item => {
                 const qtyNum = Number(item.qty || 0);
@@ -4403,9 +4405,9 @@
                 if (!item || !Number.isFinite(qty) || qty <= 0) continue;
                 const key = JSON.stringify([item, type].map(v => v.replace(/\s/g, '').toLowerCase()));
                 if (!groups.has(key)) groups.set(key, {item, type, currentQty: 0, remarks: gfsInventoryRemark(item,type)});
-                groups.get(key).currentQty += qty;
+                const g=groups.get(key); g.currentQty += qty; if(!g.latestSource||gfsNewest(r,g.latestSource,'requestDate')<0)g.latestSource=r;
             }
-            return [...groups.values()].sort((a,b) => a.item.localeCompare(b.item,'ko') || a.type.localeCompare(b.type,'ko'));
+            return [...groups.values()].sort((a,b) => gfsNewest(a.latestSource,b.latestSource,'requestDate') || a.item.localeCompare(b.item,'ko') || a.type.localeCompare(b.type,'ko'));
         }
         function getFilteredInventory() {
             const q = (document.getElementById('invSearchInput')?.value || '').trim().toLowerCase();
@@ -4868,7 +4870,7 @@ const ie=id=>document.getElementById(id);
 function issueLocal(rows){localStorage.setItem(issueKey,JSON.stringify(rows))}
 try{issueRows=JSON.parse(localStorage.getItem(issueKey)||'[]');issueBase=JSON.parse(JSON.stringify(issueRows));}catch(e){}
 function listenIssue(){if(issueUnsub)issueUnsub();issueLoaded=false;if(!r38Cloud())return;issueUnsub=firestoreDb.collection(issueKind).onSnapshot({includeMetadataChanges:true},snap=>{if(snap.metadata.fromCache)return;issueLoaded=true;if(issueDirty)return;issueRows=snap.docs.map(d=>({...d.data(),id:d.id}));issueBase=JSON.parse(JSON.stringify(issueRows));try{issueLocal(issueRows)}catch(e){}renderIssue()},e=>{issueLoaded=false;showToast('불출 DB 조회 실패: '+e.message,true)})}
-function issueFiltered(){const y=ie('issueYear').value,m=ie('issueMonth').value,q=ie('issueSearch').value.toLowerCase().trim();return issueRows.filter(x=>(!y||x.date.slice(0,4)===y)&&(!m||x.date.slice(5,7)===m)&&[x.item,issueCode(x),x.number,x.note].join(' ').toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date))}
+function issueFiltered(){const y=ie('issueYear').value,m=ie('issueMonth').value,q=ie('issueSearch').value.toLowerCase().trim();return issueRows.filter(x=>(!y||x.date.slice(0,4)===y)&&(!m||x.date.slice(5,7)===m)&&[x.item,issueCode(x),x.number,x.note].join(' ').toLowerCase().includes(q)).sort((a,b)=>gfsNewest(a,b,'date'))}
 function renderIssue(){const y=ie('issueYear'),old=y.value;const years=[...new Set([String(new Date().getFullYear()),...issueRows.map(x=>x.date.slice(0,4))])].sort().reverse();y.replaceChildren(new Option('전체 연도',''),...years.map(v=>new Option(v+'년',v)));y.value=years.includes(old)?old:'';const rows=issueFiltered();ie('issueCount').textContent=rows.length;ie('issuePending').textContent=rows.filter(x=>!x.inspection).length;ie('issueResult').textContent='조회 결과 '+rows.length+'건';const body=ie('issueBody');body.replaceChildren();let lastDate=null,group=-1;for(const x of rows){const tr=document.createElement('tr');const first=x.date!==lastDate;if(first){group++;lastDate=x.date}tr.className=(group%2?'issue-date-blue':'issue-date-white')+(first?' issue-date-start':'');for(const [i,v] of [x.date,x.item,issueCode(x),x.number,x.inspection,x.note].entries()){const td=document.createElement('td');td.className='px-4 py-3 '+(i===1?'font-semibold whitespace-nowrap':i===4?'min-w-[160px]':'whitespace-nowrap');td.textContent=v||'-';if(i===3)td.setAttribute('data-gfs-request-copy','');tr.append(td)}const td=document.createElement('td');td.className='px-4 py-3 text-center whitespace-nowrap no-print';td.append(gfsManageButton('수정',()=>openIssue(x)),gfsManageButton('삭제',()=>deleteIssue(x)));tr.append(td);body.append(tr)}if(!rows.length){const tr=body.insertRow();const td=tr.insertCell();td.colSpan=7;td.className='text-center py-12 text-slate-500';td.textContent='등록된 불출 내역이 없습니다.'}}
 function issueReset(){ie('issueYear').value=ie('issueMonth').value=ie('issueSearch').value='';renderIssue()}
 function openIssue(x){if(r38Cloud()&&!issueLoaded){showToast('불출 DB 조회 완료 후 등록해 주세요.',true);return}issueEdit=x?.id||null;const now=new Date();ie('issueDate').value=x?.date||[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');issueSetCategory(issueErpMap.has(x?.item)?'supply':'light',false);ie('issueItem').value=x?.item||'';ie('issueErp').value=x?issueCode(x):'';ie('issueNumber').value=x?.number||'';ie('issueInspection').value=x?.inspection||'';ie('issueNote').value=x?.note||'';issueDraft=false;ie('issueDialog').classList.remove('hidden');ie('issueBackdrop').classList.remove('hidden')}
