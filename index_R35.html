@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-80">
+    <meta name="gfs-build-version" content="R35-stable-81">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GFS 유도등</title>
     <link rel="icon" type="image/svg+xml" href="./gfs-shortcut.svg">
@@ -5021,7 +5021,7 @@ const edit=document.createElement('button');edit.type='button';edit.className='t
 const rename=name=>{const icon=b.querySelector('i');b.replaceChildren();if(icon)b.append(icon);b.append(document.createTextNode(name));b.title=original;};
 if(prefs.names?.[id])rename(prefs.names[id]);
 edit.onclick=()=>{const name=prompt('도구 이름 변경 (빈칸 입력 시 기본 이름)',prefs.names?.[id]||original);if(name===null)return;prefs.names={...prefs.names,[id]:name.trim().slice(0,40)||original};rename(prefs.names[id]);save()};
-b.before(row);row.append(grip,b,edit);rows.set(id,row);
+b.before(row);row.append(grip,b,edit);rows.set(id,row);if(original==='변경 이력'){row.remove();rows.delete(id);return;}
 grip.addEventListener('dragstart',e=>{dragging=id;e.dataTransfer.setData('text/plain',id);e.dataTransfer.effectAllowed='move'});
 grip.addEventListener('dragend',()=>{dragging=null;rows.forEach(r=>r.classList.remove('drag-over'))});
 row.addEventListener('dragover',e=>{if(dragging&&dragging!==id){e.preventDefault();row.classList.add('drag-over')}});
@@ -5072,7 +5072,8 @@ p.classList.add('gfs-settings-custom');const label=p.querySelector('.r15-setting
 if(!label||!width||!visibility||!base||!db)return;
 const widthGroup=document.createElement('div');widthGroup.className='setting-width';label.before(widthGroup);widthGroup.append(label,width);data.remove();
 const perm=document.createElement('button');perm.type='button';perm.id='gfsPermissionMenu';p.append(perm);
-const specs=[['permissions',perm,perm,'운영자 및 권한 관리','fa-user-shield','#087f5b'],['width',widthGroup,label,'화면 너비','fa-arrows-left-right','#0284c7'],['visibility',visibility,visibility.querySelector('button'),'메뉴 표시','fa-eye','#059669'],['base',base,base,'기준설정','fa-sliders','#2563eb'],['db',db,db,'Firebase','fa-cloud','#d97706']];
+const history=document.createElement('button');history.type='button';history.title='데이터 변경 이력';history.onclick=()=>{d.open=false;r35Open('history')};p.append(history);
+const specs=[['history',history,history,'데이터 변경 이력','fa-clock-rotate-left','#7c3aed'],['permissions',perm,perm,'운영자 및 권한 관리','fa-user-shield','#087f5b'],['width',widthGroup,label,'화면 너비','fa-arrows-left-right','#0284c7'],['visibility',visibility,visibility.querySelector('button'),'메뉴 표시','fa-eye','#059669'],['base',base,base,'기준설정','fa-sliders','#2563eb'],['db',db,db,'Firebase','fa-cloud','#d97706']];
 const rows=new Map();let dragging=null;
 for(const [id,el,target,original,icon,color] of specs){const row=document.createElement('div');row.className='setting-row';row.dataset.settingId=id;const grip=document.createElement('span');grip.className='setting-grip';grip.textContent='⠿';grip.draggable=true;grip.title='드래그하여 순서 변경';const edit=document.createElement('button');edit.type='button';edit.className='setting-edit';edit.title=original+' 이름 변경';edit.innerHTML='<i class="fa-solid fa-pen"></i>';if(el===target)target.classList.add('setting-action');
 const rename=name=>{const i=document.createElement('i');i.className='fa-solid '+icon;i.style.color=color;target.replaceChildren(i,document.createTextNode(' '+name));};rename(prefs.names?.[id]||original);
