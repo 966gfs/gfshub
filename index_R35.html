@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-78">
+    <meta name="gfs-build-version" content="R35-stable-79">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GFS 유도등</title>
     <link rel="icon" type="image/svg+xml" href="./gfs-shortcut.svg">
@@ -4737,26 +4737,34 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
             const cloud = Boolean(isFirebaseReady && firestoreDb);
             const d = JSON.parse(JSON.stringify(defects));
             const r = JSON.parse(JSON.stringify(replacements));
-            const writeCloud = async (collection, rows) => {
+            const writeCloud = async (collection, rows, before) => {
                 if (!cloud) return;
-                for (let i=0; i<rows.length; i+=450) {
-                    const batch = firestoreDb.batch();
-                    rows.slice(i,i+450).forEach(item => batch.set(firestoreDb.collection(collection).doc(item.id),item,{merge:true}));
-                    let timer;
-                    try { await Promise.race([batch.commit(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('DB 응답 지연')),10000);})]); }
-                    finally {clearTimeout(timer);}
-                }
+                const canonical = v => JSON.stringify(v, function(k,x){return x && typeof x==='object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])) : x});
+                const base=new Map(before.map(x=>[x.id,x]));
+                const changed=rows.filter(x=>canonical(x)!==canonical(base.get(x.id)));
+                if(changed.length>450)throw Error('한 번에 450건을 초과하는 변경은 분할 저장이 필요합니다.');
+                if(!changed.length)return;
+                await firestoreDb.runTransaction(async tx=>{
+                    const refs=changed.map(x=>firestoreDb.collection(collection).doc(x.id));
+                    const snaps=await Promise.all(refs.map(ref=>tx.get(ref)));
+                    for(let i=0;i<changed.length;i++){
+                        const prior=base.get(changed[i].id), snap=snaps[i];
+                        const remote=snap.exists?{id:snap.id,...snap.data()}:undefined;
+                        if(canonical(remote)!==canonical(prior))throw Error('다른 운영자가 변경한 데이터가 있습니다: '+changed[i].id+' · 현재 작업을 별도로 보관하고 최신 데이터를 확인하세요.');
+                    }
+                    changed.forEach((x,i)=>tx.set(refs[i],x,{merge:true}));
+                });
             };
             try {
                 try { const old=localStorage.getItem("calc_manual_saved_state"); saveCalcStateManually(); if(old!==localStorage.getItem("calc_manual_saved_state")) {const a=JSON.parse(old||"{}"),b=JSON.parse(localStorage.getItem("calc_manual_saved_state"));await r35Log("생산·인원 계산기",old?"수정":"등록",(b.itemName||"계산 조건")+" · "+Object.keys(b).filter(k=>a[k]!==b[k]).map(k=>k+": "+(a[k]??"-")+" → "+b[k]).join(" / "));} } catch(e) {errors.push('계산기: '+e.message);}
                 try {
-                    const oldD=await loadDataFromLocalDB(); await r35CommitDeletes('defects',d,cloud); await saveAllToLocalDB(d); await writeCloud('defects',d); await r35Diff('불량 관리 대장',oldD,d); await r38FinishRestores('defects',d);
+                    const oldD=await loadDataFromLocalDB(); await r35CommitDeletes('defects',d,cloud); await writeCloud('defects',d,oldD); await saveAllToLocalDB(d); await r35Diff('불량 관리 대장',oldD,d); await r38FinishRestores('defects',d);
                     if (JSON.stringify(defects)===JSON.stringify(d)) {isDefectListDirty=false; pendingDefectCount=0; updateDefectDirtyStatus();}
                 } catch(e) {errors.push('불량: '+e.message);}
                 try {
-                    const oldR=r39ReplacementBaseline ?? await loadReplacementsFromLocalDB(); await r35CommitDeletes('faceplate_replacements',r,cloud); await saveAllReplacementsToLocalDB(r);
+                    const oldR=r39ReplacementBaseline ?? await loadReplacementsFromLocalDB(); await r35CommitDeletes('faceplate_replacements',r,cloud); await writeCloud('faceplate_replacements',r,oldR); await saveAllReplacementsToLocalDB(r);
                     localStorage.setItem('gfs_faceplate_aggregated_snapshot',JSON.stringify({savedAt:new Date().toISOString(),rows:aggregateRemainingStock(r)}));
-                    await writeCloud('faceplate_replacements',r); await r35Diff('표시면 교체 리스트',oldR,r); await r39InventoryDiff(oldR,r); await r38FinishRestores('faceplate_replacements',r);
+                    await r35Diff('표시면 교체 리스트',oldR,r); await r39InventoryDiff(oldR,r); await r38FinishRestores('faceplate_replacements',r);
                     r39ReplacementBaseline=JSON.parse(JSON.stringify(r));
                     if (JSON.stringify(replacements)===JSON.stringify(r)) {
                         r39ReplacementBaseline=null;
