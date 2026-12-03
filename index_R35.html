@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-83-review">
+    <meta name="gfs-build-version" content="R35-stable-84-review">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GFS 유도등</title>
     <link rel="icon" type="image/svg+xml" href="./gfs-shortcut.svg">
@@ -4774,7 +4774,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
                     }
                 } catch(e) {errors.push('교체/재고: '+e.message);}
                 try {await saveIssue();} catch(e){errors.push('불출: '+e.message);}
-                if(!errors.length && window.gfsLayoutAdmin?.()){try{await window.gfsSaveSharedLayout();}catch(e){errors.push('공통 화면 설정: '+e.message);}}
+                if(window.gfsLayoutAdmin?.()){try{await window.gfsSaveSharedLayout();}catch(e){errors.push('공통 화면 설정: '+e.message);}}
                 globalSaveResult=errors.length?'error':cloud?'saved':'local'; if(!errors.length) {try{await r35Last(cloud?'DB/기기':'이 기기');}catch(e){errors.push('저장 기록: '+e.message);globalSaveResult='error';}}
                 status.textContent=errors.length?'일부 저장 실패':cloud?'저장 완료 (DB/기기)':'기기 저장 완료 · DB 미연결';
                 showToast(errors.length?errors.join(' / '):status.textContent,Boolean(errors.length)); if(errors.length) {status.title=errors.join(' / '); console.error('GFS 전체 저장 오류',errors); alert('전체 저장 중 오류가 발생했습니다. 일부 데이터는 이미 저장되었을 수 있습니다.\\n'+errors.join('\\n'));} else {status.title='';}
@@ -5417,8 +5417,9 @@ try{auth().onAuthStateChanged(verify);}catch(e){console.error('GFS authenticatio
 (()=>{const keys=["gfs.moduleOrder.v1","exitSign.moduleVisibility.v2","gfs_settings_preferences_v1","gfs_tool_preferences_v1","gfs_column_order_v1_issueBody","gfs_column_width_v1_issueBody","gfs_column_order_v1_defectTableBody","gfs_column_width_v1_defectTableBody","gfs_column_order_v1_replacementTableBody","gfs_column_width_v1_replacementTableBody","gfs_column_order_v1_inventoryTableBody","gfs_column_width_v1_inventoryTableBody","gfs_column_order_v1_calcPresetTableBody","gfs_column_width_v1_calcPresetTableBody"],stamp='gfs_shared_layout_revision_v1';
 const read=()=>Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)]));
 const ref=()=>firestoreDb.collection('gfs_shared_settings').doc('layout');
-window.gfsSaveSharedLayout=async()=>{if(!window.gfsLayoutAdmin?.())return;if(!r38Cloud())throw Error('Firebase 연결 필요');const values=read();const revision=Date.now()+'-'+Math.random().toString(36).slice(2);await ref().set({values,revision,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});localStorage.setItem(stamp,revision);};
-async function load(){if(!r38Cloud())return;try{const snap=await ref().get({source:'server'});if(!snap.exists)return;const x=snap.data();if(typeof x.revision!=='string'||!x.values||localStorage.getItem(stamp)===x.revision)return;if(isDefectListDirty||isReplacementListDirty||isInventoryListDirty||isCalcDirty||issueDirty||isModalDirty||isReplacementModalDirty||isInventoryModalDirty||issueDraft||document.getElementById('globalSaveButton')?.disabled)return;let changed=false;for(const k of keys){if(!Object.prototype.hasOwnProperty.call(x.values,k))continue;const v=x.values[k];if(v!==null&&typeof v!=='string')continue;if(localStorage.getItem(k)===v)continue;changed=true;if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}localStorage.setItem(stamp,x.revision);if(changed)location.reload();}catch(e){console.warn('공통 화면 설정 조회 실패',e);}}
-let attempts=0;const start=()=>{if(r38Cloud()){load();return;}if(++attempts<30)setTimeout(start,500);};window.addEventListener('load',start);
+window.gfsSaveSharedLayout=async()=>{if(!window.gfsLayoutAdmin?.())return;if(!r38Cloud())throw Error('Firebase 연결 필요');const values=read();const revision=Date.now()+'-'+Math.random().toString(36).slice(2);await ref().set({values,revision,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});const check=await ref().get({source:'server'});if(check.data()?.revision!==revision)throw Error('공통 설정 서버 확인 실패');localStorage.setItem(stamp,revision);status.textContent='공통 화면 설정 저장 완료';};
+const panel=document.querySelector('.gfs-settings-custom');const status=document.createElement('p');status.className='text-xs text-slate-500';status.textContent='공통 화면 설정 확인 중';const publish=document.createElement('button');publish.type='button';publish.textContent='공통 화면 설정 저장';publish.className='setting-reset';publish.onclick=async()=>{if(!window.gfsLayoutAdmin?.()){alert('최고관리자만 저장할 수 있습니다.');return;}try{await window.gfsSaveSharedLayout();alert('공통 화면 설정 서버 저장 완료');}catch(e){alert('공통 화면 설정 저장 실패: '+e.message);}};panel?.append(publish,status);
+async function load(){if(!r38Cloud())return;try{const snap=await ref().get({source:'server'});if(!snap.exists){status.textContent='공통 화면 설정 미등록 · 관리자 저장 필요';return;}const x=snap.data();status.textContent='공통 화면 설정 서버 조회 완료';if(typeof x.revision!=='string'||!x.values||localStorage.getItem(stamp)===x.revision)return;if(isDefectListDirty||isReplacementListDirty||isInventoryListDirty||isCalcDirty||issueDirty||isModalDirty||isReplacementModalDirty||isInventoryModalDirty||issueDraft||document.getElementById('globalSaveButton')?.disabled)return;let changed=false;for(const k of keys){if(!Object.prototype.hasOwnProperty.call(x.values,k))continue;const v=x.values[k];if(v!==null&&typeof v!=='string')continue;if(localStorage.getItem(k)===v)continue;changed=true;if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}localStorage.setItem(stamp,x.revision);if(changed)location.reload();}catch(e){status.textContent='공통 화면 설정 조회 실패: '+e.message;console.warn('공통 화면 설정 조회 실패',e);}}
+let attempts=0;const start=()=>{if(r38Cloud()){load();return;}if(++attempts<30)setTimeout(start,500);};if(document.readyState==='complete')start();else window.addEventListener('load',start);
 })();
 </script></body></html>
