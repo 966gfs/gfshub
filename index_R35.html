@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-60">
+    <meta name="gfs-build-version" content="R35-stable-61">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>유도등 제조 종합 관리 시스템 - 불량 내역 및 계산기</title>
     <!-- Tailwind CSS -->
@@ -5224,7 +5224,7 @@ html,body{min-width:0!important;width:100%!important;overflow-x:hidden!important
 #headerContainer .module-tools{width:100%!important;gap:6px!important}
 #headerContainer .module-nav{position:fixed!important;bottom:0!important;left:0!important;right:0!important;top:auto!important;z-index:40!important;display:flex!important;gap:2px!important;width:100%!important;min-width:0!important;max-width:none!important;padding:6px 4px calc(6px + env(safe-area-inset-bottom))!important;background:#fff!important;border-top:1px solid #cbd5e1!important;box-shadow:0 -3px 15px #0f172a12!important}
 #headerContainer .module-nav .module-tab{flex:1 1 0!important;min-width:0!important;width:auto!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;padding:5px 1px!important;gap:3px!important;border-radius:8px!important}
-#headerContainer .module-tab.hidden{display:none!important}
+#headerContainer .module-nav .module-tab[hidden],#headerContainer .module-nav .module-tab.hidden{display:none!important}
 #headerContainer .module-tab .module-copy,#headerContainer .module-tab .module-indicator{display:none!important}
 #headerContainer .module-tab .module-icon{width:28px!important;height:28px!important;font-size:16px!important}
 #headerContainer .module-tab::after{content:attr(data-mobile-label);font-size:11px;font-weight:700;white-space:nowrap}
