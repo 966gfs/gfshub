@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-69">
+    <meta name="gfs-build-version" content="R35-stable-70">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GFS 유도등</title>
     <link rel="icon" type="image/svg+xml" href="./gfs-shortcut.svg">
@@ -5377,6 +5377,15 @@ function needsLogin(el){
  return /등록|수정|삭제|전체 저장|데이터 관리|기준설정|Firebase|복원|가져오기|업로드|비고 입력|검정일자 입력|사용 여부 변경|변경 이력|휴지통|프리셋 저장|LOT 번호.*변환/.test(label)||!!el.querySelector('.fa-pencil,.fa-pen,.fa-trash,.fa-trash-can')||el.matches('#globalSaveButton,#replacementSaveButton,.gfs-inv-note,.tool-edit,.setting-edit');
 }
 document.addEventListener('click',e=>{if(d.contains(e.target)||allowed())return;const el=e.composedPath().find(n=>n instanceof Element&&n.matches('button,[onclick],a'));if(el&&needsLogin(el)){e.preventDefault();e.stopImmediatePropagation();open();}},true);
+
+// R70: administrator-only entry; permission writes remain disabled pending server rules.
+const pd=document.createElement('dialog');pd.id='gfsPermissionDialog';pd.style.cssText='width:min(480px,calc(100vw - 24px));max-height:90dvh;overflow:auto;border:1px solid #dbe4eb;border-radius:14px;padding:20px;background:white;color:#243247;font-size:14px;line-height:1.5;box-sizing:border-box';
+pd.innerHTML='<h2 style="font-size:18px;font-weight:750;margin-bottom:8px">운영자 및 권한 관리</h2><p style="font-size:13px;color:#64748b;margin-bottom:16px">현재 로그인 계정 및 권한 확인</p><div style="display:grid;grid-template-columns:minmax(85px,35%) minmax(0,1fr);border:1px solid #e2e8f0;border-radius:8px;overflow:hidden"><span style="padding:12px;background:#f8fafc">운영자</span><strong id="gfsPermName" style="padding:12px;overflow-wrap:anywhere"></strong><span style="padding:12px;background:#f8fafc">권한</span><strong style="padding:12px">관리자 (기존 권한)</strong><span style="padding:12px;background:#f8fafc">계정 상태</span><strong style="padding:12px">사용 중</strong></div><p style="font-size:13px;color:#475569;margin:16px 0">세부 권한 저장은 Firebase 보안 규칙 확인 후 활성화됩니다. 현재 운영 권한은 변경되지 않습니다.</p><div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" id="gfsPermPreview" style="min-height:40px;padding:8px 12px;border-radius:8px;background:#087f5b;color:white;font-weight:600">권한 설정 미리보기</button><button type="button" id="gfsPermClose" style="min-height:40px;padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px">닫기</button></div>';
+document.body.append(pd);const ps=document.createElement('style');ps.textContent='#gfsPermissionDialog::backdrop{background:#0f172a88}';document.head.append(ps);
+document.getElementById('gfsPermClose').onclick=()=>pd.close();document.getElementById('gfsPermPreview').onclick=()=>{if(allowed())window.open('./gfs-permissions-preview.html','_blank','noopener,noreferrer')};
+function addPermissionMenu(){const panel=document.querySelector('.gfs-settings-custom');if(!panel||document.getElementById('gfsPermissionMenu'))return;const btn=document.createElement('button');btn.type='button';btn.id='gfsPermissionMenu';btn.textContent='운영자 및 권한 관리';btn.style.cssText='width:100%;min-height:40px;text-align:left;padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;font-weight:600;color:#334155;background:#f8fafc';btn.onclick=()=>{if(!allowed()){open();return}document.getElementById('gfsPermName').textContent=profile.name||'운영자';if(!pd.open)pd.showModal()};panel.append(btn)}
+addPermissionMenu();window.addEventListener('load',addPermissionMenu);
+
 try{auth().onAuthStateChanged(verify);}catch(e){console.error('GFS authentication initialization failed',e);}
 })();
 </script></body></html>
