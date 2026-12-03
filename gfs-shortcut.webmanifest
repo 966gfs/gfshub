@@ -1,0 +1,19 @@
+{
+  "id": "./index_R35.html",
+  "name": "GFS 유도등",
+  "short_name": "GFS 유도등",
+  "lang": "ko",
+  "start_url": "./index_R35.html",
+  "scope": "./",
+  "display": "browser",
+  "background_color": "#ffffff",
+  "theme_color": "#087f5b",
+  "icons": [
+    {
+      "src": "./gfs-shortcut.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
