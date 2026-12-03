@@ -2,7 +2,7 @@
 <html lang="ko" class="h-full">
 <head>
     <meta charset="UTF-8">
-    <meta name="gfs-build-version" content="R35-stable-79">
+    <meta name="gfs-build-version" content="R35-stable-80-review">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GFS 유도등</title>
     <link rel="icon" type="image/svg+xml" href="./gfs-shortcut.svg">
@@ -5078,9 +5078,9 @@ const key='gfs_settings_preferences_v1';let prefs={};try{prefs=JSON.parse(localS
 const persist=()=>{try{localStorage.setItem(key,JSON.stringify(prefs))}catch(e){showToast('설정을 저장하지 못했습니다.',true)}};
 p.classList.add('gfs-settings-custom');const label=p.querySelector('.r15-setting-label'),width=document.getElementById('btnWidthDefault')?.parentElement,visibility=document.getElementById('moduleVisibilityControl'),base=p.querySelector('button[onclick="openSettingsModal()"]'),db=p.querySelector('button[onclick="openDbConfigModal()"]');
 if(!label||!width||!visibility||!base||!db)return;
-const widthGroup=document.createElement('div');widthGroup.className='setting-width';label.before(widthGroup);widthGroup.append(label,width);p.append(data);data.addEventListener('click',()=>{d.open=false});
+const widthGroup=document.createElement('div');widthGroup.className='setting-width';label.before(widthGroup);widthGroup.append(label,width);data.remove();
 const perm=document.createElement('button');perm.type='button';perm.id='gfsPermissionMenu';p.append(perm);
-const specs=[['permissions',perm,perm,'운영자 및 권한 관리','fa-user-shield','#087f5b'],['width',widthGroup,label,'화면 너비','fa-arrows-left-right','#0284c7'],['visibility',visibility,visibility.querySelector('button'),'메뉴 표시','fa-eye','#059669'],['base',base,base,'기준설정','fa-sliders','#2563eb'],['db',db,db,'Firebase','fa-cloud','#d97706'],['data',data,data,'데이터 관리','fa-shield-halved','#7c3aed']];
+const specs=[['permissions',perm,perm,'운영자 및 권한 관리','fa-user-shield','#087f5b'],['width',widthGroup,label,'화면 너비','fa-arrows-left-right','#0284c7'],['visibility',visibility,visibility.querySelector('button'),'메뉴 표시','fa-eye','#059669'],['base',base,base,'기준설정','fa-sliders','#2563eb'],['db',db,db,'Firebase','fa-cloud','#d97706']];
 const rows=new Map();let dragging=null;
 for(const [id,el,target,original,icon,color] of specs){const row=document.createElement('div');row.className='setting-row';row.dataset.settingId=id;const grip=document.createElement('span');grip.className='setting-grip';grip.textContent='⠿';grip.draggable=true;grip.title='드래그하여 순서 변경';const edit=document.createElement('button');edit.type='button';edit.className='setting-edit';edit.title=original+' 이름 변경';edit.innerHTML='<i class="fa-solid fa-pen"></i>';if(el===target)target.classList.add('setting-action');
 const rename=name=>{const i=document.createElement('i');i.className='fa-solid '+icon;i.style.color=color;target.replaceChildren(i,document.createTextNode(' '+name));};rename(prefs.names?.[id]||original);
