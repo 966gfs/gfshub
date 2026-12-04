@@ -328,6 +328,14 @@
         </div>
     </header>
 
+    <section id="gfsPortalHome" class="gfs-portal-home" aria-live="polite"></section>
+    <div id="gfsWorkspace" class="gfs-workspace" hidden>
+        <aside id="gfsSidebar" class="gfs-sidebar">
+            <button id="gfsSidebarToggle" type="button" aria-expanded="true"><span class="gfs-toggle-icon" aria-hidden="true"></span><span class="gfs-toggle-label"></span></button>
+            <nav id="gfsSidebarNav" aria-label="업무 사이드바"></nav>
+        </aside>
+        <section class="gfs-workspace-content">
+            <div class="gfs-breadcrumb"><button id="gfsBackHome" type="button"></button><span aria-hidden="true">/</span><span id="gfsBreadcrumb" aria-current="page"></span></div>
     <main id="mainContainer" class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 transition-all duration-300">
         
         <!-- Print Header -->
@@ -963,6 +971,8 @@
         <div id="issueCalMonths"></div>
     </section>
     </main>
+        </section>
+    </div>
     <dialog id="shipmentPreview" class="shipment-dialog no-print" aria-labelledby="shipmentPreviewTitle">
         <h2 id="shipmentPreviewTitle">PDF 추출 미리보기</h2>
         <p id="shipmentWarnings" role="status"></p>
@@ -5686,7 +5696,7 @@ let attempts=0;const start=()=>{if(r38Cloud()){load();return;}if(++attempts<30)s
 <script src="./vendor/pdfjs-4.10.38/pdf.min.js"></script>
 <script src="./shipment-pdf.js"></script>
 <script src="./shipment-management.js"></script>
-<link rel="stylesheet" href="./issue-calendar.css?v=20261204-ui6">
+<link rel="stylesheet" href="./issue-calendar.css?v=20261204-ui8">
 <script src="./issue-calendar.js"></script>
 <style id="gfs-module-menu-responsive">
 @media screen and (min-width:761px){
@@ -5700,4 +5710,79 @@ let attempts=0;const start=()=>{if(r38Cloud()){load();return;}if(++attempts<30)s
 }
 @media screen and (min-width:761px) and (max-width:1150px){#headerContainer .module-nav{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 </style>
+<style id="gfs-main-portal-styles">
+#headerContainer .module-nav{display:none!important}
+.gfs-portal-home{width:min(1440px,100%);margin:0 auto;padding:28px 12px 48px}
+.gfs-portal-heading{margin:0 0 24px}
+.gfs-portal-heading h2{margin:0;color:#17385e;font-size:clamp(24px,3vw,34px);font-weight:800;line-height:1.2}
+.gfs-portal-heading p{margin:8px 0 0;color:#64748b;font-size:15px}
+.gfs-portal-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.gfs-portal-group{min-width:0;padding:18px;background:#fff;border:1px solid #dbe4ee;border-radius:16px;box-shadow:0 3px 12px #0f172a08}
+.gfs-portal-group h3{margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid #e2e8f0;color:#334155;font-size:17px;font-weight:750}
+.gfs-portal-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:10px}
+.gfs-portal-tile{--accent:#2563eb;--tint:#eff6ff;display:flex;align-items:center;gap:12px;width:100%;min-width:0;min-height:82px;padding:12px;text-align:left;background:#fff;border:1px solid #dbe3ee;border-radius:12px;color:#334155;cursor:pointer}
+.gfs-portal-tile:hover,.gfs-sidebar-link:hover{background:var(--tint);border-color:var(--accent)}
+.gfs-portal-tile.is-current{background:var(--tint);border-color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
+.gfs-portal-tile .module-icon{width:42px;height:42px;flex:0 0 42px;font-size:19px}
+.gfs-portal-tile .module-copy{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+.gfs-portal-tile .module-copy strong{color:#172033;font-size:16px;font-weight:700;line-height:1.3;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.gfs-portal-tile .module-copy small{color:#526174;font-size:13px;line-height:1.35;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.gfs-workspace{display:grid;grid-template-columns:252px minmax(0,1fr);align-items:start;gap:16px;width:min(1600px,100%);margin:0 auto;padding:12px 12px 32px;transition:grid-template-columns .18s ease}
+.gfs-workspace[hidden],.gfs-portal-home[hidden]{display:none!important}
+.gfs-sidebar{position:sticky;top:12px;min-width:0;max-height:calc(100vh - 24px);overflow:auto;padding:10px;background:#fff;border:1px solid #dbe4ee;border-radius:14px}
+#gfsSidebarToggle{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;color:#334155;font-size:13px;font-weight:700;cursor:pointer}
+.gfs-toggle-icon{display:inline-grid;place-items:center;width:22px;height:22px;font-size:22px;line-height:1}
+.gfs-sidebar-group{padding-top:14px}
+.gfs-sidebar-group h3{margin:0 0 6px;padding:0 8px;color:#64748b;font-size:12px;font-weight:750}
+.gfs-sidebar-link{--accent:#2563eb;--tint:#eff6ff;display:flex;align-items:center;gap:9px;width:100%;min-width:0;min-height:46px;margin:3px 0;padding:6px 8px;text-align:left;background:#fff;border:1px solid transparent;border-radius:9px;color:#334155;cursor:pointer}
+.gfs-sidebar-link .module-icon{width:30px;height:30px;flex:0 0 30px;border-radius:8px;font-size:14px}
+.gfs-sidebar-link .module-copy{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
+.gfs-sidebar-link .module-copy strong{font-size:13px;line-height:1.25;font-weight:700;word-break:keep-all;overflow-wrap:anywhere}
+.gfs-sidebar-link .module-copy small{font-size:11px;line-height:1.2;color:#64748b;word-break:keep-all;overflow-wrap:anywhere}
+.gfs-sidebar-link .gfs-sidebar-check{display:none;margin-left:auto;color:var(--accent);font-weight:800}
+.gfs-sidebar-link.is-current{background:var(--tint);border-color:color-mix(in srgb,var(--accent) 35%,white);color:var(--accent)}
+.gfs-sidebar-link.is-current .gfs-sidebar-check{display:inline}
+.gfs-workspace-content{min-width:0}
+.gfs-breadcrumb{display:flex;align-items:center;gap:9px;min-height:42px;margin-bottom:10px;color:#64748b;font-size:13px}
+.gfs-breadcrumb button{min-height:34px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#17385e;font-weight:700;cursor:pointer}
+.gfs-breadcrumb button:hover{background:#eff6ff}
+.gfs-breadcrumb [aria-current=page]{color:#334155;font-weight:700}
+.gfs-workspace #mainContainer{width:100%!important;max-width:none!important;margin:0!important;padding:0!important;min-width:0!important}
+.gfs-workspace.gfs-sidebar-collapsed{grid-template-columns:64px minmax(0,1fr)}
+.gfs-sidebar-collapsed .gfs-sidebar{padding:7px}
+.gfs-sidebar-collapsed #gfsSidebarToggle{justify-content:center;padding:6px}
+.gfs-sidebar-collapsed .gfs-toggle-label,.gfs-sidebar-collapsed .gfs-sidebar-group h3,.gfs-sidebar-collapsed .gfs-sidebar-link .module-copy,.gfs-sidebar-collapsed .gfs-sidebar-check{display:none}
+.gfs-sidebar-collapsed .gfs-sidebar-link{justify-content:center;padding:6px 2px}
+.gfs-sidebar-collapsed .gfs-sidebar-link .module-icon{width:34px;height:34px;flex-basis:34px;font-size:16px}
+@media(max-width:1050px){.gfs-portal-groups{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.gfs-portal-home{padding:18px 10px 30px}.gfs-portal-groups{grid-template-columns:minmax(0,1fr);gap:12px}.gfs-portal-group{padding:14px}.gfs-portal-cards{grid-template-columns:minmax(0,1fr)}.gfs-portal-tile{min-height:72px}.gfs-workspace,.gfs-workspace.gfs-sidebar-collapsed{grid-template-columns:minmax(0,1fr);gap:10px;padding:10px 8px 24px}.gfs-sidebar{position:static;max-height:38vh}.gfs-sidebar-collapsed .gfs-sidebar{max-height:52px;overflow:hidden}.gfs-sidebar-collapsed #gfsSidebarNav{display:none}.gfs-breadcrumb{flex-wrap:wrap}}
+</style>
+<script id="gfs-main-portal-script">
+(function(){
+ const groups=[
+  {name:'\uC0DD\uC0B0 \uBC0F \uBD88\uCD9C \uAD00\uB9AC',items:['issueCalendar','issue','calc']},
+  {name:'\uD45C\uC2DC\uBA74 \uAD00\uB9AC',items:['replace','inventory']},
+  {name:'\uD488\uC9C8 \uAD00\uB9AC',items:['defect']},
+  {name:'\uCD9C\uD558 \uAD00\uB9AC',items:['shipment']}
+ ];
+ const ids={issueCalendar:'tabIssueCalendarBtn',issue:'tabIssueBtn',calc:'tabCalcBtn',replace:'tabReplaceBtn',inventory:'tabInventoryBtn',defect:'tabDefectBtn',shipment:'tabShipmentBtn'};
+ const home=document.getElementById('gfsPortalHome'),workspace=document.getElementById('gfsWorkspace'),side=document.getElementById('gfsSidebarNav');
+ if(!home||!workspace||!side)return;
+ const source=k=>document.getElementById(ids[k]),copyOf=b=>b&&b.querySelector('.module-copy');
+ const activeKey=()=>Object.keys(ids).find(k=>source(k)&&source(k).getAttribute('aria-pressed')==='true')||'defect';
+ function makeCard(key,isSide){const original=source(key);if(!original||original.hidden)return null;const copy=copyOf(original);if(!copy)return null;const button=document.createElement('button');button.type='button';button.className=isSide?'gfs-sidebar-link':'gfs-portal-tile';const style=getComputedStyle(original);button.style.setProperty('--accent',style.getPropertyValue('--accent'));button.style.setProperty('--tint',style.getPropertyValue('--tint'));const icon=original.querySelector('.module-icon');if(icon)button.append(icon.cloneNode(true));button.append(copy.cloneNode(true));if(isSide){const mark=document.createElement('span');mark.className='gfs-sidebar-check';mark.setAttribute('aria-hidden','true');mark.textContent='✓';button.append(mark)}button.addEventListener('click',()=>window.switchTab&&window.switchTab(key));return button}
+ function render(){const selected=activeKey();home.replaceChildren();side.replaceChildren();const heading=document.createElement('div');heading.className='gfs-portal-heading';const title=document.createElement('h2');title.textContent='\uC720\uB3C4\uB4F1 \uC81C\uC870 \uC885\uD569 \uAD00\uB9AC \uC2DC\uC2A4\uD15C';const hint=document.createElement('p');hint.textContent='\uC5C5\uBB34\uB97C \uC120\uD0DD\uD574 \uC2DC\uC791\uD558\uC138\uC694.';heading.append(title,hint);home.append(heading);const homeGroups=document.createElement('div');homeGroups.className='gfs-portal-groups';groups.forEach(group=>{const section=document.createElement('section');section.className='gfs-portal-group';const h=document.createElement('h3');h.textContent=group.name;section.append(h);const cards=document.createElement('div');cards.className='gfs-portal-cards';const sideGroup=document.createElement('section');sideGroup.className='gfs-sidebar-group';const sideHeading=document.createElement('h3');sideHeading.textContent=group.name;sideGroup.append(sideHeading);group.items.forEach(key=>{const card=makeCard(key,false),link=makeCard(key,true);if(card){card.classList.toggle('is-current',selected===key);cards.append(card)}if(link){link.classList.toggle('is-current',selected===key);sideGroup.append(link)}});if(cards.childElementCount){section.append(cards);homeGroups.append(section)}if(sideGroup.querySelector('.gfs-sidebar-link'))side.append(sideGroup)});home.append(homeGroups);const current=source(selected),label=copyOf(current)?.querySelector('strong')?.textContent||'';const parent=groups.find(g=>g.items.includes(selected));document.getElementById('gfsBreadcrumb').textContent=(parent?parent.name+' / ':'')+label}
+ function showHome(){home.hidden=false;workspace.hidden=true}
+ function showWorkspace(key){if(!ids[key])return;home.hidden=true;workspace.hidden=false;render()}
+ window.gfsShowMainHome=showHome;
+ const oldSwitch=window.switchTab;if(typeof oldSwitch==='function')window.switchTab=function(key){const result=oldSwitch.apply(this,arguments);if(ids[key])showWorkspace(key);return result};
+ document.getElementById('gfsBackHome').textContent='\u2302 \uBA54\uC778 \uD648';document.getElementById('gfsBackHome').addEventListener('click',showHome);
+ const collapsedKey='gfs.portal.sidebar.collapsed.v1',toggle=document.getElementById('gfsSidebarToggle');try{if(localStorage.getItem(collapsedKey)==='1')workspace.classList.add('gfs-sidebar-collapsed')}catch(_){ }
+ function setToggleText(collapsed){toggle.setAttribute('aria-expanded',String(!collapsed));toggle.querySelector('.gfs-toggle-icon').textContent=collapsed?'›':'‹';toggle.querySelector('.gfs-toggle-label').textContent=collapsed?'\uC0AC\uC774\uB4DC\uBC14 \uD3BC\uCE58\uAE30':'\uC0AC\uC774\uB4DC\uBC14 \uC811\uAE30'}
+ setToggleText(workspace.classList.contains('gfs-sidebar-collapsed'));toggle.addEventListener('click',()=>{const collapsed=workspace.classList.toggle('gfs-sidebar-collapsed');setToggleText(collapsed);try{localStorage.setItem(collapsedKey,collapsed?'1':'0')}catch(_){ }});
+ const nav=document.querySelector('.module-nav');if(nav)new MutationObserver(render).observe(nav,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','aria-pressed']});
+ const form=document.getElementById('gfsAuthForm'),submit=form&&form.onsubmit,login=document.getElementById('gfsLoginBtn');if(form&&typeof submit==='function')form.onsubmit=async function(event){const result=await submit.call(this,event);if(login.textContent.includes('\uB85C\uADF8\uC544\uC6C3'))showHome();return result};
+ render();showHome();document.addEventListener('DOMContentLoaded',showHome,{once:true});
+})();
+</script>
 </body></html>
