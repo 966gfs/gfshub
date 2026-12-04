@@ -509,7 +509,7 @@
                                 <th class="px-4 py-3 whitespace-nowrap">로트 번호</th>
                                 <th class="px-4 py-3 text-right whitespace-nowrap">생산 수량</th>
                                 <th class="px-4 py-3 text-right whitespace-nowrap">불량 수량</th>
-                                <th class="px-4 py-3 text-right whitespace-nowrap">불량률 (%)</th>
+                                <th class="px-4 py-3 text-right whitespace-nowrap">불량률(%)</th>
                                 <th class="px-4 py-3 whitespace-nowrap">불량 원인</th>
                                 <th class="px-4 py-3 text-center whitespace-nowrap">사진<span class="gfs-copy-hint no-print">클릭 시 확대</span></th>
                                 <th class="px-4 py-3 whitespace-nowrap">비고</th>
@@ -5923,4 +5923,23 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
  .shipment-stats strong{font-size:16px!important}
 }
 </style><style id="gfs-mobile-header-sidebar-clearance">@media screen and (max-width:767px){#headerContainer .module-tools{padding-left:52px!important;box-sizing:border-box!important}}</style>
+<style id="gfs-defect-ledger-fit">
+@media screen and (min-width:768px){
+#mainContainer #viewDefect table.gfs-column-layout:not(.gfs-custom-widths){width:100%!important;min-width:100%!important;max-width:100%!important;table-layout:fixed!important}
+#mainContainer #viewDefect table.gfs-column-layout:not(.gfs-custom-widths) :is(th,td)[data-gfs-column="0"]{width:7%!important;white-space:nowrap!important}
+#mainContainer #viewDefect table.gfs-column-layout:not(.gfs-custom-widths) :is(th,td)[data-gfs-column="1"]{width:15%!important;white-space:normal!important;word-break:keep-all!important;overflow-wrap:break-word!important}
+#mainContainer #viewDefect table.gfs-column-layout:not(.gfs-custom-widths) :is(th,td)[data-gfs-column="2"]{width:9%!important;white-space:nowrap!important}
+#mainContainer #viewDefect table.gfs-column-layout:not(.gfs-custom-widths) :is(th,td)[data-gfs-column="3"]{width:8%!important;white-space:nowrap!important}
+#mainContainer #viewDefect table.gfs-column-layout:not(.gfs-custom-widths) :is(th,td)[data-gfs-column="4"]{width:8%!important;white-space:nowrap!important}
+#mainContainer #viewDefect table.gfs-column-layout:not(.gfs-custom-widths) :is(th,td)[data-gfs-column="5"]{width:10%!important;white-space:nowrap!important;text-align:center!important}
+#mainContainer #viewDefect table.gfs-column-layout:not(.gfs-custom-widths) :is(th,td)[data-gfs-column="6"]{width:17%!important;white-space:normal!important;word-break:keep-all!important;overflow-wrap:break-word!important}
+#mainContainer #viewDefect table.gfs-column-layout:not(.gfs-custom-widths) :is(th,td)[data-gfs-column="7"]{width:9%!important;padding-left:2px!important;padding-right:2px!important;text-align:center!important}
+#mainContainer #viewDefect table.gfs-column-layout:not(.gfs-custom-widths) td[data-gfs-column="7"]>div{display:flex!important;justify-content:center!important;align-items:center!important;gap:4px!important;flex-wrap:wrap!important}
+#mainContainer #viewDefect table.gfs-column-layout:not(.gfs-custom-widths) td[data-gfs-column="7"] img{flex:0 0 36px;width:36px;height:36px;object-fit:cover}
+#mainContainer #viewDefect table.gfs-column-layout:not(.gfs-custom-widths) :is(th,td)[data-gfs-column="8"]{width:9%!important;white-space:normal!important;word-break:keep-all!important;overflow-wrap:break-word!important}
+#mainContainer #viewDefect table.gfs-column-layout:not(.gfs-custom-widths) :is(th,td)[data-gfs-column="9"]{width:8%!important;white-space:nowrap!important;padding-left:3px!important;padding-right:3px!important}
+#mainContainer #viewDefect table.gfs-column-layout:not(.gfs-custom-widths) td[data-gfs-column="9"] button{width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;margin:0 2px!important}
+#mainContainer #viewDefect table.gfs-column-layout th[data-gfs-column="5"]{white-space:nowrap!important;word-break:keep-all!important}
+}
+</style>
 </body></html>
