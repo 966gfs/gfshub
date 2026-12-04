@@ -1,0 +1,51 @@
+#viewIssueCalendar{min-width:0}
+.issue-cal-controls{display:grid;gap:10px;background:white;border:1px solid #dbe4ee;border-radius:14px;padding:14px}
+.issue-cal-filters,.issue-cal-months-nav,.issue-cal-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.issue-cal-controls :is(input,select,button,a){min-height:36px;border:1px solid #cbd5e1;border-radius:8px;padding:6px 10px;color:#17385e;background:#fff}
+.issue-cal-controls a{display:inline-flex;align-items:center}
+.issue-cal-controls button:hover,.issue-cal-controls a:hover{background:#eff6ff}
+.issue-cal-controls input{width:min(19rem,100%)}
+.issue-cal-months-nav button{min-width:42px}
+#issueCalStatus{color:#475569;font-size:14px}
+#issueCalStatus:empty{display:none}
+.issue-cal-meta{color:#475569;font-size:13px}
+#issueCalMonths{display:grid;gap:20px}
+.issue-cal-month{border:1px solid #cbd5e1;border-radius:12px;overflow:hidden;background:#fff;scroll-margin-top:175px}
+.issue-cal-month-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding:12px 14px;background:#102940;color:#fff}
+.issue-cal-month-head h3{font-size:17px;font-weight:750}
+.issue-cal-month-head span{font-size:13px}
+.issue-cal-scroll{overflow-x:auto}
+.issue-cal-week{display:grid;grid-template-columns:minmax(42px,.36fr) minmax(44px,.38fr) repeat(5,minmax(114px,1fr)) minmax(42px,.36fr);min-width:700px}
+.issue-cal-labels>div{padding:6px 4px;text-align:center;background:#18365a;color:#fff;font-size:13px;font-weight:700;border-right:1px solid #ffffff26}
+.issue-cal-weekno{display:grid;place-items:center;background:#4b5563;color:white;font-size:12px;font-weight:700;border-top:1px solid #8592a3}
+.issue-cal-day{min-width:0;border-right:1px solid #dbe4ee;border-top:1px solid #dbe4ee;display:grid;grid-template-rows:subgrid;grid-row:span 5}
+.issue-cal-weekno{grid-row:span 5}
+.issue-cal-day-head{min-height:29px;display:flex;align-items:start;flex-wrap:wrap;gap:2px 7px;padding:4px 6px;background:#eef2f6;color:#26354a;font-size:13px;font-weight:700}
+.issue-cal-note{color:#334e69;min-width:0;overflow-wrap:anywhere}
+.issue-cal-day-label{display:none}
+.issue-cal-day.is-outside .issue-cal-day-head{color:#64748b;background:#f8fafc}
+.issue-cal-day.is-weekend .issue-cal-day-head{justify-content:center}
+.issue-cal-day.is-weekend:first-child time{color:#b91c1c}
+.issue-cal-day.is-weekend:last-child time{color:#1d4ed8}
+.issue-cal-slot{min-height:29px;display:grid;grid-template-columns:22px minmax(0,1fr) minmax(35px,auto);font-size:13px;line-height:1.35;border-top:1px solid #edf2f7}
+.issue-cal-slot>span{min-width:0;padding:4px 3px}
+.issue-cal-check{display:grid;place-items:start center}
+.issue-cal-check input{accent-color:#334155;width:14px;height:14px;margin:0}
+.issue-cal-item{overflow-wrap:anywhere;border-right:1px solid #edf2f7;padding-inline:5px!important}
+.issue-cal-qty{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:#334155}
+.issue-cal-slot.is-complete :is(.issue-cal-item,.issue-cal-qty){background:#fff3c8}
+.issue-cal-day.is-weekend .issue-cal-slot{grid-template-columns:repeat(3,minmax(0,1fr));background:#fafbfc}
+html[data-gfs-width-mode=default] .issue-cal-week{min-width:880px}
+html[data-gfs-width-mode=wide] .issue-cal-week{min-width:1030px}
+html[data-gfs-width-mode=auto] .issue-cal-week{grid-template-columns:minmax(30px,.35fr) minmax(36px,.38fr) repeat(5,minmax(0,1fr)) minmax(30px,.35fr);min-width:0}
+@media screen and (max-width:767px) {
+    .issue-cal-month{scroll-margin-top:90px}
+    .issue-cal-controls :is(input,select,button,a){min-height:44px}
+    html[data-gfs-width-mode=auto] .issue-cal-week{grid-template-columns:repeat(2,minmax(0,1fr));padding:6px;gap:4px;background:#eef2f6}
+    html[data-gfs-width-mode=auto] .issue-cal-labels{display:none}
+    html[data-gfs-width-mode=auto] .issue-cal-weekno{grid-area:1/1/2/-1;padding:4px;border-radius:5px}
+    html[data-gfs-width-mode=auto] .issue-cal-day{grid-row:auto;grid-template-rows:auto repeat(4,minmax(28px,auto));border:1px solid #dbe4ee;border-radius:6px;background:#fff;overflow:hidden}
+    html[data-gfs-width-mode=auto] .issue-cal-day.is-weekend .issue-cal-slot{display:none}
+    html[data-gfs-width-mode=auto] .issue-cal-day-label{display:inline}
+    html[data-gfs-width-mode=auto] .issue-cal-slot{font-size:14px}
+}

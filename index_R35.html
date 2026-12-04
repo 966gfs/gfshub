@@ -273,6 +273,7 @@
                 </button>
                 <button type="button" onclick="switchTab('issue')" id="tabIssueBtn" class="module-tab module-inventory" aria-pressed="false" aria-controls="viewIssue"><span class="module-icon"><i class="fa-solid fa-truck"></i></span><span class="module-copy"><strong>불출 내역 관리</strong><small>불출 요청 · 검정 일정 관리</small></span><span class="module-indicator"><i class="fa-solid fa-check"></i></span></button>
                 <button type="button" onclick="switchTab('shipment')" id="tabShipmentBtn" class="module-tab module-inventory" aria-pressed="false" aria-controls="viewShipment"><span class="module-icon"><i class="fa-solid fa-dolly" aria-hidden="true"></i></span><span class="module-copy"><strong>일신비츠온 출하관리</strong><small>출하요청서 PDF · 수량 집계</small></span><span class="module-indicator" aria-hidden="true"><i class="fa-solid fa-check"></i></span></button>
+                <button type="button" onclick="switchTab('issueCalendar')" id="tabIssueCalendarBtn" class="module-tab module-inventory" aria-pressed="false" aria-controls="viewIssueCalendar"><span class="module-icon"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i></span><span class="module-copy"><strong>불출 달력</strong><small>2027년 자재불출 계획</small></span><span class="module-indicator" aria-hidden="true"><i class="fa-solid fa-check"></i></span></button>
             </nav>
             <!-- 우측: 제어 및 설정 도구 (슬림 컴팩트 사이즈) -->
             <div class="module-tools flex items-center gap-1.5 flex-wrap"><button type="button" id="gfsLoginBtn" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-bold whitespace-nowrap">로그인</button>
@@ -306,6 +307,7 @@
                         <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="replace" checked class="w-4 h-4 accent-blue-600"> 표시면 교체 리스트</label>
                         <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="inventory" checked class="w-4 h-4 accent-blue-600"> 표시면 재고관리</label><label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="issue" checked class="w-4 h-4 accent-blue-600"> 불출 내역 관리</label>
                         <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="shipment" checked class="w-4 h-4 accent-blue-600"> 일신비츠온 출하관리</label>
+                        <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="issueCalendar" checked class="w-4 h-4 accent-blue-600"> 불출 달력</label>
                         <p id="moduleVisibilityNotice" role="status" class="text-xs text-slate-500 mt-2">최소 1개 메뉴는 표시해야 합니다.</p>
                         <button type="button" id="moduleVisibilityReset" class="mt-3 w-full rounded-lg border border-slate-200 py-2 text-xs font-bold text-blue-600">전체 메뉴 표시</button>
                     </div>
@@ -937,6 +939,28 @@
                 <tbody id="shipmentBody"></tbody>
             </table>
         </div>
+    </section>
+    <section id="viewIssueCalendar" class="hidden space-y-4">
+        <h2 class="text-xl font-bold text-slate-900">2027년 유도등 자재불출 관리 월간 계획표</h2>
+        <div class="issue-cal-controls no-print">
+            <div class="issue-cal-filters">
+                <input id="issueCalSearch" type="search" placeholder="품목명 검색" aria-label="불출 달력 품목명 검색">
+                <select id="issueCalFilter" aria-label="제작 상태">
+                    <option value="">제작 상태 전체</option>
+                    <option value="done">제작 완료</option>
+                    <option value="open">미완료</option>
+                </select>
+                <button id="issueCalRefresh" type="button">새로고침</button>
+                <a id="issueCalSheet" target="_blank" rel="noopener noreferrer">구글 시트 열기</a>
+            </div>
+            <div class="issue-cal-months-nav" id="issueCalShortcuts" role="group" aria-label="월별 바로가기"></div>
+            <div class="gfs-filter-meta issue-cal-meta">
+                <span id="issueCalSynced">마지막 동기화 없음</span>
+                <span id="issueCalCount"></span>
+            </div>
+            <p id="issueCalStatus" role="status"></p>
+        </div>
+        <div id="issueCalMonths"></div>
     </section>
     </main>
     <dialog id="shipmentPreview" class="shipment-dialog no-print" aria-labelledby="shipmentPreviewTitle">
@@ -3147,7 +3171,8 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
                 ['viewCalc','생산·인원 계산기',['calcFilterYear','calcFilterMonth'],'calcSearchInput'],
                 ['viewReplace','표시면 교체 리스트',['replaceFilterYear','replaceFilterMonth','replaceFilterStock','replaceFilterType'],'replaceSearchInput'],
                 ['viewInventory','표시면 재고관리',['invFilterYear','invFilterMonth'],'invSearchInput'],['viewIssue','불출 내역 관리',['issueYear','issueMonth'],'issueSearch'],
-                ['viewShipment','일신비츠온 출하관리',['shipmentYear','shipmentMonth','shipmentProduct'],'shipmentSearch']
+                ['viewShipment','일신비츠온 출하관리',['shipmentYear','shipmentMonth','shipmentProduct'],'shipmentSearch'],
+                ['viewIssueCalendar','2027년 유도등 자재불출 관리 월간 계획표',['issueCalFilter'],'issueCalSearch']
             ];
             const active = configs.find(c => !document.getElementById(c[0]).classList.contains('hidden'));
             if (!active) return;
@@ -3271,7 +3296,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
         }
 
         // Browser-local menu visibility; never changes business data.
-        const moduleVisibilityIds = {defect:'tabDefectBtn',calc:'tabCalcBtn',replace:'tabReplaceBtn',inventory:'tabInventoryBtn',issue:'tabIssueBtn',shipment:'tabShipmentBtn'};
+        const moduleVisibilityIds = {defect:'tabDefectBtn',calc:'tabCalcBtn',replace:'tabReplaceBtn',inventory:'tabInventoryBtn',issue:'tabIssueBtn',shipment:'tabShipmentBtn',issueCalendar:'tabIssueCalendarBtn'};
         const moduleVisibilityKey = 'exitSign.moduleVisibility.v2';
         let visibleModules = Object.keys(moduleVisibilityIds);
         function applyModuleVisibility(persist = false) {
@@ -3285,7 +3310,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
             nav.style.setProperty('--visible-modules', visibleModules.length);
             nav.style.setProperty('--visible-mobile', Math.min(2,visibleModules.length));
             if (persist) {
-                try { localStorage.setItem(moduleVisibilityKey, JSON.stringify([...visibleModules, 'shipment-v1'])); }
+                try { localStorage.setItem(moduleVisibilityKey, JSON.stringify([...visibleModules, 'shipment-v1', 'issue-calendar-v1'])); }
                 catch(e) { document.getElementById('moduleVisibilityNotice').textContent = '브라우저 설정 저장 불가: 이번 화면에만 적용됩니다.'; }
             }
             if (!visibleModules.includes(active)) switchTab(visibleModules[0]);
@@ -3295,7 +3320,12 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
                 const saved = JSON.parse(localStorage.getItem(moduleVisibilityKey));
                 if (Array.isArray(saved)) {
                     const valid = Object.keys(moduleVisibilityIds).filter(k => saved.includes(k));
-                    if (valid.length) visibleModules = saved.includes('shipment') || saved.includes('shipment-v1') ? valid : [...valid, 'shipment'];
+                    if (valid.length) {
+                        for (const [module, marker] of [['shipment','shipment-v1'],['issueCalendar','issue-calendar-v1']]) {
+                            if (!saved.includes(module) && !saved.includes(marker)) valid.push(module);
+                        }
+                        visibleModules = valid;
+                    }
                 }
             } catch(e) { /* default all visible */ }
             const button = document.getElementById('moduleVisibilityButton');
@@ -3319,13 +3349,14 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
             document.getElementById('viewReplace').classList.toggle('hidden', tab !== 'replace');
             document.getElementById('viewInventory').classList.toggle('hidden', tab !== 'inventory');
 
-            const menuIds = {defect:'tabDefectBtn', calc:'tabCalcBtn', replace:'tabReplaceBtn', inventory:'tabInventoryBtn',issue:'tabIssueBtn',shipment:'tabShipmentBtn'};
-            Object.entries(menuIds).forEach(([key,id]) => {
+            Object.entries(moduleVisibilityIds).forEach(([key,id]) => {
                 document.getElementById(id).setAttribute('aria-pressed', String(key === tab));
             });
 
             document.getElementById('viewIssue').classList.toggle('hidden',tab!=='issue');
             document.getElementById('viewShipment').classList.toggle('hidden',tab!=='shipment');
+            document.getElementById('viewIssueCalendar').classList.toggle('hidden',tab!=='issueCalendar');
+            window.gfsIssueCalendar?.setActive(tab==='issueCalendar');
             if(tab==='shipment') window.gfsShipment?.connect();
             if(tab==='issue') renderIssue();
             if (tab === 'calc') runAdvancedCalculation();
@@ -5343,7 +5374,7 @@ dialog{max-width:calc(100vw - 20px)!important;max-height:85dvh!important}
 }
 @media print,screen and (min-width:768px){.gfs-mobile-toggle{display:none!important}}
 </style><script>
-(()=>{const labels={tabDefectBtn:'불량',tabCalcBtn:'계산기',tabReplaceBtn:'교체',tabInventoryBtn:'재고',tabIssueBtn:'불출',tabShipmentBtn:'출하'};for(const [id,label] of Object.entries(labels))document.getElementById(id)?.setAttribute('data-mobile-label',label);
+(()=>{const labels={tabDefectBtn:'불량',tabCalcBtn:'계산기',tabReplaceBtn:'교체',tabInventoryBtn:'재고',tabIssueBtn:'불출',tabShipmentBtn:'출하',tabIssueCalendarBtn:'달력'};for(const [id,label] of Object.entries(labels))document.getElementById(id)?.setAttribute('data-mobile-label',label);
 })();
 </script><style>@media screen and (max-width:767px){
 #mainContainer :is(#viewDefect,#viewCalc,#viewReplace,#viewInventory,#viewIssue) table.gfs-mobile-cards.gfs-column-layout{display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;table-layout:auto!important}
@@ -5524,7 +5555,7 @@ try{auth().onAuthStateChanged(verify);}catch(e){console.error('GFS authenticatio
     }
 
     function init() {
-        for (const id of ['viewDefect', 'viewReplace', 'viewInventory', 'viewIssue', 'viewCalc', 'viewShipment']) {
+        for (const id of ['viewDefect', 'viewReplace', 'viewInventory', 'viewIssue', 'viewCalc', 'viewShipment', 'viewIssueCalendar']) {
             addSwitch(document.querySelector('#' + id + ' .gfs-filter-meta'));
         }
         const setting = document.querySelector('.gfs-settings-custom .setting-width');
@@ -5655,4 +5686,6 @@ let attempts=0;const start=()=>{if(r38Cloud()){load();return;}if(++attempts<30)s
 <script src="./vendor/pdfjs-4.10.38/pdf.min.js"></script>
 <script src="./shipment-pdf.js"></script>
 <script src="./shipment-management.js"></script>
+<link rel="stylesheet" href="./issue-calendar.css">
+<script src="./issue-calendar.js"></script>
 </body></html>
