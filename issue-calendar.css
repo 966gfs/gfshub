@@ -76,8 +76,8 @@ html[data-gfs-width-mode=auto] .issue-cal-week{min-width:1200px}
 .issue-cal-note{grid-column:2/-1;justify-self:start;grid-row:auto;min-width:0;max-width:100%;font-size:12px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .issue-cal-day.is-weekend .issue-cal-day-head{grid-template-columns:1fr}
 .issue-cal-day.is-weekend .issue-cal-day-head time{grid-column:1}
-.issue-cal-day.is-weekend .issue-cal-note{display:none}
-.issue-cal-day.is-weekend .issue-cal-slot:nth-of-type(2){grid-row:span 4;min-height:112px;align-items:stretch}
+.issue-cal-day.is-weekend .issue-cal-note{grid-column:1;justify-self:center;white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+.issue-cal-day.is-weekend .issue-cal-slot:nth-of-type(2){grid-row:span 4;min-height:116px;align-items:stretch}
 .issue-cal-day.is-weekend .issue-cal-slot:nth-of-type(n+3){display:none}
 .issue-cal-day.is-weekend .issue-cal-slot>span{border-right:0!important}
 .issue-cal-day.is-weekend:first-child .issue-cal-slot{background:#fff1f2}
