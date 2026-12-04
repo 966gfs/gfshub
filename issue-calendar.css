@@ -55,18 +55,23 @@ html[data-gfs-width-mode=auto] .issue-cal-week{min-width:1200px}
 
 /* Second pass: clearer weekday/date hierarchy and a compact single-cell weekend. */
 .issue-cal-controls::before{content:none}
-.issue-cal-month-head{display:flex;align-items:center;gap:8px 18px}
-.issue-cal-month-head h3{flex:1 1 34%;font-size:20px;line-height:1.2}
-.issue-cal-month-head>span{flex:2 1 42%;line-height:1.35}
-.issue-cal-month-head::after{content:"■ 제작 완료";flex:0 0 auto;padding:5px 9px;border:1px solid #eadb9d;border-radius:6px;background:#fff3c8;color:#334155;font-size:13px;font-weight:700;white-space:nowrap}
+.issue-cal-month-head{display:grid;grid-template-columns:24.3% repeat(4,18.3%) 2.5%;align-items:stretch;gap:0;height:42px;min-height:42px;padding:0;background:#102940;color:#fff;border-bottom:1px solid #8391a1}
+.issue-cal-month-head h3{grid-column:1;display:flex;align-items:center;min-width:0;margin:0;padding:0 12px;font-size:18px;font-weight:750;line-height:1.1;white-space:nowrap;border-right:1px solid #8391a1}
+.issue-cal-month-head .issue-cal-modified{grid-column:2;display:flex;align-items:center;min-width:0;padding:0 8px;font-size:12px;line-height:1.1;white-space:nowrap;border-right:1px solid #8391a1}
+.issue-cal-month-head .issue-cal-completion-legend{grid-column:3;display:flex;align-items:center;justify-content:center;min-width:0;padding:0 5px;font-size:12px;white-space:nowrap;border-right:1px solid #8391a1}
+.issue-cal-month-head .issue-cal-delivery{grid-column:4;display:flex;align-items:center;min-width:0;padding:0 8px;font-size:12px;white-space:nowrap;border-right:1px solid #8391a1}
+.issue-cal-month-head::after{content:none}
 .issue-cal-labels>div{height:40px;display:flex;align-items:center;justify-content:center;padding:4px 2px;font-size:16px;font-weight:700;line-height:1.1}
-.issue-cal-labels>div:nth-child(1)::after{content:" (SUN)"}
+.issue-cal-labels>div:nth-child(1)::after{content:"(SUN)"}
+.issue-cal-labels>div:nth-child(2)::after{content:"(Week)"}
 .issue-cal-labels>div:nth-child(3)::after{content:" (MON)"}
 .issue-cal-labels>div:nth-child(4)::after{content:" (TUE)"}
 .issue-cal-labels>div:nth-child(5)::after{content:" (WED)"}
 .issue-cal-labels>div:nth-child(6)::after{content:" (THU)"}
 .issue-cal-labels>div:nth-child(7)::after{content:" (FRI)"}
-.issue-cal-labels>div:nth-child(8)::after{content:" (SAT)"}
+.issue-cal-labels>div:nth-child(8)::after{content:"(SAT)"}
+.issue-cal-labels>div:nth-child(1),.issue-cal-labels>div:nth-child(2),.issue-cal-labels>div:nth-child(8){flex-direction:column;gap:2px;line-height:1}
+.issue-cal-labels>div:nth-child(1)::after,.issue-cal-labels>div:nth-child(2)::after,.issue-cal-labels>div:nth-child(8)::after{font-size:10px}
 .issue-cal-labels>div:first-child{color:#fecaca}
 .issue-cal-labels>div:last-child{color:#bfdbfe}
 .issue-cal-weekno{font-size:16px;border:0;border-top:2px solid #667587;border-bottom:2px solid #667587}
@@ -86,8 +91,9 @@ html[data-gfs-width-mode=auto] .issue-cal-week{min-width:1200px}
 .issue-cal-slot>span{border-right-color:#a3adb8}
 .issue-cal-qty{color:#111827}
 @media screen and (max-width:767px){
-    .issue-cal-month-head h3{flex:1 1 100%;font-size:18px}
-    .issue-cal-month-head>span{flex:1 1 100%}
+    .issue-cal-month-head{grid-template-columns:24.3% repeat(4,18.3%) 2.5%;height:42px;min-height:42px}
+    .issue-cal-month-head h3{font-size:16px;padding-inline:5px}
+    .issue-cal-month-head .issue-cal-modified,.issue-cal-month-head .issue-cal-completion-legend,.issue-cal-month-head .issue-cal-delivery{font-size:10px;padding-inline:3px}
     .issue-cal-weekno{font-size:16px}
     .issue-cal-day-head{font-size:15px}
 }

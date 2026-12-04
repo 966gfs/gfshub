@@ -112,8 +112,10 @@
             const section = node('section','','issue-cal-month');
             section.id = 'issue-calendar-month-'+month.number;
             const header = node('header','','issue-cal-month-head');
-            header.append(node('h3',YEAR+'년 '+month.number+'월'),node('span','최종 수정일자 '+(month.modified||'원본에 미기재')),
-                node('span',month.delivery||'출고 예정일: D+4일'));
+            header.append(node('h3',YEAR+'\uB144 '+month.number+'\uC6D4'));
+            header.append(node('span','\uCD5C\uC885 \uC218\uC815\uC77C\uC790 '+(month.modified||'\uC6D0\uBCF8\uC5D0 \uBBF8\uAE30\uC7AC'),'issue-cal-modified'));
+            header.append(node('span','\u25A0 \uC81C\uC791 \uC644\uB8CC','issue-cal-completion-legend'));
+            header.append(node('span',month.delivery||'\uCD9C\uACE0 \uC608\uC815\uC77C: D+4\uC77C','issue-cal-delivery'));
             section.append(header);
             const body = node('div','','issue-cal-scroll');
             const labels = node('div','','issue-cal-week issue-cal-labels');
