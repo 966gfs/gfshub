@@ -14,7 +14,7 @@
 .shipment-stats span {display:block;font-size:13px;color:#475569;font-weight:650}
 .shipment-stats strong {display:block;color:#17385e;font-size:22px}
 .shipment-panel h3,.shipment-dialog h2 {font-weight:750;margin-bottom:10px;color:#1e3a5f}
-.shipment-filters {grid-template-columns:auto auto auto minmax(9rem,1fr) minmax(8rem,1fr) auto auto}
+.shipment-filters {grid-template-columns:auto auto auto minmax(9rem,1fr) auto auto auto}
 .shipment-filters :is(input:not([hidden]),select,button),.shipment-dialog :is(button,input,textarea) {
     min-width:0;
     min-height:40px;
@@ -88,7 +88,7 @@
     html[data-gfs-width-mode=auto] :is(#viewShipment,#shipmentPreview) .shipment-table td[data-label]::before {
         content:attr(data-label);display:block;color:#475569;font-size:14px;margin-bottom:2px;
     }
-    html[data-gfs-width-mode=auto] :is(#viewShipment,#shipmentPreview) .shipment-table td:is([data-label="규격"],[data-label="품목별 비고"],[data-label="관리"],[data-label="요청번호(DR)"],[data-label="S/O 번호(SN)"],[colspan]) {
+    html[data-gfs-width-mode=auto] :is(#viewShipment,#shipmentPreview) .shipment-table td:is([data-label="규격"],[data-label="품목별 비고"],[data-label="관리"],[colspan]) {
         grid-column:1/-1;
     }
     html[data-gfs-width-mode=auto] :is(#viewShipment,#shipmentPreview) .shipment-actions button {min-width:44px}

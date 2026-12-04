@@ -85,7 +85,7 @@ function shipmentRowErrors(row) {
     return errors;
 }
 
-function parseShipmentPages(pages) {
+function parseShipmentPages(pages, fingerprint='') {
     const rows=[],warnings=[];
     let previousMeta={}, previousBounds=null;
     let excluded=0;
@@ -129,6 +129,13 @@ function parseShipmentPages(pages) {
                 spec:match?.[1]?.trim()||'',unit:match?.[2]?.toUpperCase()||'',
                 quantity:match?Number(match[3].replace(/,/g,'')):0,dueDate:shipmentDate(match?.[4]||''),
                 note:(match?.[5]||'').trim().replace(/^무\s*방\s*향\s*(\d+)$/,'무방향 $1')};
+            // Keep numbered requests compatible with existing rows. Unnumbered PDFs
+            // use the same internal key each time that document is imported.
+            if(!row.requestNo){
+                if(row.soNo) row.requestNo='DR0002'+row.soNo.slice(2);
+                else if(/^[a-f0-9]+$/i.test(fingerprint))row.requestNo='DR0001'+BigInt('0x'+fingerprint).toString();
+            }
+            if(!row.soNo&&row.requestNo)row.soNo='SN'+row.requestNo.slice(2);
             if(!match||shipmentRowErrors(row).length)warnings.push(page+'쪽 '+row.sourceRow+'행 · 미리보기에서 인식되지 않은 값을 확인하세요.');
             rows.push(row);
         }
@@ -181,7 +188,7 @@ async function extract(pdfjs,options){
         const pdf=await task.promise;
         const pages=[];
         for(let i=1;i<=pdf.numPages;i++)pages.push((await (await pdf.getPage(i)).getTextContent()).items);
-        return parseShipmentPages(pages);
+        return parseShipmentPages(pages,pdf.fingerprints[0]);
     }finally{await task.destroy();}
 }
 

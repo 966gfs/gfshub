@@ -906,7 +906,7 @@
         <h2 class="text-xl font-bold text-slate-900">일신비츠온 출하관리</h2>
         <div class="shipment-stats">
             <div><span>기간 요청수량</span><strong id="shipmentTotal">0 EA</strong></div>
-            <div><span>요청번호</span><strong id="shipmentCount">0건</strong></div>
+            <div><span>요청 건수</span><strong id="shipmentCount">0건</strong></div>
             <div><span>유도등 품목</span><strong id="shipmentItems">0종</strong></div>
         </div>
         <div class="gfs-filter-panel shipment-panel no-print">
@@ -915,7 +915,6 @@
                 <select id="shipmentMonth" aria-label="출하 요청 월"><option value="">전체 월</option></select>
                 <select id="shipmentProduct" aria-label="출하 품목코드"><option value="">전체 품목</option></select>
                 <input id="shipmentSearch" type="search" placeholder="품목코드·규격 검색" aria-label="출하 품목 검색">
-                <input id="shipmentRequest" type="search" placeholder="요청번호(DR)" aria-label="출하 요청번호 검색">
                 <input id="shipmentPdf" type="file" accept="application/pdf,.pdf" multiple hidden>
                 <button id="shipmentUpload" type="button" disabled>PDF 등록</button>
                 <button id="shipmentRegister" type="button" disabled>직접 등록</button>
@@ -934,7 +933,7 @@
         </div>
         <div class="shipment-table-wrap shipment-panel print-container">
             <table class="readable-ledger shipment-table">
-                <thead><tr><th>요청일자</th><th>요청번호(DR)</th><th>S/O 번호(SN)</th><th>거래처</th><th>납품처</th><th>품목코드</th><th>품명</th><th>규격</th><th>단위</th><th>요청수량</th><th>납기일</th><th>품목별 비고</th><th class="no-print">관리</th></tr></thead>
+                <thead><tr><th>요청일자</th><th>거래처</th><th>납품처</th><th>품목코드</th><th>품명</th><th>규격</th><th>단위</th><th>요청수량</th><th>납기일</th><th>품목별 비고</th><th class="no-print">관리</th></tr></thead>
                 <tbody id="shipmentBody"></tbody>
             </table>
         </div>
@@ -945,7 +944,7 @@
         <p id="shipmentWarnings" role="status"></p>
         <p id="shipmentPreviewConnection" role="status"></p>
         <div class="shipment-preview-wrap">
-            <table class="shipment-table"><thead><tr><th>구분</th><th>원본 행</th><th>요청일자</th><th>요청번호(DR)</th><th>S/O 번호(SN)</th><th>거래처</th><th>납품처</th><th>품목코드</th><th>품명</th><th>규격</th><th>단위</th><th>요청수량</th><th>납기일</th><th>품목별 비고</th><th>관리</th></tr></thead><tbody id="shipmentPreviewBody"></tbody></table>
+            <table class="shipment-table"><thead><tr><th>구분</th><th>원본 행</th><th>요청일자</th><th>거래처</th><th>납품처</th><th>품목코드</th><th>품명</th><th>규격</th><th>단위</th><th>요청수량</th><th>납기일</th><th>품목별 비고</th><th>관리</th></tr></thead><tbody id="shipmentPreviewBody"></tbody></table>
         </div>
         <div class="shipment-dialog-actions"><button id="shipmentPreviewClose" type="button">닫기</button><button id="shipmentPreviewApply" type="button" disabled>확인한 행 반영</button></div>
     </dialog>
@@ -3158,8 +3157,6 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
             const parts = filters.map(k => document.getElementById(k)).filter(el => el && el.value).map(el => el.selectedOptions[0]?.textContent.trim()).filter(Boolean);
             const query = search && document.getElementById(search)?.value.trim();
             if(query) parts.push('검색: '+query);
-            const requestNo=id==='viewShipment'&&document.getElementById('shipmentRequest').value.trim();
-            if(requestNo) parts.push('요청번호: '+requestNo);
             document.getElementById('printFilterNotice').textContent = parts.length ? ' | '+parts.join(' · ') : (id==='viewCalc'?' | 현재 계산 결과 및 저장 목록':' | 전체 조회');
             document.body.dataset.printView = id;
         }

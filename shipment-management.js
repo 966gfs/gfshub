@@ -3,7 +3,7 @@
     const kind='ilsin_shipments';
     const menu='일신비츠온 출하관리';
     const columns=[
-        ['requestDate','요청일자'],['requestNo','요청번호(DR)'],['soNo','S/O 번호(SN)'],
+        ['requestDate','요청일자'],
         ['customer','거래처'],['destination','납품처'],['code','품목코드'],['name','품명'],
         ['spec','규격'],['unit','단위'],['quantity','요청수량'],['dueDate','납기일'],['note','품목별 비고']
     ];
@@ -24,8 +24,8 @@
     const serverReady=()=>loaded&&r38Cloud();
     const ledger=workLedgers[kind]={
         menu,modal:'shipmentEditor',rows:()=>rows,dirty:()=>dirty,cache:async()=>{},
-        describe:row=>row.requestNo+' · '+row.sourceRow+'행 · '+row.code,
-        privateFields:['destination','note'],
+        describe:row=>row.requestDate+' · '+row.sourceRow+'행 · '+row.code,
+        privateFields:['destination','note','requestNo','soNo'],
         deletes:new Set(),restores:new Map(),attempts:new Map(),
         accept(next){rows=next;dirty=false;render();refreshGlobalSaveIndicator()}
     };
@@ -95,11 +95,10 @@
         if(!allowed()||!loaded)return [];
         const y=$('shipmentYear').value,m=$('shipmentMonth').value;
         const query=$('shipmentSearch').value.trim().toLowerCase();
-        const request=$('shipmentRequest').value.trim().toUpperCase();
         const product=$('shipmentProduct').value;
         return rows.filter(r=>(!y||r.requestDate.slice(0,4)===y)&&(!m||r.requestDate.slice(5,7)===m)
             &&(!query||[r.code,r.name,r.spec].join(' ').toLowerCase().includes(query))
-            &&(!request||r.requestNo.includes(request))&&(!product||r.code===product))
+            &&(!product||r.code===product))
             .sort((a,b)=>b.requestDate.localeCompare(a.requestDate)||a.requestNo.localeCompare(b.requestNo)||a.sourceRow-b.sourceRow);
     }
     function aggregates(items){
@@ -198,7 +197,10 @@
     }
     function openEditor(record,fromPreview){
         if(fromPreview?!canPreview():!canEdit())return;
-        editing={record,fromPreview};
+        // Manual entries keep a separate internal ID without requiring an ERP number.
+        const internalId=record?null:'0000'+Array.from(crypto.getRandomValues(new Uint32Array(4)),
+            part=>String(part).padStart(10,'0')).join('');
+        editing={record,fromPreview,internalId};
         const fields=$('shipmentFields');
         fields.replaceChildren();
         const defaults=record||{name:'유도등',unit:'EA'};
@@ -211,7 +213,7 @@
             }
             if(field==='requestDate'||field==='dueDate')input.type='date';
             input.value=defaults[field]??'';
-            input.readOnly=field==='name'||Boolean(record&&(field==='sourceRow'||(field==='requestNo'&&!fromPreview)));
+            input.readOnly=field==='name'||Boolean(record&&field==='sourceRow');
             el.append(input);
             fields.append(el);
         }
@@ -224,7 +226,8 @@
         if(editing?.fromPreview?!canPreview():!canEdit())return;
         const data=Object.fromEntries([...new FormData(e.currentTarget)].map(([k,v])=>[k,v.trim()]));
         const parser=await pdf();
-        const row={...data,requestNo:data.requestNo.toUpperCase(),soNo:data.soNo.toUpperCase(),
+        const row={...data,requestNo:editing.record?.requestNo||'DR'+editing.internalId,
+            soNo:editing.record?.soNo||'SN'+editing.internalId,
             quantity:Number(data.quantity),sourceRow:Number(data.sourceRow),unit:data.unit.toUpperCase()};
         row.id=key(row);
         const errors=parser.shipmentRowErrors(row);
@@ -234,7 +237,7 @@
             renderPreview();
         }else{
             if(!editing.record&&rows.some(v=>v.id===row.id)){
-                $('shipmentEditError').textContent='이미 등록된 요청번호와 원본 행입니다. 기존 행을 수정해주세요.';
+                $('shipmentEditError').textContent='이미 등록된 행입니다. 기존 행을 수정해주세요.';
                 return;
             }
             captureWorkBaseline(kind);
@@ -244,7 +247,7 @@
         closeEditor();
     }
     function remove(row){
-        if(!canEdit()||!confirm(row.requestNo+' '+row.sourceRow+'행을 삭제하시겠습니까?'))return;
+        if(!canEdit()||!confirm(row.code+' '+row.sourceRow+'행을 삭제하시겠습니까?'))return;
         r35StageDelete(kind,row);
         rows=rows.filter(x=>x.id!==row.id);
         setDirty();
@@ -340,7 +343,7 @@
         }
         const known=new Set(rows.map(r=>r.requestNo));
         const existing=[...new Set(changed.filter(row=>known.has(row.requestNo)).map(row=>row.requestNo))];
-        if(existing.length&&!confirm('기존 요청 '+existing.join(', ')+'의 변경 또는 추가 행을 반영하시겠습니까? PDF에 없는 기존 행은 유지됩니다.'))return;
+        if(existing.length&&!confirm('기존 요청 '+existing.length+'건의 변경 또는 추가 행을 반영하시겠습니까? PDF에 없는 기존 행은 유지됩니다.'))return;
         captureWorkBaseline(kind);
         for(const row of changed)current.set(key(row),{...row,id:key(row)});
         rows=[...current.values()];
@@ -366,13 +369,13 @@
         sheet.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}};
         sheet.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF243B53'}};
         sheet.views=[{state:'frozen',ySplit:1}];
-        sheet.autoFilter={from:'A1',to:'M1'};
+        sheet.autoFilter={from:{row:1,column:1},to:{row:1,column:sheet.columns.length}};
         const url=URL.createObjectURL(new Blob([await book.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
         const a=document.createElement('a');
         a.href=url;a.download='일신비츠온_출하요청.xlsx';a.click();
         setTimeout(()=>URL.revokeObjectURL(url),1000);
     }
-    for(const el of ['shipmentYear','shipmentMonth','shipmentProduct','shipmentSearch','shipmentRequest'])$(el).addEventListener('input',render);
+    for(const el of ['shipmentYear','shipmentMonth','shipmentProduct','shipmentSearch'])$(el).addEventListener('input',render);
     $('shipmentMonth').append(...Array.from({length:12},(_,i)=>new Option((i+1)+'월',String(i+1).padStart(2,'0'))));
     $('shipmentUpload').onclick=()=>{if(canPreview())$('shipmentPdf').click()};
     $('shipmentPdf').onchange=e=>void readFiles(e.target.files);
