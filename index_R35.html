@@ -5692,7 +5692,7 @@ let attempts=0;const start=()=>{if(r38Cloud()){load();return;}if(++attempts<30)s
 <script src="./shipment-pdf.js"></script>
 <script src="./shipment-management.js"></script>
 <link rel="stylesheet" href="./issue-calendar.css?v=20261204-mobile-week1">
-<script src="./issue-calendar.js?v=20261204-mobile-week1"></script>
+<script src="./issue-calendar.js?v=20261204-month-print1"></script>
 <style id="gfs-module-menu-responsive">
 @media screen and (min-width:761px){
   #headerContainer .module-nav{display:grid!important;grid-template-columns:repeat(var(--visible-modules,6),minmax(0,1fr))!important;align-items:stretch!important;gap:10px!important;width:100%!important;min-width:0!important;max-width:100%!important;overflow:visible!important}
@@ -5953,5 +5953,19 @@ new MutationObserver(attach).observe(document.body,{childList:true,subtree:true}
 #viewShipment .shipment-top3[open] summary{margin-bottom:6px}
 #viewShipment .shipment-top3 ol{margin:0;padding-left:22px;font-weight:500;line-height:1.7}
 #viewShipment .shipment-top3 li{overflow-wrap:anywhere}
+</style>
+<style id="gfs-issue-calendar-month-print">
+.issue-cal-month-head{position:relative}
+.issue-cal-print-month{margin-left:auto;white-space:nowrap;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#1e3a8a;padding:6px 10px;font-size:13px;font-weight:700;cursor:pointer}
+.issue-cal-print-month:hover{background:#eff6ff}
+@page{size:landscape;margin:8mm}
+@media print{
+ body.gfs-print-issue-month #viewIssueCalendar{display:block!important;position:absolute!important;inset:0 auto auto 0!important;width:100%!important;margin:0!important;padding:0!important;visibility:visible!important}
+ body.gfs-print-issue-month #viewIssueCalendar *{visibility:visible!important}
+ body.gfs-print-issue-month #viewIssueCalendar .issue-cal-month:not(.gfs-print-target){display:none!important}
+ body.gfs-print-issue-month #viewIssueCalendar .no-print{display:none!important}
+ body.gfs-print-issue-month #viewIssueCalendar .issue-cal-scroll{overflow:visible!important;max-height:none!important}
+ body.gfs-print-issue-month #viewIssueCalendar .issue-cal-month{break-inside:avoid;page-break-inside:avoid;width:100%!important}
+}
 </style>
 </body></html>
