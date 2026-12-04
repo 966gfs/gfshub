@@ -97,3 +97,28 @@ html[data-gfs-width-mode=auto] .issue-cal-week{min-width:1200px}
     .issue-cal-weekno{font-size:16px}
     .issue-cal-day-head{font-size:15px}
 }
+
+/* Mobile week view: preserve the monthly desktop grid and offer a readable seven-day stack. */
+.issue-cal-mobile-mode{display:none;flex-wrap:wrap;align-items:center;gap:6px}
+.issue-cal-mobile-mode :is(button,select){min-width:0;min-height:42px;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#17385e;font-size:14px}
+.issue-cal-mobile-mode button[aria-pressed=true]{background:#1d4ed8;border-color:#1d4ed8;color:#fff;font-weight:700}
+.issue-cal-mobile-mode button:disabled{opacity:.45}
+@media screen and (max-width:767px){
+ #viewIssueCalendar .issue-cal-mobile-mode{display:flex}
+ #viewIssueCalendar .issue-cal-mobile-mode select{flex:1 1 92px}
+ #viewIssueCalendar.is-week-view .issue-cal-month:not(.is-mobile-month-selected){display:none}
+ #viewIssueCalendar.is-week-view .issue-cal-month.is-mobile-month-selected .issue-cal-week-row:not(.is-mobile-week-selected){display:none}
+ #viewIssueCalendar.is-week-view .issue-cal-month.is-mobile-month-selected .issue-cal-scroll{overflow:visible}
+ #viewIssueCalendar.is-week-view .issue-cal-week-row.is-mobile-week-selected{display:flex;flex-direction:column;gap:6px;min-width:0}
+ #viewIssueCalendar.is-week-view .issue-cal-weekno{display:block;order:-1;grid-row:auto;min-height:30px;padding:5px 10px;border:0;border-radius:6px}
+ #viewIssueCalendar.is-week-view .issue-cal-day{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-row:auto;min-width:0;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden}
+ #viewIssueCalendar.is-week-view .issue-cal-day-head{grid-template-columns:52px minmax(0,1fr);grid-template-rows:auto;min-height:36px;padding:5px 8px;text-align:left}
+ #viewIssueCalendar.is-week-view .issue-cal-day-head time{grid-column:1;justify-self:start}
+ #viewIssueCalendar.is-week-view .issue-cal-day-label{display:block;grid-column:1}
+ #viewIssueCalendar.is-week-view .issue-cal-note{grid-column:2;grid-row:1;justify-self:start;white-space:normal;overflow-wrap:anywhere}
+ #viewIssueCalendar.is-week-view .issue-cal-slot{grid-template-columns:40px minmax(0,1fr) minmax(52px,auto);min-height:38px;text-align:left}
+ #viewIssueCalendar.is-week-view .issue-cal-slot>span{padding:6px 8px;justify-content:flex-start}
+ #viewIssueCalendar.is-week-view .issue-cal-qty{justify-content:flex-end!important;white-space:nowrap}
+ #viewIssueCalendar.is-week-view .issue-cal-day.is-weekend .issue-cal-slot:nth-of-type(2){grid-row:auto;min-height:50px}
+ #viewIssueCalendar.is-week-view .issue-cal-day.is-weekend .issue-cal-slot:nth-of-type(n+3){display:none}
+}

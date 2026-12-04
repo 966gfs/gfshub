@@ -5409,8 +5409,8 @@ dialog{max-width:calc(100vw - 20px)!important;max-height:85dvh!important}
     #mainContainer .gfs-sticky-table-wrap{max-height:none!important;overflow:visible!important;width:100%!important;min-width:0!important}
 }
 </style><script>
-(()=>{const mq=matchMedia('(max-width:767px)'),ids=['defectTableBody','replacementTableBody','inventoryTableBody','issueBody','calcPresetTableBody'];const autoMQ=matchMedia('(max-width:900px)'),states=new Map();const isAuto=()=>document.documentElement.dataset.gfsWidthMode==='auto';const css=':host{display:block;width:100%;min-width:0;font:14px/1.5 system-ui,sans-serif;color:#1e293b;writing-mode:horizontal-tb}*{box-sizing:border-box}article{background:white;border:1px solid #dbe4ee;border-radius:12px;padding:12px;margin:0 0 10px;display:block;width:100%;min-width:0}.line{display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 0;align-items:baseline}.field{display:flex;flex:1 1 130px;flex-wrap:wrap;align-items:baseline;gap:2px 8px;min-width:0;max-width:100%;writing-mode:horizontal-tb;word-break:normal;overflow-wrap:anywhere}.full{display:flex;width:100%;margin:6px 0}small{flex:0 0 auto;font-size:11px;color:#64748b;white-space:nowrap}.value{flex:1 1 auto;min-width:0;max-width:100%;font-weight:600;white-space:normal;word-break:normal;overflow-wrap:anywhere}.primary .value{font-size:15px}.actions{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}button{font:inherit;border:1px solid #cbd5e1;background:#f8fafc;color:#2563eb;border-radius:7px;padding:8px;min-height:36px;max-width:100%;cursor:pointer}summary{color:#2563eb;padding:6px 0;cursor:pointer}details{border-top:1px solid #e2e8f0;margin-top:6px}details .field{margin:5px 0}img{max-width:100%;height:auto}.auto-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}.auto-fields small{font-size:14px;white-space:normal}.auto-fields .field{display:block}.auto-fields .full{grid-column:1/-1;margin:0}.auto-fields .value{font-size:15px}.auto-fields button{min-width:44px;min-height:44px;margin-top:2px}.auto-fields .actions{justify-content:flex-start}.auto-fields .field:has(img) img{display:inline-block;max-height:5rem}';
-function render(body,root){const table=body.closest('table'),headers=[...table.tHead?.rows[0]?.cells||[]],frag=document.createDocumentFragment();for(const row of body.rows){const card=document.createElement('article'),fields=[];for(const [i,c] of [...row.cells].entries()){const h=headers.find(x=>x.dataset.gfsColumn!==undefined&&x.dataset.gfsColumn===c.dataset.gfsColumn)||headers[i];const label=(h?.textContent||'').replace(/클릭\s*시\s*복사/g,'').trim();const f=document.createElement('div');f.className='field';const small=document.createElement('small');small.textContent=label;const v=document.createElement('div');v.className='value';f.append(small,v);const controls=[...c.querySelectorAll('button,a,[onclick],[role=button]')].filter(x=>!x.parentElement.closest('button,a,[onclick],[role=button]')||x.parentElement.closest('button,a,[onclick],[role=button]')===c);if(c.matches('[data-gfs-request-copy]')){const b=document.createElement('button');b.textContent=c.textContent.trim();b.onclick=()=>c.click();v.append(b)}else if(controls.length){v.classList.add('actions');for(const x of controls){const b=document.createElement('button');b.textContent=x.textContent.trim()||x.title||x.getAttribute('aria-label')||(x.querySelector('.fa-trash,.fa-trash-alt,.fa-trash-can')?'삭제':x.querySelector('.fa-pencil,.fa-pen,.fa-edit')?'수정':'보기');if(isAuto())b.disabled=Boolean(x.disabled);b.onclick=()=>x.click();v.append(b)}}else{v.textContent=c.textContent.trim();for(const img of c.querySelectorAll('img')){const copy=document.createElement('img');copy.src=img.src;copy.alt=img.alt;copy.onclick=()=>img.click();v.append(copy)}}fields.push({label,f,wide:h?.hasAttribute('data-gfs-fit-long')})}
+(()=>{const mq=matchMedia('(max-width:767px)'),ids=['defectTableBody','replacementTableBody','inventoryTableBody','issueBody','calcPresetTableBody'];const autoMQ=matchMedia('(max-width:900px)'),states=new Map();const isAuto=()=>document.documentElement.dataset.gfsWidthMode==='auto';const css=':host{display:block;width:100%;min-width:0;font:14px/1.5 system-ui,sans-serif;color:#1e293b;writing-mode:horizontal-tb}*{box-sizing:border-box}article{background:white;border:1px solid #dbe4ee;border-radius:12px;padding:12px;margin:0 0 10px;display:block;width:100%;min-width:0}.line{display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 0;align-items:baseline}.field{display:flex;flex:1 1 130px;flex-wrap:wrap;align-items:baseline;gap:2px 8px;min-width:0;max-width:100%;writing-mode:horizontal-tb;word-break:normal;overflow-wrap:anywhere}.full{display:flex;width:100%;margin:6px 0}small{flex:0 0 auto;font-size:11px;color:#64748b;white-space:nowrap}.value{flex:1 1 auto;min-width:0;max-width:100%;font-weight:600;white-space:normal;word-break:normal;overflow-wrap:anywhere}.primary .value{font-size:15px}.actions{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}button{font:inherit;border:1px solid #cbd5e1;background:#f8fafc;color:#2563eb;border-radius:7px;padding:8px;min-height:36px;max-width:100%;cursor:pointer}summary{color:#2563eb;padding:6px 0;cursor:pointer}details{border-top:1px solid #e2e8f0;margin-top:6px}details .field{margin:5px 0}img{max-width:100%;height:auto}.auto-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}.auto-fields small{font-size:14px;white-space:normal}.auto-fields .field{display:block}.auto-fields .full{grid-column:1/-1;margin:0}.auto-fields .value{font-size:15px}.auto-fields button{min-width:44px;min-height:44px;margin-top:2px}.auto-fields .actions{justify-content:flex-start}.auto-fields .field:has(img) img{display:inline-block;max-height:5rem}.note-field .value{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.note-field .value.is-expanded{-webkit-line-clamp:unset;overflow:visible}';
+function render(body,root){const table=body.closest('table'),headers=[...table.tHead?.rows[0]?.cells||[]],frag=document.createDocumentFragment();for(const row of body.rows){const card=document.createElement('article'),fields=[];for(const [i,c] of [...row.cells].entries()){const h=headers.find(x=>x.dataset.gfsColumn!==undefined&&x.dataset.gfsColumn===c.dataset.gfsColumn)||headers[i];const label=(h?.textContent||'').replace(/클릭\s*시\s*복사/g,'').trim();const f=document.createElement('div');f.className='field';const small=document.createElement('small');small.textContent=label;const v=document.createElement('div');v.className='value';f.append(small,v);const controls=[...c.querySelectorAll('button,a,[onclick],[role=button]')].filter(x=>!x.parentElement.closest('button,a,[onclick],[role=button]')||x.parentElement.closest('button,a,[onclick],[role=button]')===c);if(c.matches('[data-gfs-request-copy]')){const b=document.createElement('button');b.textContent=c.textContent.trim();b.onclick=()=>c.click();v.append(b)}else if(controls.length){v.classList.add('actions');for(const x of controls){const b=document.createElement('button');b.textContent=x.textContent.trim()||x.title||x.getAttribute('aria-label')||(x.querySelector('.fa-trash,.fa-trash-alt,.fa-trash-can')?'삭제':x.querySelector('.fa-pencil,.fa-pen,.fa-edit')?'수정':'보기');if(isAuto())b.disabled=Boolean(x.disabled);b.onclick=()=>x.click();v.append(b)}}else{v.textContent=c.textContent.trim();for(const img of c.querySelectorAll('img')){const copy=document.createElement('img');copy.src=img.src;copy.alt=img.alt;copy.onclick=()=>img.click();v.append(copy)}}if(/비고|메모|특이사항/.test(label)){f.classList.add('note-field');v.tabIndex=0;v.setAttribute('role','button');v.title=v.textContent.trim();v.addEventListener('click',()=>v.classList.toggle('is-expanded'))}fields.push({label,f,wide:h?.hasAttribute('data-gfs-fit-long')})}
  if(isAuto()){
    const grid=document.createElement('div');grid.className='auto-fields';
    for(const {label,f,wide} of fields){
@@ -5694,8 +5694,8 @@ let attempts=0;const start=()=>{if(r38Cloud()){load();return;}if(++attempts<30)s
 <script src="./vendor/pdfjs-4.10.38/pdf.min.js"></script>
 <script src="./shipment-pdf.js"></script>
 <script src="./shipment-management.js"></script>
-<link rel="stylesheet" href="./issue-calendar.css?v=20261204-ui8">
-<script src="./issue-calendar.js"></script>
+<link rel="stylesheet" href="./issue-calendar.css?v=20261204-mobile-week1">
+<script src="./issue-calendar.js?v=20261204-mobile-week1"></script>
 <style id="gfs-module-menu-responsive">
 @media screen and (min-width:761px){
   #headerContainer .module-nav{display:grid!important;grid-template-columns:repeat(var(--visible-modules,6),minmax(0,1fr))!important;align-items:stretch!important;gap:10px!important;width:100%!important;min-width:0!important;max-width:100%!important;overflow:visible!important}
@@ -5833,4 +5833,94 @@ html[data-gfs-width-mode=auto]{--gfs-fit-text:clamp(13px,calc(11px + .22vw),15px
  main.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.gfs-note-clamp')){e.preventDefault();e.target.classList.toggle('is-expanded')}});
 })();
 </script>
+
+<style id="gfs-global-responsive-final">
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+#headerContainer,#mainContainer,.gfs-portal-home,.gfs-workspace,.gfs-workspace-content{width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box}
+#headerContainer{margin-inline:auto!important;padding-inline:clamp(8px,1.2vw,22px)!important}
+.gfs-portal-home{padding-inline:clamp(10px,2vw,32px)!important}
+.gfs-workspace{padding:12px clamp(8px,1vw,18px) 32px!important;gap:12px!important}
+.gfs-workspace-content,#mainContainer{overflow:visible}
+#mainContainer>:is(#viewDefect,#viewCalc,#viewReplace,#viewInventory,#viewIssue,#viewShipment,#viewIssueCalendar){width:100%!important;min-width:0!important;max-width:none!important}
+#mainContainer .gfs-filter-panel,#mainContainer .gfs-filter-meta,#viewShipment .shipment-filters,#viewIssueCalendar .issue-cal-filters{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+#mainContainer .gfs-filter-meta>*{min-width:0;max-width:100%}
+#mainContainer .gfs-filter-meta input[type=search],#mainContainer .gfs-filter-meta input[type=text]{flex:1 1 220px;min-width:min(100%,180px)}
+#mainContainer .gfs-filter-meta :is(button,select),#viewShipment .shipment-filters :is(button,select,input){max-width:100%}
+#mainContainer :is(#viewDefect,#viewReplace,#viewInventory,#viewIssue,#viewCalc) table.gfs-column-layout{font-size:14px}
+#mainContainer table.gfs-column-layout :is(th,td){padding:5px 7px!important;line-height:1.35!important;vertical-align:middle;word-break:keep-all;overflow-wrap:break-word}
+#mainContainer table.gfs-column-layout th{white-space:normal;word-break:keep-all;overflow-wrap:break-word}
+#mainContainer table.gfs-column-layout :is(th,td)[data-gfs-fit-short]{white-space:nowrap!important;min-width:64px!important;max-width:180px!important}
+#mainContainer table.gfs-column-layout :is(th,td)[data-gfs-fit-long]{min-width:120px!important;max-width:360px!important;white-space:normal!important;word-break:keep-all!important}
+#mainContainer table.gfs-column-layout td:has(img){min-width:88px!important;width:96px!important}
+#mainContainer table.gfs-column-layout td img{display:block;width:auto;max-width:80px;max-height:72px;object-fit:contain;margin:auto}
+#mainContainer table.gfs-column-layout td button{min-height:36px}
+#mainContainer table.gfs-sticky-actions :is(thead th:last-child,tbody td:last-child){min-width:108px!important;width:108px!important;white-space:nowrap!important;background:#fff!important;box-shadow:-4px 0 8px #0f172a18!important}
+#mainContainer table.gfs-sticky-actions tbody td:last-child{z-index:16!important}
+#mainContainer table.gfs-sticky-actions thead th:last-child{z-index:26!important;background:#eaf0f7!important}
+#mainContainer .gfs-note-clamp{max-width:min(32ch,100%);line-height:1.4}
+#mainContainer .gfs-note-clamp:not(.is-expanded){max-height:4.2em}
+#mainContainer .gfs-note-clamp.is-expanded{max-height:none}
+#mainContainer .gfs-table-scroll{max-width:100%;overscroll-behavior-x:contain}
+#mainContainer .gfs-table-scroll table{margin-bottom:0}
+#mainContainer :is(.gfs-column-controls,.gfs-filter-meta){min-width:0}
+#mainContainer .gfs-filter-meta .gfs-column-controls{flex:1 1 100%}
+#mainContainer :is(.gfs-filter-meta,form,.shipment-filters) button{touch-action:manipulation}
+:is(#defectModal,#replacementModal,#inventoryModal,#settingsModal,#dbConfigModal,#shipmentPreview,#shipmentEditor,#gfsPermissionDialog,dialog){box-sizing:border-box;max-width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px)!important}
+:is(#defectModal,#replacementModal,#inventoryModal,#settingsModal,#dbConfigModal)>div{max-width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px)!important;overflow:auto}
+.shipment-dialog{max-width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px)!important;overflow:auto}
+#shipmentFields{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:1441px){
+ .gfs-workspace{padding-inline:20px!important}
+ #mainContainer .gfs-filter-meta input[type=search],#mainContainer .gfs-filter-meta input[type=text]{flex-basis:280px}
+}
+@media(max-width:1100px){
+ #headerContainer{padding-inline:10px!important}
+ #mainContainer :is(#viewDefect,#viewReplace,#viewInventory,#viewIssue,#viewCalc) table.gfs-column-layout{min-width:min-content}
+ #mainContainer table.gfs-sticky-actions :is(thead th:last-child,tbody td:last-child){min-width:96px!important;width:96px!important}
+}
+@media(max-width:900px){
+ #mainContainer .gfs-filter-meta{gap:7px!important}
+ #mainContainer .gfs-filter-meta input[type=search],#mainContainer .gfs-filter-meta input[type=text]{flex:1 1 190px}
+ .shipment-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .shipment-insights{grid-template-columns:1fr!important}
+ #shipmentFields{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:767px){
+ .gfs-workspace,.gfs-workspace.gfs-sidebar-collapsed{padding:8px!important}
+ #headerContainer .module-tools{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+ #headerContainer .module-tools>:is(button,details){max-width:100%}
+ #mainContainer .gfs-r57-host article{padding:10px!important;margin-block:0 8px!important;font-size:14px!important;line-height:1.45!important}
+ #mainContainer .gfs-r57-host .auto-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
+ #mainContainer .gfs-r57-host .field{min-width:0}
+ #mainContainer .gfs-r57-host .value{font-size:14px!important;word-break:keep-all;overflow-wrap:anywhere}
+ #mainContainer .gfs-r57-host .primary .value{font-size:15px!important}
+ #mainContainer .gfs-r57-host .actions button{min-width:44px!important;min-height:44px!important}
+ #mainContainer .gfs-note-clamp{max-width:100%}
+ #shipmentFields{grid-template-columns:minmax(0,1fr)!important}
+ .shipment-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .shipment-stats strong{font-size:18px}
+ .shipment-filters{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .shipment-filters :is(input,select,button){min-height:44px!important;font-size:14px}
+ .shipment-table-wrap,.shipment-preview-wrap{max-width:100%;overscroll-behavior-x:contain}
+ .shipment-dialog{width:calc(100vw - 16px)!important;padding:10px!important}
+ #shipmentEditor{width:calc(100vw - 16px)!important}
+ body :is(#defectModal,#replacementModal,#inventoryModal)>div{width:calc(100vw - 16px)!important;margin:8px!important}
+ body :is(#defectForm,#replacementForm,#inventoryForm,#issueForm){min-width:0!important}
+ body :is(#defectModal,#replacementModal,#inventoryModal) :is(input,select,textarea){font-size:16px!important}
+ #viewIssueCalendar .issue-cal-mobile-mode{display:flex}
+}
+@media(min-width:768px){#viewIssueCalendar .issue-cal-mobile-mode{display:none!important}}
+@media(max-width:430px){
+ #headerContainer{padding-inline:7px!important}
+ .gfs-portal-home{padding-inline:8px!important}
+ .gfs-workspace{gap:6px!important}
+ #mainContainer .gfs-filter-meta{gap:6px!important}
+ #mainContainer .gfs-r57-host article{padding:8px!important}
+ #mainContainer .gfs-r57-host .auto-fields{gap:6px}
+ #mainContainer .gfs-r57-host small{font-size:12px!important;white-space:normal}
+ .shipment-stats{gap:6px!important}
+ .shipment-stats>div{padding:8px!important}
+ .shipment-stats strong{font-size:16px!important}
+}
+</style>
 </body></html>

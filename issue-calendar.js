@@ -99,7 +99,45 @@
     };
     const time = new Intl.DateTimeFormat('ko-KR',{dateStyle:'medium',timeStyle:'medium',timeZone:'Asia/Seoul'});
     $('issueCalSheet').href = SHEET+'/edit?gid='+GID+'#gid='+GID;
-    let calendar, lastSync, timer, active=false, loading=false;
+    let calendar, lastSync, timer, active=false, loading=false, mobileView='month', mobileMonth=1, mobileWeek=0;
+    const mobileControls=node('div','','issue-cal-mobile-mode');
+    const monthSelect=document.createElement('select');monthSelect.setAttribute('aria-label','달력 월 선택');
+    const weekSelect=document.createElement('select');weekSelect.setAttribute('aria-label','달력 주차 선택');
+    const monthButton=node('button','월간');monthButton.type='button';
+    const weekButton=node('button','주간');weekButton.type='button';
+    const prevWeek=node('button','이전 주');prevWeek.type='button';
+    const nextWeek=node('button','다음 주');nextWeek.type='button';
+    mobileControls.append(monthButton,weekButton,monthSelect,weekSelect,prevWeek,nextWeek);
+    panel.querySelector('.issue-cal-controls')?.append(mobileControls);
+    function updateMobileView(){
+        panel.classList.toggle('is-week-view',mobileView==='week');
+        for(const section of $('issueCalMonths').querySelectorAll('.issue-cal-month')){
+            const current=Number(section.dataset.calendarMonth)===mobileMonth;
+            section.classList.toggle('is-mobile-month-selected',current);
+            for(const row of section.querySelectorAll('.issue-cal-week-row'))row.classList.toggle('is-mobile-week-selected',current&&Number(row.dataset.calendarWeek)===mobileWeek);
+        }
+        monthButton.setAttribute('aria-pressed',String(mobileView==='month'));
+        weekButton.setAttribute('aria-pressed',String(mobileView==='week'));
+        prevWeek.disabled=mobileWeek<=0;
+        const selected=calendar?.months.find(m=>m.number===mobileMonth);
+        nextWeek.disabled=!selected||mobileWeek>=selected.weeks.length-1;
+    }
+    function syncMobileControls(){
+        if(!calendar)return;
+        monthSelect.replaceChildren(...calendar.months.map(m=>new Option(m.number+'월',String(m.number))));
+        const selected=calendar.months.find(m=>m.number===mobileMonth)||calendar.months[0];
+        mobileMonth=selected.number;
+        weekSelect.replaceChildren(...selected.weeks.map((w,i)=>new Option(w.label,i)));
+        mobileWeek=Math.min(mobileWeek,selected.weeks.length-1);
+        monthSelect.value=String(mobileMonth);weekSelect.value=String(mobileWeek);
+        updateMobileView();
+    }
+    monthButton.addEventListener('click',()=>{mobileView='month';updateMobileView()});
+    weekButton.addEventListener('click',()=>{mobileView='week';updateMobileView()});
+    monthSelect.addEventListener('change',()=>{mobileMonth=Number(monthSelect.value);mobileWeek=0;syncMobileControls();if(mobileView==='month')$('issue-calendar-month-'+mobileMonth)?.scrollIntoView({block:'start'})});
+    weekSelect.addEventListener('change',()=>{mobileWeek=Number(weekSelect.value);updateMobileView()});
+    prevWeek.addEventListener('click',()=>{mobileWeek=Math.max(0,mobileWeek-1);weekSelect.value=String(mobileWeek);updateMobileView()});
+    nextWeek.addEventListener('click',()=>{const selected=calendar?.months.find(m=>m.number===mobileMonth);if(selected)mobileWeek=Math.min(selected.weeks.length-1,mobileWeek+1);weekSelect.value=String(mobileWeek);updateMobileView()});
 
     function render() {
         if (!calendar) return;
@@ -111,6 +149,7 @@
         for (const month of calendar.months) {
             const section = node('section','','issue-cal-month');
             section.id = 'issue-calendar-month-'+month.number;
+            section.dataset.calendarMonth=String(month.number);
             const header = node('header','','issue-cal-month-head');
             header.append(node('h3',YEAR+'\uB144 '+month.number+'\uC6D4'));
             header.append(node('span','\uCD5C\uC885 \uC218\uC815\uC77C\uC790 '+(month.modified||'\uC6D0\uBCF8\uC5D0 \uBBF8\uAE30\uC7AC'),'issue-cal-modified'));
@@ -121,10 +160,11 @@
             const labels = node('div','','issue-cal-week issue-cal-labels');
             for (const label of ['일','주차','월','화','수','목','금','토']) labels.append(node('div',label));
             body.append(labels);
-            for (const week of month.weeks) {
-                const grid = node('div','','issue-cal-week');
+            for (const [weekIndex,week] of month.weeks.entries()) {
+                const grid = node('div','','issue-cal-week issue-cal-week-row');
+                grid.dataset.calendarWeek=String(weekIndex);
                 for (const day of week.days) {
-                    if (day.weekday===1) grid.append(node('div',week.label,'issue-cal-weekno'));
+                    if (day.weekday===1) {const weekNo=node('div',week.label,'issue-cal-weekno');weekNo.dataset.weekLabel=week.label;grid.append(weekNo);}
                     const cell = node('div','','issue-cal-day'+(day.weekend?' is-weekend':'')+(day.outside?' is-outside':''));
                     const heading = node('div','','issue-cal-day-head');
                     heading.append(node('time',String(day.number)));
@@ -156,6 +196,7 @@
             sections.append(section);
         }
         $('issueCalMonths').replaceChildren(sections);
+        syncMobileControls();
         $('issueCalCount').textContent='2027년 조회 품목 '+calendar.entries.filter(matches).length.toLocaleString('ko-KR')+'행';
     }
 
