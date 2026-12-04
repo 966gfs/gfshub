@@ -152,6 +152,19 @@
             section.dataset.calendarMonth=String(month.number);
             const header = node('header','','issue-cal-month-head');
             header.append(node('h3',YEAR+'\uB144 '+month.number+'\uC6D4'));
+            const printButton=node('button','\uC774 \uB2EC \uC778\uC1C4','issue-cal-print-month no-print');
+            printButton.type='button';
+            printButton.setAttribute('aria-label',YEAR+'\uB144 '+month.number+'\uC6D4 \uB2EC\uB825 \uC778\uC1C4');
+            printButton.addEventListener('click',()=>{
+                document.body.classList.add('gfs-print-issue-month');
+                document.querySelectorAll('.issue-cal-month.gfs-print-target').forEach(el=>el.classList.remove('gfs-print-target'));
+                section.classList.add('gfs-print-target');
+                const cleanup=()=>{document.body.classList.remove('gfs-print-issue-month');section.classList.remove('gfs-print-target');};
+                window.addEventListener('afterprint',cleanup,{once:true});
+                window.print();
+                setTimeout(cleanup,60000);
+            });
+            header.append(printButton);
             header.append(node('span','\uCD5C\uC885 \uC218\uC815\uC77C\uC790 '+(month.modified||'\uC6D0\uBCF8\uC5D0 \uBBF8\uAE30\uC7AC'),'issue-cal-modified'));
             header.append(node('span','\u25A0 \uC81C\uC791 \uC644\uB8CC','issue-cal-completion-legend'));
             header.append(node('span',month.delivery||'\uCD9C\uACE0 \uC608\uC815\uC77C: D+4\uC77C','issue-cal-delivery'));
