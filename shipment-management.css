@@ -1,0 +1,106 @@
+.shipment-stats,.shipment-insights,.shipment-filters,#shipmentFields {
+    display:grid;
+    gap:12px;
+}
+.shipment-stats {grid-template-columns:repeat(3,minmax(0,1fr))}
+.shipment-insights {grid-template-columns:repeat(2,minmax(0,1fr))}
+.shipment-stats>div,.shipment-panel {
+    min-width:0;
+    background:white;
+    border:1px solid #dbe4ee;
+    border-radius:14px;
+    padding:14px;
+}
+.shipment-stats span {display:block;font-size:13px;color:#475569;font-weight:650}
+.shipment-stats strong {display:block;color:#17385e;font-size:22px}
+.shipment-panel h3,.shipment-dialog h2 {font-weight:750;margin-bottom:10px;color:#1e3a5f}
+.shipment-filters {grid-template-columns:auto auto auto minmax(9rem,1fr) minmax(8rem,1fr) auto auto}
+.shipment-filters :is(input:not([hidden]),select,button),.shipment-dialog :is(button,input,textarea) {
+    min-width:0;
+    min-height:40px;
+    border:1px solid #cbd5e1;
+    border-radius:8px;
+    padding:6px 9px;
+}
+.shipment-filters button,.shipment-dialog-actions button {font-weight:650;color:#1e40af;background:#eff6ff}
+.shipment-filters #shipmentUpload,.shipment-dialog-actions button:last-child {background:#2563eb;color:white;border-color:#2563eb}
+#viewShipment button:disabled,.shipment-dialog button:disabled {opacity:.5;cursor:not-allowed}
+#viewShipment .gfs-filter-meta {margin-top:8px}
+#shipmentStatus,#shipmentWarnings,#shipmentEditError {white-space:pre-line;font-size:14px;color:#475569;margin:8px 0}
+.shipment-insights ul,.shipment-insights ol {padding-inline-start:1.25rem;margin:8px 0}
+#shipmentTop {list-style:decimal}
+.shipment-insights summary {color:#1d4ed8;cursor:pointer}
+.shipment-trend li {display:grid;grid-template-columns:65px minmax(18px,1fr) auto;gap:8px;align-items:center;margin:8px 0}
+.shipment-track {height:10px;border-radius:10px;background:#e2e8f0;overflow:hidden}
+.shipment-track span {display:block;height:100%;background:#2563eb;border-radius:inherit}
+.shipment-table-wrap,.shipment-preview-wrap {overflow-x:auto;padding:0}
+.shipment-table {width:100%;border-collapse:collapse;min-width:1180px}
+.shipment-table :is(th,td) {
+    padding:8px;
+    border-bottom:1px solid #dbe4ee;
+    font-size:14px;
+    text-align:left;
+    line-height:1.45;
+    overflow-wrap:anywhere;
+}
+.shipment-table th {background:#e8eef5;color:#334155}
+.shipment-table tbody tr:nth-child(even) {background:#f6f8fc}
+.shipment-table .shipment-short,.shipment-table .shipment-actions {white-space:nowrap}
+.shipment-dialog {
+    width:min(1200px,calc(100vw - 24px));
+    max-height:90dvh;
+    padding:16px;
+    border:1px solid #cbd5e1;
+    border-radius:14px;
+    background:white;
+}
+.shipment-dialog::backdrop {background:#0f172a80}
+#shipmentEditor {width:min(670px,calc(100vw - 24px))}
+#shipmentFields {grid-template-columns:repeat(2,minmax(0,1fr))}
+#shipmentFields label {font-size:14px;font-weight:600}
+#shipmentFields :is(input,textarea) {width:100%;font:inherit}
+.shipment-dialog-actions {display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:12px}
+
+@media screen {
+    html[data-gfs-width-mode=auto] :is(#viewShipment,#shipmentPreview) .shipment-table {min-width:0}
+    html[data-gfs-width-mode=auto] :is(#viewShipment,#shipmentPreview) .shipment-table :is(th,td) {
+        font-size:var(--gfs-fit-text);padding:var(--gfs-fit-block) var(--gfs-fit-inline);
+    }
+}
+@media screen and (max-width:1100px) {
+    .shipment-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media screen and (max-width:900px) {
+    .shipment-insights {grid-template-columns:1fr}
+    #viewShipment :is(button,select,input:not([hidden])),.shipment-dialog :is(button,input,textarea) {min-height:44px;font-size:14px}
+    html[data-gfs-width-mode=auto] :is(#viewShipment,#shipmentPreview) .shipment-table,
+    html[data-gfs-width-mode=auto] :is(#viewShipment,#shipmentPreview) .shipment-table tbody {display:block;min-width:0}
+    html[data-gfs-width-mode=auto] :is(#viewShipment,#shipmentPreview) .shipment-table thead {
+        position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
+    }
+    html[data-gfs-width-mode=auto] :is(#viewShipment,#shipmentPreview) .shipment-table tr {
+        display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;
+        margin:8px;padding:8px;border:1px solid #dbe4ee;border-radius:12px;background:white;
+    }
+    html[data-gfs-width-mode=auto] :is(#viewShipment,#shipmentPreview) .shipment-table td {
+        padding:4px 6px;font-size:15px;min-width:0;border:0;white-space:normal;
+    }
+    html[data-gfs-width-mode=auto] :is(#viewShipment,#shipmentPreview) .shipment-table td[data-label]::before {
+        content:attr(data-label);display:block;color:#475569;font-size:14px;margin-bottom:2px;
+    }
+    html[data-gfs-width-mode=auto] :is(#viewShipment,#shipmentPreview) .shipment-table td:is([data-label="규격"],[data-label="품목별 비고"],[data-label="관리"],[data-label="요청번호(DR)"],[data-label="S/O 번호(SN)"],[colspan]) {
+        grid-column:1/-1;
+    }
+    html[data-gfs-width-mode=auto] :is(#viewShipment,#shipmentPreview) .shipment-actions button {min-width:44px}
+}
+@media screen and (max-width:480px) {
+    .shipment-stats {gap:6px}
+    .shipment-stats>div {padding:8px}
+    .shipment-stats strong {font-size:16px}
+}
+@media print {
+    .shipment-dialog {display:none!important}
+    #viewShipment .shipment-table-wrap {overflow:visible}
+    #viewShipment .shipment-table {width:100%;min-width:0}
+    #viewShipment .shipment-table :is(td,th) {font-size:8pt;padding:3px;white-space:normal}
+}
