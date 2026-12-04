@@ -116,29 +116,13 @@
         return {units,products:[...products.values()].sort((a,b)=>b.qty-a.qty||a.code.localeCompare(b.code)),months};
     }
     function showAggregates(items){
-        const {units,products,months}=aggregates(items);
+        const {units,products}=aggregates(items);
         $('shipmentTotal').textContent=[...units].map(([unit,qty])=>format(qty)+' '+unit).join(' / ')||'0 EA';
         $('shipmentCount').textContent=format(new Set(items.map(row=>row.requestNo)).size)+'건';
         $('shipmentItems').textContent=format(new Set(items.map(row=>row.code)).size)+'종';
-        const listFor=values=>values.map(p=>text('li',p.code+' · '+p.spec+' · '+format(p.qty)+' '+p.unit));
-        $('shipmentTop').replaceChildren(...listFor(products.slice(0,5)));
-        $('shipmentTotals').replaceChildren(...listFor(products));
-        if(!products.length)$('shipmentTop').append(text('li','집계할 내역이 없습니다.'));
-        const max=Math.max(1,...[...months.values()].flatMap(m=>[...m.values()]));
-        const bars=[];
-        for(const [month,amounts] of [...months].sort(([a],[b])=>a.localeCompare(b))){
-            for(const [unit,qty] of amounts){
-                const line=document.createElement('li');
-                const track=document.createElement('div');
-                const bar=document.createElement('span');
-                track.className='shipment-track';
-                bar.style.width=(qty/max*100)+'%';
-                track.append(bar);
-                line.append(text('span',month),track,text('strong',format(qty)+' '+unit));
-                bars.push(line);
-            }
-        }
-        $('shipmentTrend').replaceChildren(...bars);
+        const top=products.slice(0,3).map(p=>text('li',p.code+' · '+p.spec+' · '+format(p.qty)+' '+p.unit));
+        $('shipmentTop').replaceChildren(...top);
+        if(!top.length)$('shipmentTop').append(text('li','집계할 내역이 없습니다.'));
     }
     function render(){
         const status=$('shipmentStatus');
