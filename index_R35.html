@@ -1974,11 +1974,11 @@
 
                 // 불량 내역 Firestore 실시간 리스너 연결
                 if (unsubscribeDefects) unsubscribeDefects();
-                unsubscribeDefects = firestoreDb.collection('defects').onSnapshot((snapshot) => {
-                    if (isDefectListDirty) return; // 사용자가 미저장 상태로 작업 중일 때는 덮어쓰지 않음
+                unsubscribeDefects = firestoreDb.collection('defects').onSnapshot({includeMetadataChanges:true}, (snapshot) => {
+                    if (holdWorkSnapshot('defects') || snapshot.metadata.hasPendingWrites || snapshot.metadata.fromCache) return;
                     const list = [];
                     snapshot.forEach(doc => {
-                        list.push({ id: doc.id, ...doc.data() });
+                        list.push({ ...doc.data(), id: doc.id });
                     });
                     list.sort((a, b) => gfsNewest(a,b,'date'));
                     defects = list;
@@ -1998,7 +1998,7 @@
                 unsubscribePresets = firestoreDb.collection('calc_presets').onSnapshot((snapshot) => {
                     const presetList = [];
                     snapshot.forEach(doc => {
-                        presetList.push({ id: doc.id, ...doc.data() });
+                        presetList.push({ ...doc.data(), id: doc.id });
                     });
                     if (presetList.length > 0) {
                         localStorage.setItem('calc_presets', JSON.stringify(presetList));
@@ -2008,19 +2008,18 @@
 
                 // 표시면 교체 내역 Firestore 실시간 리스너 연결
                 if (unsubscribeReplacements) unsubscribeReplacements();
-                unsubscribeReplacements = firestoreDb.collection('faceplate_replacements').onSnapshot((snapshot) => {
-                    if (isReplacementListDirty || replacementSaving) return;
+                unsubscribeReplacements = firestoreDb.collection('faceplate_replacements').onSnapshot({includeMetadataChanges:true}, (snapshot) => {
+                    if (holdWorkSnapshot('faceplate_replacements') || snapshot.metadata.hasPendingWrites || snapshot.metadata.fromCache) return;
                     const list = [];
                     snapshot.forEach(doc => {
-                        list.push({ id: doc.id, ...doc.data() });
+                        list.push({ ...doc.data(), id: doc.id });
                     });
                     list.sort((a, b) => gfsNewest(a,b,'requestDate'));
-                    if (list.length > 0 || !snapshot.metadata.fromCache) {
-                        replacements = list;
-                        updateReplacementFilterOptions();
-                        renderReplacementTable();
-                        saveAllReplacementsToLocalDB(list).catch(() => {});
-                    }
+                    replacements = list;
+                    updateReplacementFilterOptions();
+                    renderReplacementTable();
+                    renderInventoryTable();
+                    saveAllReplacementsToLocalDB(list).catch(() => {});
                 }, (err) => console.warn("Replacements snapshot:", err));
 
                 // 표시면 재고 Firestore 실시간 리스너 연결
@@ -2172,57 +2171,17 @@
             }
 
             try {
-                showToast("클라우드로 데이터 업로드 중...");
-                const batch = firestoreDb.batch();
-                localItems.forEach(item => {
-                    const docRef = firestoreDb.collection('defects').doc(item.id);
-                    batch.set(docRef, item, { merge: true });
-                });
-                await batch.commit();
-                showToast(`총 ${localItems.length}건이 Firebase에 성공적으로 업로드되었습니다!`);
+                if (isDefectListDirty || blockWorkEdit('defects')) throw Error('기존 변경사항을 먼저 저장해주세요.');
+                const latest = await firestoreDb.collection('defects').get({source:'server'});
+                if (isDefectListDirty || blockWorkEdit('defects')) throw Error('기존 변경사항을 먼저 저장해주세요.');
+                const ids = new Set(latest.docs.map(doc => doc.id));
+                defects = latest.docs.map(doc => ({...doc.data(), id:doc.id}));
+                const additions = localItems.filter(row => !ids.has(row.id));
+                if (additions.length) await applyWorkBackup('defects', additions, true);
+                showToast('신규 ' + additions.length + '건 업로드 · 기존 ' + (localItems.length - additions.length) + '건 유지');
             } catch (err) {
                 console.error("Migration error:", err);
                 alert("데이터 업로드 중 오류가 발생했습니다: " + err.message);
-            }
-        }
-
-        // --- 데이터 입출력 (Firestore + IndexedDB) ---
-        async function saveItemToDB(item) {
-            await saveItemToLocalDB(item);
-            if (isFirebaseReady && firestoreDb) {
-                try {
-                    await firestoreDb.collection('defects').doc(item.id).set(item, { merge: true });
-                } catch (err) {
-                    console.error("Firebase save error:", err);
-                    showToast("클라우드 저장 실패 (로컬에만 저장됨): " + err.message, true);
-                }
-            }
-        }
-
-        async function deleteItemFromDB(id) {
-            await deleteItemFromLocalDB(id);
-            if (isFirebaseReady && firestoreDb) {
-                try {
-                    await firestoreDb.collection('defects').doc(id).delete();
-                } catch (err) {
-                    console.error("Firebase delete error:", err);
-                    showToast("클라우드 삭제 실패: " + err.message, true);
-                }
-            }
-        }
-
-        async function saveAllToDB(items) {
-            await saveAllToLocalDB(items);
-            if (isFirebaseReady && firestoreDb) {
-                try {
-                    const batch = firestoreDb.batch();
-                    items.forEach(item => {
-                        batch.set(firestoreDb.collection('defects').doc(item.id), item, { merge: true });
-                    });
-                    await batch.commit();
-                } catch (err) {
-                    console.error("Firebase batch save error:", err);
-                }
             }
         }
 
@@ -2809,16 +2768,9 @@
 
         async function commitDefectsToDB() {
             try {
-                showToast("내역 저장 중...");
-                await saveAllToDB(defects);
-                isDefectListDirty = false;
-                pendingDefectCount = 0;
-                updateDefectDirtyStatus();
-                showToast("성공적으로 저장되었습니다!");
-            } catch (err) {
-                console.error("Save defects error:", err);
-                showToast("저장 중 오류 발생: " + err.message, true);
-            }
+                await saveWorkLedger('defects');
+                showToast('불량 내역이 저장되었습니다.');
+            } catch (err) { showToast('저장 중 오류 발생: ' + err.message, true); }
         }
 
         // --- 표시면 교체 리스트 수동 저장 체계 ---
@@ -3214,7 +3166,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
                 }
                 // 3. 검색어 필터
                 if (searchVal) {
-                    const matchLot = (item.lotNo || '').toLowerCase().includes(searchVal);
+                    const matchLot = gfsNormalizeLot(item.lotNo,item.date).toLowerCase().includes(searchVal);
                     const matchCause = (item.defectCause || '').toLowerCase().includes(searchVal);
                     const matchItem = (item.itemType || '').toLowerCase().includes(searchVal);
                     const matchRemarks = (item.remarks || '').toLowerCase().includes(searchVal);
@@ -3226,8 +3178,6 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
 
         function gfsNormalizeLot(value,date){const v=String(value??'').trim(),m=String(date??'').match(/^(\d{4})-\d{2}-\d{2}$/);return m&&/^\d{1,3}$/.test(v)?m[1].slice(-2)+'-'+v.padStart(3,'0'):v}
         function renderTable() {
-            for(const row of defects){const next=gfsNormalizeLot(row.lotNo,row.date);if(next!==String(row.lotNo??'').trim()){row.lotNo=next;markDefectListDirty(1);}}
-
             const tbody = document.getElementById('defectTableBody');
             tbody.innerHTML = '';
 
@@ -3281,7 +3231,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
                 tr.innerHTML = `
                     <td class="px-4 py-3 text-xs text-slate-600 whitespace-nowrap font-medium">${item.date}</td>
                     <td class="px-4 py-3 text-xs font-semibold text-slate-800 whitespace-nowrap">${item.itemType}</td>
-                    <td class="px-4 py-3 text-xs font-mono font-bold text-blue-600 whitespace-nowrap">${item.lotNo}</td>
+                    <td class="px-4 py-3 text-xs font-mono font-bold text-blue-600 whitespace-nowrap">${gfsNormalizeLot(item.lotNo,item.date)}</td>
                     <td class="px-4 py-3 text-xs text-right font-medium text-slate-700 whitespace-nowrap">${prodNum.toLocaleString()} EA</td>
                     <td class="px-4 py-3 text-xs text-right font-bold text-red-600 whitespace-nowrap">${defectNum.toLocaleString()} EA</td>
                     <td class="px-4 py-3 text-xs text-right font-semibold text-slate-700 whitespace-nowrap">${rate}%</td>
@@ -3415,6 +3365,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
         }
 
         function openModal(id = null) {
+            if (blockWorkEdit('defects')) return;
             document.getElementById('defectForm').reset();
             document.getElementById('defectActionMessage').textContent = '';
             document.getElementById('editId').value = '';
@@ -3550,6 +3501,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
 
         function saveDefect(e) {
             if (e) e.preventDefault();
+            if (blockWorkEdit('defects')) return;
             const btn = document.getElementById('defectSaveButton');
             const msg = document.getElementById('defectActionMessage');
             if (btn.disabled) return;
@@ -3584,8 +3536,12 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
                 if (id) {
                     const idx = defects.findIndex(d => d.id === id);
                     if (idx < 0) throw new Error('수정할 내역을 찾을 수 없습니다.');
-                    defects[idx] = itemData;
-                } else defects.unshift(itemData);
+                    captureWorkBaseline('defects');
+                    defects[idx] = {...defects[idx], ...itemData};
+                } else {
+                    captureWorkBaseline('defects');
+                    defects.unshift(itemData);
+                }
                 markDefectListDirty(1);
                 updateYearFilterOptions();
                 renderTable();
@@ -3610,6 +3566,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
         }
 
         async function deleteDefect(id) {
+            if (blockWorkEdit('defects')) return;
             if (confirm("해당 불량 내역을 정말로 삭제하시겠습니까?")) {
                 r35StageDelete("defects", defects.find(x=>x.id===id));
                 defects = defects.filter(d => d.id !== id);
@@ -3717,7 +3674,6 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
             });
         }
 
-        var stockTogglePending = new Set();
         function renderReplacementTable() {
             renderInventoryTable();
             const invStatus = document.getElementById("invSaveStatusText");
@@ -3807,7 +3763,6 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
                 const statusButton = document.createElement('button');
                 statusButton.innerHTML = stockBadge;
                 statusButton.type = 'button';
-                statusButton.disabled = stockTogglePending.has(item.id);
                 statusButton.title = '클릭하여 사용 여부 변경';
                 statusButton.onclick = () => toggleReplacementStock(item.id);
                 tr.cells[1].replaceChildren(statusButton);
@@ -3816,47 +3771,18 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
         }
 
         async function toggleReplacementStock(id) {
-            if (stockTogglePending.has(id)) return;
-            const r = replacements.find(x => x.id === id);
-            if (!r) return;
-            r39CaptureReplacementBaseline(replacements);
-            const old = r.useRemainingStock;
-            const next = old === '사용' ? '미사용' : '사용';
-            const wasDirty = isReplacementListDirty;
-            const previousPending = pendingReplacementCount;
-            stockTogglePending.add(id);
-            r.useRemainingStock = next;
-            try {
-                localStorage.setItem('gfs_replacements_cache', JSON.stringify(replacements));
-            } catch (err) {
-                r.useRemainingStock = old;
-                stockTogglePending.delete(id);
-                showToast('기기 저장 실패: ' + err.message, true);
-                return;
-            }
-            markReplacementDirty(1);
+            const kind = 'faceplate_replacements';
+            if (blockWorkEdit(kind)) return;
+            const index = replacements.findIndex(row => row.id === id);
+            if (index < 0) return;
+            captureWorkBaseline(kind);
+            const row = replacements[index];
+            const next = row.useRemainingStock === '사용' ? '미사용' : '사용';
+            replacements[index] = {...row, useRemainingStock:next};
+            markReplacementDirty();
             renderReplacementTable();
-            saveAllReplacementsToLocalDB(replacements).catch(console.warn);
-            showToast(next === '사용' ? '재고 ' + r.qty + ' EA 차감' : '재고 ' + r.qty + ' EA 복원');
-            let timer;
-            try {
-                if (!isFirebaseReady || !firestoreDb) return;
-                await Promise.race([
-                    firestoreDb.collection('faceplate_replacements').doc(id).set({useRemainingStock:next},{merge:true}),
-                    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('DB 응답 지연')), 5000); })
-                ]);
-                if (pendingReplacementCount === previousPending + 1 && stockTogglePending.size === 1) {
-                    isReplacementListDirty = true;
-                    pendingReplacementCount = Math.max(pendingReplacementCount, previousPending + 1);
-                    updateReplacementDirtyStatus();
-                }
-            } catch (err) {
-                showToast('재고 반영 완료 (기기). DB 동기화 확인 필요: 목록 저장 버튼을 이용하세요.', true);
-            } finally {
-                clearTimeout(timer);
-                stockTogglePending.delete(id);
-                renderReplacementTable();
-            }
+            renderInventoryTable();
+            await saveReplacementChanges([id]);
         }
 
         function resetReplacementFilter() {
@@ -4083,6 +4009,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
         }
 
         function openReplacementModal(id = null) {
+            if (blockWorkEdit('faceplate_replacements')) return;
             const form = document.getElementById('replacementForm');
             if (form) form.reset();
             replacementMessage('');
@@ -4146,7 +4073,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
         let replacementSaving = false;
         async function saveReplacement(e) {
             if (e) e.preventDefault();
-            if (replacementSaving) return;
+            if (replacementSaving || blockWorkEdit('faceplate_replacements')) return;
 
             const editId = document.getElementById('replaceEditId')?.value;
             const requestDate = document.getElementById('replaceFormDate')?.value;
@@ -4222,91 +4149,29 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
                 });
             }
 
-            const previous = replacements.slice();
-            r39CaptureReplacementBaseline(previous);
-            const wasDirty = isReplacementListDirty;
-            const previousPending = pendingReplacementCount;
-            const button = document.getElementById("replacementSaveButton");
-            replacementSaving = true;
-            if (button) { button.disabled = true; button.textContent = "저장 중..."; }
-            let localSaved = false;
-            try {
+            const kind = 'faceplate_replacements';
+            const existing = replacements.findIndex(row => row.id === editId);
+            if (editId && existing === -1) {
+                replacementMessage('수정할 내역을 찾을 수 없습니다. 닫고 최신 행을 다시 선택해주세요.');
+                return;
+            }
+            captureWorkBaseline(kind);
+            const common = {requestDate, siteName, dueDate, reqNo};
+            const newRows = itemsToSave.map(data => ({id:'rep_' + r35Key(), ...common, ...data}));
+            const changedIds = [...(editId ? [editId] : []), ...newRows.slice(editId ? 1 : 0).map(row => row.id)];
             if (editId) {
-                // 기존 건 수정 (첫 번째 행은 기존 id 업데이트, 추가 행은 신규 건으로 등록)
-                const existingIdx = replacements.findIndex(r => r.id === editId);
-                if (existingIdx !== -1) {
-                    const first = itemsToSave[0];
-                    replacements[existingIdx] = {
-                        id: editId,
-                        requestDate,
-                        siteName,
-                        dueDate,
-                        reqNo,
-                        ...first
-                    };
-
-                    for (let i = 1; i < itemsToSave.length; i++) {
-                        replacements.unshift({
-                            id: 'rep_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6),
-                            requestDate,
-                            siteName,
-                            dueDate,
-                            reqNo,
-                            ...itemsToSave[i]
-                        });
-                    }
-                }
-
-            } else {
-                // 신규 다건 일괄 등록
-                itemsToSave.slice().reverse().forEach(data => {
-                    replacements.unshift({
-                        id: 'rep_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6),
-                        requestDate,
-                        siteName,
-                        dueDate,
-                        reqNo,
-                        ...data
-                    });
-                });
-
+                const first = newRows.shift();
+                replacements[existing] = {...replacements[existing], ...first, id:editId};
             }
-
-            // Save immediately to browser storage; IndexedDB must not block the UI.
-            localStorage.setItem('gfs_replacements_cache', JSON.stringify(replacements));
-            localSaved = true;
-            isReplacementListDirty = true;
-            pendingReplacementCount += itemsToSave.length;
-            saveAllReplacementsToLocalDB(replacements).catch(err => console.warn('IndexedDB:', err));
+            replacements.unshift(...newRows);
+            markReplacementDirty(itemsToSave.length);
             closeReplacementModal(true);
-            try { updateReplacementDirtyStatus(); updateReplacementFilterOptions(); renderReplacementTable(); } catch (err) { console.error('화면 갱신:', err); }
-            showToast('기기 저장 완료. DB 동기화 중...');
-            const changed = replacements.filter(item => !previous.includes(item));
-            let cloudPending = !isFirebaseReady || !firestoreDb;
-            if (isFirebaseReady && firestoreDb) {
-                try {
-                    const batch = firestoreDb.batch();
-                    changed.forEach(item => batch.set(firestoreDb.collection('faceplate_replacements').doc(item.id), item, {merge:true}));
-                    let timer;
-                    try { await Promise.race([batch.commit(), new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('DB 응답 지연')), 5000); })]); }
-                    finally { clearTimeout(timer); }
-                } catch (err) { cloudPending = true; console.warn(err); }
-            }
-            isReplacementListDirty = true;
-            pendingReplacementCount = Math.max(pendingReplacementCount, previousPending + changed.length);
-            updateReplacementDirtyStatus();
             updateReplacementFilterOptions();
             renderReplacementTable();
-            showToast(cloudPending ? '기기 저장 완료. DB 동기화 확인 필요: 목록 저장 버튼을 이용하세요.' : '표시면 교체 요청 저장 완료');
-            } catch (err) {
-                if (!localSaved) { replacements = previous; isReplacementListDirty = wasDirty; pendingReplacementCount = previousPending; }
-                console.error(err);
-
-                replacementMessage((localSaved ? '기기 저장 완료, 화면 갱신 오류: ' : '저장 실패: ') + (err.message || err));
-            } finally {
-                replacementSaving = false;
-                if (button) { button.disabled = false; button.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> 저장하기'; }
-            }
+            renderInventoryTable();
+            replacementSaving = true;
+            try { await saveReplacementChanges(changedIds); }
+            finally { replacementSaving = false; }
         }
 
         function editReplacement(id) {
@@ -4314,8 +4179,8 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
         }
 
         async function deleteReplacement(id) {
+            if (blockWorkEdit('faceplate_replacements')) return;
             if (confirm("해당 표시면 교체 요청 내역을 삭제하시겠습니까?")) {
-                r39CaptureReplacementBaseline(replacements);
                 r35StageDelete("faceplate_replacements", replacements.find(x=>x.id===id));
                 replacements = replacements.filter(r => r.id !== id);
                 markReplacementDirty(1);
@@ -4325,25 +4190,17 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
             }
         }
 
-        async function commitReplacementsToDB() {
+        async function saveReplacementChanges(ids) {
             try {
-                showToast("교체 리스트 저장 중...");
-                await saveAllReplacementsToLocalDB(replacements);
-                if (isFirebaseReady && firestoreDb) {
-                    const batch = firestoreDb.batch();
-                    replacements.forEach(item => {
-                        batch.set(firestoreDb.collection('faceplate_replacements').doc(item.id), item, { merge: true });
-                    });
-                    await batch.commit();
-                }
-                isReplacementListDirty = false;
-                pendingReplacementCount = 0;
-                updateReplacementDirtyStatus();
-                showToast("표시면 교체 리스트가 성공적으로 저장되었습니다!");
+                await saveWorkLedger('faceplate_replacements', ids);
+                showToast('표시면 교체 요청 저장 완료');
             } catch (err) {
-                console.error("Save replacements error:", err);
-                showToast("저장 중 오류 발생: " + err.message, true);
+                showToast('교체/재고 저장 실패: ' + err.message, true);
             }
+        }
+
+        async function commitReplacementsToDB() {
+            await saveReplacementChanges();
         }
 
         function exportReplacementsToCSV() {
@@ -4543,29 +4400,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
         }
 
         async function commitInventoryToDB() {
-            const btn = document.getElementById('btnSaveInventory');
-            const status = document.getElementById('invSaveStatusText');
-            if (btn.disabled) return;
-            btn.disabled = true;
-            try {
-                status.textContent = '저장 중...';
-                const source = JSON.parse(JSON.stringify(replacements));
-                await saveAllReplacementsToLocalDB(source);
-                if (isFirebaseReady && firestoreDb) {
-                    for (let i = 0; i < source.length; i += 450) {
-                        const batch = firestoreDb.batch();
-                        source.slice(i, i + 450).forEach(item => batch.set(firestoreDb.collection('faceplate_replacements').doc(item.id), item, {merge:true}));
-                        await batch.commit();
-                    }
-                }
-                const rows = aggregateRemainingStock(source);
-                localStorage.setItem('gfs_faceplate_aggregated_snapshot', JSON.stringify({savedAt:new Date().toISOString(), rows}));
-                status.textContent = isFirebaseReady && firestoreDb ? '저장 완료 (DB)' : '저장 완료 (이 기기)';
-                showToast('표시면 재고 및 교체 리스트가 저장되었습니다.');
-            } catch (err) {
-                status.textContent = '저장 실패';
-                showToast('저장 중 오류 발생: ' + err.message, true);
-            } finally { btn.disabled = false; }
+            await saveReplacementChanges();
         }
 
         function exportInventoryToCSV() {
@@ -4619,6 +4454,28 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
         }
         async function inspectSystemBackup(input){const out=document.getElementById('systemBackupResult');try{const file=input.files[0];if(!file)return;const data=JSON.parse(await file.text());const obj=Array.isArray(data)?{defects:data}:data;if(!obj||typeof obj!=='object')throw Error('지원하지 않는 형식');const keys=['defects','replacements','inventory'].filter(k=>Array.isArray(obj[k]));if(!keys.length)throw Error('업무 데이터 배열 없음');for(const k of keys){const ids=new Set();for(const r of obj[k]){if(!r||typeof r!=='object'||typeof r.id!=='string'||!r.id.trim()||ids.has(r.id))throw Error(k+' 항목 ID 누락 또는 중복');ids.add(r.id);}}out.textContent='기본 형식 검증 통과: '+keys.map(k=>k+' '+obj[k].length+'건').join(' / ')+'\n검증만 수행했으며 기존 데이터는 변경하지 않았습니다.';}catch(e){out.textContent='검증 실패: '+e.message;}finally{input.value='';}}
 
+        async function applyWorkBackup(kind, rows, createOnly = false) {
+            if (blockWorkEdit(kind) || workLedgers[kind].dirty()) throw Error('기존 변경사항을 먼저 저장해주세요.');
+            if (rows.some(row => !row || typeof row.id !== 'string' || !row.id || row.id.includes('/')) ||
+                new Set(rows.map(row => row.id)).size !== rows.length) throw Error('백업에 올바르지 않거나 중복된 ID가 있습니다.');
+            captureWorkBaseline(kind);
+            const merged = new Map(workLedgers[kind].baseline);
+            for (const row of rows) {
+                if (createOnly && merged.has(row.id)) continue;
+                merged.set(row.id, {...merged.get(row.id), ...row});
+            }
+            if (kind === 'defects') {
+                defects = [...merged.values()];
+                markDefectListDirty(rows.length);
+                updateYearFilterOptions(); renderTable();
+            } else {
+                replacements = [...merged.values()];
+                markReplacementDirty(rows.length);
+                updateReplacementFilterOptions(); renderReplacementTable(); renderInventoryTable();
+            }
+            await saveWorkLedger(kind);
+        }
+
         function restoreJSON(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -4630,24 +4487,15 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
                     if (!confirm("복구하면 기존 화면 및 저장 데이터가 변경될 수 있습니다. 먼저 전체 백업을 다운로드했는지 확인하세요. 계속하시겠습니까?")) return;
                     if (Array.isArray(importedData)) {
                         // 레거시 백업 형식 (defects 배열만 있는 경우)
-                        defects = importedData;
-                        await saveAllToDB(defects);
-                        updateYearFilterOptions();
-                        renderTable();
+                        await applyWorkBackup('defects', importedData);
                         showToast("불량 내역 백업 데이터가 성공적으로 복구되었습니다!");
                     } else if (importedData && typeof importedData === 'object') {
                         // v2 종합 백업 형식
                         if (Array.isArray(importedData.defects)) {
-                            defects = importedData.defects;
-                            await saveAllToDB(defects);
-                            updateYearFilterOptions();
-                            renderTable();
+                            await applyWorkBackup('defects', importedData.defects);
                         }
                         if (Array.isArray(importedData.replacements)) {
-                            replacements = importedData.replacements;
-                            await saveAllReplacementsToLocalDB(replacements);
-                            updateReplacementFilterOptions();
-                            renderReplacementTable();
+                            await applyWorkBackup('faceplate_replacements', importedData.replacements);
                         }
                         if (Array.isArray(importedData.inventory)) {
                             inventory = importedData.inventory;
@@ -4666,7 +4514,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
                         alert("올바르지 않은 백업 파일 형식입니다.");
                     }
                 } catch (err) {
-                    alert("파일을 읽는 중 오류가 발생했습니다.");
+                    alert("백업 복구 실패: " + err.message);
                 }
             };
             reader.readAsText(file);
@@ -4735,36 +4583,10 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
             btn.disabled = true; globalSaveResult = ""; refreshGlobalSaveIndicator();
             const errors = [];
             const cloud = Boolean(isFirebaseReady && firestoreDb);
-            const d = JSON.parse(JSON.stringify(defects));
-            const r = JSON.parse(JSON.stringify(replacements));
-            const writeCloud = async (collection, rows) => {
-                if (!cloud) return;
-                for (let i=0; i<rows.length; i+=450) {
-                    const batch = firestoreDb.batch();
-                    rows.slice(i,i+450).forEach(item => batch.set(firestoreDb.collection(collection).doc(item.id),item,{merge:true}));
-                    let timer;
-                    try { await Promise.race([batch.commit(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('DB 응답 지연')),10000);})]); }
-                    finally {clearTimeout(timer);}
-                }
-            };
             try {
                 try { const old=localStorage.getItem("calc_manual_saved_state"); saveCalcStateManually(); if(old!==localStorage.getItem("calc_manual_saved_state")) {const a=JSON.parse(old||"{}"),b=JSON.parse(localStorage.getItem("calc_manual_saved_state"));await r35Log("생산·인원 계산기",old?"수정":"등록",(b.itemName||"계산 조건")+" · "+Object.keys(b).filter(k=>a[k]!==b[k]).map(k=>k+": "+(a[k]??"-")+" → "+b[k]).join(" / "));} } catch(e) {errors.push('계산기: '+e.message);}
-                try {
-                    const oldD=await loadDataFromLocalDB(); await r35CommitDeletes('defects',d,cloud); await saveAllToLocalDB(d); await writeCloud('defects',d); await r35Diff('불량 관리 대장',oldD,d); await r38FinishRestores('defects',d);
-                    if (JSON.stringify(defects)===JSON.stringify(d)) {isDefectListDirty=false; pendingDefectCount=0; updateDefectDirtyStatus();}
-                } catch(e) {errors.push('불량: '+e.message);}
-                try {
-                    const oldR=r39ReplacementBaseline ?? await loadReplacementsFromLocalDB(); await r35CommitDeletes('faceplate_replacements',r,cloud); await saveAllReplacementsToLocalDB(r);
-                    localStorage.setItem('gfs_faceplate_aggregated_snapshot',JSON.stringify({savedAt:new Date().toISOString(),rows:aggregateRemainingStock(r)}));
-                    await writeCloud('faceplate_replacements',r); await r35Diff('표시면 교체 리스트',oldR,r); await r39InventoryDiff(oldR,r); await r38FinishRestores('faceplate_replacements',r);
-                    r39ReplacementBaseline=JSON.parse(JSON.stringify(r));
-                    if (JSON.stringify(replacements)===JSON.stringify(r)) {
-                        r39ReplacementBaseline=null;
-                        isReplacementListDirty=false; pendingReplacementCount=0; updateReplacementDirtyStatus();
-                        isInventoryListDirty=false; pendingInventoryCount=0; updateInventoryDirtyStatus();
-                        document.getElementById('invSaveStatusText').textContent=cloud?'저장 완료 (DB)':'저장 완료 (이 기기)';
-                    }
-                } catch(e) {errors.push('교체/재고: '+e.message);}
+                try { await saveWorkLedger('defects'); } catch(e) { errors.push('불량: '+e.message); }
+                try { await saveWorkLedger('faceplate_replacements'); } catch(e) { errors.push('교체/재고: '+e.message); }
                 try {await saveIssue();} catch(e){errors.push('불출: '+e.message);}
                 if(window.gfsLayoutAdmin?.()){try{await window.gfsSaveSharedLayout();}catch(e){errors.push('공통 화면 설정: '+e.message);}}
                 globalSaveResult=errors.length?'error':cloud?'saved':'local'; if(!errors.length) {try{await r35Last(cloud?'DB/기기':'이 기기');}catch(e){errors.push('저장 기록: '+e.message);globalSaveResult='error';}}
@@ -4820,19 +4642,230 @@ window.printCurrentReport = function(button) {
 <style>#r35Dialog{width:min(900px,94vw);max-height:85vh;overflow:auto;border:1px solid #cbd5e1;border-radius:16px;padding:24px;color:#334155;background:white}#r35Dialog::backdrop{background:#0f172a80}#r35Dialog button,.r35button{border:1px solid #cbd5e1;border-radius:8px;padding:6px 10px;background:white;font-size:13px}#r35Rows>div{padding:12px 0;border-bottom:1px solid #e2e8f0;overflow-wrap:anywhere}@media print{#r35Dialog,.r35button,#r35LastText{display:none!important}}</style>
 <dialog id="r35Dialog" class="no-print"><div style="display:flex;gap:12px;align-items:center;justify-content:space-between"><h2 id="r35Title" style="font-size:20px;font-weight:bold"></h2><button onclick="document.getElementById('r35Dialog').close()">닫기</button></div><p style="font-size:12px;color:#64748b;margin:12px 0">DB 연결 시 공동 기록을 조회합니다. 미연결 시 이 기기의 기록만 표시합니다. 기존 기기 기록은 자동 이전하지 않습니다. 휴지통은 자동 삭제하지 않습니다.</p><div id="r37Filter" style="display:none;margin:12px 0;align-items:center;gap:10px"><label for="r37Days">조회 기간</label><select id="r37Days" onchange="r35Open('history')" style="border:1px solid #cbd5e1;border-radius:8px;padding:6px"><option value="7">최근 7일</option><option value="30">최근 30일</option><option value="0">전체 이력</option></select><span id="r37Count"></span></div><div id="r35Rows"></div></dialog>
 <script>
-const r35Pending=new Map();
-let r39ReplacementBaseline=null;
-function r39CaptureReplacementBaseline(rows){if(r39ReplacementBaseline===null)r39ReplacementBaseline=JSON.parse(JSON.stringify(rows));}
-async function r39InventoryDiff(before,after){
- const key=x=>JSON.stringify([x.item,x.type].map(v=>String(v||'').replace(/\s/g,'').toLowerCase()));
- const a=new Map(aggregateRemainingStock(before).map(x=>[key(x),x]));
- const b=new Map(aggregateRemainingStock(after).map(x=>[key(x),x]));
- for(const k of new Set([...a.keys(),...b.keys()])){const old=a.get(k),next=b.get(k),x=next||old;const q1=old?.currentQty||0,q2=next?.currentQty||0;if(q1===q2)continue;await r35Log('표시면 재고관리',!old?'등록':!next?'삭제':'수정',[x.item,x.type].join(' / ')+' · 자동 집계 재고 '+q1+' → '+q2+' EA');}
+
+const workLedgers = {
+    defects: {
+        menu: '불량 관리 대장', modal: 'defectModal',
+        rows: () => defects, dirty: () => isDefectListDirty, cache: saveAllToLocalDB,
+        accept(rows) {
+            defects = rows; isDefectListDirty = false; pendingDefectCount = 0;
+            updateYearFilterOptions(); renderTable(); updateDefectDirtyStatus();
+        }
+    },
+    faceplate_replacements: {
+        menu: '표시면 교체 리스트', modal: 'replacementModal',
+        rows: () => replacements, dirty: () => isReplacementListDirty,
+        async cache(rows) {
+            await saveAllReplacementsToLocalDB(rows);
+            localStorage.setItem('gfs_faceplate_aggregated_snapshot', JSON.stringify({
+                savedAt: new Date().toISOString(), rows: aggregateRemainingStock(rows)
+            }));
+        },
+        accept(rows) {
+            replacements = rows; isReplacementListDirty = false; pendingReplacementCount = 0;
+            updateReplacementFilterOptions(); renderReplacementTable(); renderInventoryTable();
+            updateReplacementDirtyStatus(); finishInventorySave();
+        }
+    },
+    material_issues: {
+        menu: '불출 내역 관리', modal: 'issueDialog',
+        rows: () => issueRows, dirty: () => issueDirty, cache: rows => issueLocal(rows),
+        accept(rows) { issueRows = rows; issueDirty = false; renderIssue(); refreshGlobalSaveIndicator(); }
+    }
+};
+for (const ledger of Object.values(workLedgers)) {
+    ledger.deletes = new Set();
+    ledger.restores = new Map();
+    ledger.attempts = new Map();
 }
+
+function finishInventorySave() {
+    isInventoryListDirty = false; pendingInventoryCount = 0;
+    updateInventoryDirtyStatus();
+    document.getElementById('invSaveStatusText').textContent = r38Cloud() ? '저장 완료 (DB)' : '저장 완료 (이 기기)';
+}
+
+function captureWorkBaseline(kind) {
+    const ledger = workLedgers[kind];
+    ledger.baseline ??= new Map(ledger.rows().map(row => [row.id, row]));
+}
+
+function blockWorkEdit(kind) {
+    if (!workLedgers[kind].saving) return false;
+    showToast('저장 중입니다. 완료 후 다시 시도해주세요.', true);
+    return true;
+}
+
+function holdWorkSnapshot(kind) {
+    const ledger = workLedgers[kind];
+    return ledger.saving || ledger.dirty() || !document.getElementById(ledger.modal).classList.contains('hidden');
+}
+
+function workValue(value) {
+    return JSON.stringify(value, (_, x) => x && typeof x === 'object' && !Array.isArray(x)
+        ? Object.fromEntries(Object.keys(x).sort().map(k => [k, x[k]])) : x);
+}
+
+function workConflict(id) {
+    return Object.assign(new Error(id + ' · 다른 운영자가 변경했거나 삭제한 내역입니다. 미저장 내용을 별도로 보관한 뒤 새로고침하고 최신 행을 다시 선택해주세요.'), { workConflict: true });
+}
+
+function workHistory(key, menu, action, detail) {
+    const actor = window.gfsAuditActor?.();
+    return {key, type:'history', menu, action, detail, time:new Date().toISOString(),
+        actorName:actor?.name || '미기록', actorUid:actor?.uid || ''};
+}
+
+function planWorkChange(kind, id, desired) {
+    const ledger = workLedgers[kind];
+    const before = ledger.baseline.get(id);
+    const after = desired.get(id);
+    if (workValue(before) === workValue(after)) return;
+    const restore = after && ledger.restores.get(id);
+    if (!after && !ledger.deletes.has(id)) return;
+    const key = r35Key();
+    const action = restore ? '복원' : !after ? '삭제' : before ? '수정' : '등록';
+    let detail = r35Name(after || before);
+    if (action === '수정') {
+        const fields = [...new Set([...Object.keys(before), ...Object.keys(after)])]
+            .filter(k => workValue(before[k]) !== workValue(after[k]));
+        detail += ' · ' + fields.map(k => /photo/i.test(k) ? '사진 변경'
+            : k + ': ' + String(before[k] ?? '').slice(0,100) + ' → ' + String(after[k] ?? '').slice(0,100)).join(' / ');
+    }
+    const records = [workHistory(key, ledger.menu, action, detail)];
+    if (kind === 'faceplate_replacements') {
+        const oldStock = aggregateRemainingStock(before ? [before] : [])[0];
+        const newStock = aggregateRemainingStock(after ? [after] : [])[0];
+        const stockKey = row => row && [row.item, row.type].map(x => x.replace(/\s/g, '').toLowerCase()).join('/');
+        if (stockKey(oldStock) !== stockKey(newStock) || oldStock?.currentQty !== newStock?.currentQty) {
+            const label = row => row ? [row.item, row.type, row.currentQty + ' EA'].join(' / ') : '0 EA';
+            records.push(workHistory(key + '-stock', '표시면 재고관리', action,
+                '교체 원본 자동 집계 반영량 ' + label(oldStock) + ' → ' + label(newStock)));
+        }
+    }
+    const trash = restore ? {...restore, restored:true} : !after
+        ? {key:key+'-trash', kind, row:before, time:records[0].time, type:'trash', restored:false} : null;
+    // The history document is also the receipt for an attempt whose commit response was lost.
+    return {id, before, after, records, trash, restore};
+}
+
+async function commitWorkChange(db, kind, change, retrying) {
+    const audit = db.collection('gfs_audit');
+    const source = db.collection(kind).doc(change.id);
+    return db.runTransaction(async tx => {
+        if (retrying && (await tx.get(audit.doc(change.records[0].key))).exists) return;
+        const snapshot = await tx.get(source);
+        const current = snapshot.exists ? {...snapshot.data(), id:snapshot.id} : undefined;
+        if (workValue(current) !== workValue(change.before)) throw workConflict(change.id);
+        let trash = change.trash;
+        if (change.restore) {
+            const snapshot = await tx.get(audit.doc(trash.key));
+            const entry = snapshot.data();
+            if (entry?.type !== 'trash' || entry.kind !== kind || entry.restored ||
+                workValue(entry.row) !== workValue(change.restore.row)) throw workConflict(change.id);
+            trash = {...entry, restored:true};
+        }
+        if (change.after) tx.set(source, change.after);
+        else tx.delete(source);
+        const serverTime = firebase.firestore.FieldValue.serverTimestamp();
+        for (const record of change.records) tx.set(audit.doc(record.key), {...record, serverTime});
+        if (trash) tx.set(audit.doc(trash.key), {...trash, serverTime});
+    });
+}
+
+function confirmWorkChange(ledger, change) {
+    if (change.after) ledger.baseline.set(change.id, change.after);
+    else ledger.baseline.delete(change.id);
+    if (!change.after) ledger.deletes.delete(change.id);
+    if (change.restore) ledger.restores.delete(change.id);
+    ledger.attempts.delete(change.id);
+}
+
+async function saveWorkLedger(kind, selectedIds) {
+    const ledger = workLedgers[kind];
+    if (ledger.saving) throw Error('이미 저장 중입니다. 완료 후 다시 시도해주세요.');
+    if (!ledger.dirty()) {
+        if (kind === 'faceplate_replacements' && isInventoryListDirty) {
+            await ledger.cache(ledger.rows());
+            finishInventorySave();
+        }
+        return;
+    }
+    if (!document.getElementById(ledger.modal).classList.contains('hidden')) throw Error('편집 창을 닫은 후 저장해주세요.');
+    if (!ledger.baseline) throw Error('변경 전 데이터가 없습니다. 새로고침 후 다시 선택해주세요.');
+    const db = r38Cloud() ? firestoreDb : null;
+    if (!db && getEffectiveFirebaseConfig()) throw Error('Firebase 연결 확인 후 다시 저장해주세요.');
+
+    ledger.saving = true;
+    try {
+        const desired = new Map(ledger.rows().map(row => [row.id, row]));
+        const ids = new Set(selectedIds || [...desired.keys(), ...ledger.deletes, ...ledger.attempts.keys()]);
+        const conflicts = [];
+        let failure;
+        let confirmed = 0;
+        for (const id of ids) {
+            let previous = ledger.attempts.get(id);
+            let change = planWorkChange(kind, id, desired);
+            try {
+                // When the draft changed after an uncertain failure, reconcile its old receipt first.
+                if (previous && (!change || workValue(previous.after) !== workValue(change.after) || previous.restore?.key !== change.restore?.key)) {
+                    const receipt = await db.collection('gfs_audit').doc(previous.records[0].key).get({source:'server'});
+                    if (receipt.exists) {
+                        confirmWorkChange(ledger, previous);
+                        if (!desired.has(id) && previous.after) ledger.deletes.add(id);
+                    } else ledger.attempts.delete(id);
+                    previous = undefined;
+                    change = planWorkChange(kind, id, desired);
+                }
+                if (!change) continue;
+                if (db) {
+                    const attempt = previous || change;
+                    ledger.attempts.set(id, attempt);
+                    await commitWorkChange(db, kind, attempt, Boolean(previous));
+                    confirmWorkChange(ledger, attempt);
+                } else {
+                    await r35LocalPut(...change.records, ...(change.trash ? [change.trash] : []));
+                    confirmWorkChange(ledger, change);
+                }
+                confirmed++;
+            } catch (err) {
+                if (!err.workConflict) { failure = err; break; }
+                ledger.attempts.delete(id);
+                conflicts.push(err.message);
+            }
+        }
+
+        const pending = [...new Set([...desired.keys(), ...ledger.deletes, ...ledger.attempts.keys()])]
+            .some(id => workValue(desired.get(id)) !== workValue(ledger.baseline.get(id)));
+        let rows = [...ledger.baseline.values()];
+        if (!failure && !conflicts.length && !pending && db) {
+            try {
+                const latest = await db.collection(kind).get({source:'server'});
+                rows = latest.docs.map(doc => ({...doc.data(), id:doc.id}));
+            } catch (err) {
+                console.warn('저장 확정 후 서버 목록 재조회 실패:', err.code || err.message);
+            }
+        }
+        // The working draft remains on screen after failure. Cache only the confirmed baseline.
+        try { await ledger.cache(rows); }
+        catch (err) { throw Error('이번 저장 확정 ' + confirmed + '건 · 기기 캐시 기록 실패: ' + err.message); }
+        if (failure || conflicts.length) {
+            const reason = failure?.message || conflicts[0];
+            throw Error('이번 저장 확정 ' + confirmed + '건 · 미확정 내역 유지 · ' + reason);
+        }
+        if (pending) return;
+        ledger.accept(rows);
+        ledger.baseline = null;
+        ledger.deletes.clear();
+        ledger.restores.clear();
+    } finally {
+        ledger.saving = false;
+    }
+}
+
 const r35DB=new Promise((resolve,reject)=>{const q=indexedDB.open('GFS_R35_Audit',1);q.onupgradeneeded=()=>q.result.createObjectStore('records',{keyPath:'key'});q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
-async function r35LocalPut(row){const db=await r35DB;return new Promise((ok,no)=>{const t=db.transaction('records','readwrite');t.objectStore('records').put(row);t.oncomplete=ok;t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)})}
+async function r35LocalPut(...rows){const db=await r35DB;return new Promise((ok,no)=>{const t=db.transaction('records','readwrite');const store=t.objectStore('records');for(const row of rows)store.put(row);t.oncomplete=ok;t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)})}
 async function r35LocalRead(){const db=await r35DB;return new Promise((ok,no)=>{const q=db.transaction('records').objectStore('records').getAll();q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
-const r38Restores=new Map();
 let r38Unsubscribe=null;
 function r38Cloud(){return Boolean(isFirebaseReady && firestoreDb)}
 async function r35Put(row){
@@ -4847,40 +4880,43 @@ async function r35Read(type){
 function r38Listen(){if(r38Unsubscribe)r38Unsubscribe();if(!r38Cloud())return;
  r38Unsubscribe=firestoreDb.collection('gfs_audit').doc('last').onSnapshot({includeMetadataChanges:true},snap=>{if(snap.metadata.fromCache)return;const x=snap.data();const t=document.getElementById('r35LastText');if(t)t.textContent=x?'마지막 공동 저장: '+(x.serverTime?.toDate()||new Date(x.time)).toLocaleString('ko-KR'):'마지막 공동 저장: 기록 없음';},()=>{const t=document.getElementById('r35LastText');if(t)t.textContent='공동 저장 정보 조회 실패';});
 }
-async function r38FinishRestores(kind,rows){for(const [key,x] of r38Restores){if(x.kind!==kind||!rows.some(r=>r.id===x.row.id))continue;await r35Put({...x,restored:true});await r35Log(kind==='defects'?'불량 관리 대장':kind==='material_issues'?'불출 내역 관리':'표시면 교체 리스트','복원',r35Name(x.row));r38Restores.delete(key);}}
 function r35Key(){return Date.now()+'-'+Math.random().toString(36).slice(2)}
 function r35Name(x){return x?.itemType||x?.item||x?.name||x?.id||'미지정'}
 async function r35Log(menu,action,detail){const actor=window.gfsAuditActor?.();await r35Put({key:r35Key(),type:'history',menu,action,detail,time:new Date().toISOString(),actorName:actor?.name||'미기록',actorUid:actor?.uid||''})}
-async function r35Diff(menu,before,after){const m=new Map((before||[]).map(x=>[x.id,x]));for(const x of after){const old=m.get(x.id);if(!old){if(![...r38Restores.values()].some(v=>v.row.id===x.id))await r35Log(menu,'등록',r35Name(x));}else {const fields=[...new Set([...Object.keys(old),...Object.keys(x)])].filter(k=>JSON.stringify(old[k])!==JSON.stringify(x[k]));if(fields.length)await r35Log(menu,'수정',r35Name(x)+' · '+fields.map(k=>/photo/i.test(k)?'사진 변경':k+': '+String(old[k]??'').slice(0,100)+' → '+String(x[k]??'').slice(0,100)).join(' / '));}}}
-function r35StageDelete(kind,row){if(row)r35Pending.set(kind+':'+row.id,{kind,row:JSON.parse(JSON.stringify(row)),key:r35Key(),time:new Date().toISOString()})}
-async function r35CommitDeletes(kind,rows,cloud){for(const [id,x] of r35Pending){if(x.kind!==kind)continue;if(rows.some(r=>r.id===x.row.id)){r35Pending.delete(id);continue;}await r35Put({...x,type:'trash',restored:false});if(cloud)await firestoreDb.collection(kind).doc(x.row.id).delete();await r35Log(kind==='defects'?'불량 관리 대장':kind==='material_issues'?'불출 내역 관리':'표시면 교체 리스트','삭제',r35Name(x.row));r35Pending.delete(id)}}
+function r35StageDelete(kind,row){
+    if (!row) return;
+    captureWorkBaseline(kind);
+    const ledger = workLedgers[kind];
+    ledger.restores.delete(row.id);
+    ledger.deletes.add(row.id);
+}
 async function r35ArchivePreset(row){if(!row)return;await r35Put({key:r35Key(),type:'trash',kind:'calc_presets',row,time:new Date().toISOString(),restored:false});await r35Log('생산·인원 계산기','삭제',r35Name(row))}
 async function r35Last(scope){await r35Put({key:'last',type:'last',time:new Date().toISOString(),scope});await r35RefreshLast()}
 async function r35RefreshLast(){const x=r38Cloud()?(await firestoreDb.collection('gfs_audit').doc('last').get({source:'server'})).data():(await r35LocalRead()).find(x=>x.key==='last');document.getElementById('r35LastText').textContent=x?'마지막 전체 저장: '+(x.serverTime?.toDate()||new Date(x.time)).toLocaleString('ko-KR')+' ('+x.scope+')':'마지막 전체 저장: 기록 없음'}
-async function r35Restore(x){if(!confirm('선택한 데이터를 복원하시겠습니까?'))return;const row=x.row; if(x.kind==='defects'){if(defects.some(v=>v.id===row.id))throw Error('동일 ID가 이미 존재합니다.');defects.push(row);markDefectListDirty();updateYearFilterOptions();renderTable()}else if(x.kind==='faceplate_replacements'){if(replacements.some(v=>v.id===row.id))throw Error('동일 ID가 이미 존재합니다.');r39CaptureReplacementBaseline(replacements);replacements.push(row);markReplacementDirty();updateReplacementFilterOptions();renderReplacementTable();renderInventoryTable()}else if(x.kind==='material_issues'){if(issueRows.some(v=>v.id===row.id))throw Error('동일 ID가 이미 존재합니다.');issueRows.push(row);issueMark()}else{const a=JSON.parse(localStorage.getItem('calc_presets')||'[]');if(a.some(v=>v.id===row.id))throw Error('동일 ID가 이미 존재합니다.');if(isFirebaseReady&&firestoreDb)await firestoreDb.collection('calc_presets').doc(row.id).set(row);a.unshift(row);localStorage.setItem('calc_presets',JSON.stringify(a));renderCalcPresetsTable()}if(x.kind==='calc_presets'){await r35Log('생산·인원 계산기','복원',r35Name(row));await r35Put({...x,restored:true});}else r38Restores.set(x.key,x);showToast(x.kind==='calc_presets'?'복원 완료':'복원 반영 · 전체 저장을 눌러주세요.');await r35Open('trash')}
-async function r35Open(type){if(!window.gfsAuditActor?.()){alert('로그인 후 확인할 수 있습니다.');return;}const d=document.getElementById('r35Dialog'),root=document.getElementById('r35Rows');document.getElementById('r35Title').textContent=type==='trash'?'삭제 데이터 휴지통':'변경 이력';root.replaceChildren();if(!d.open)d.showModal();try{const filter=document.getElementById('r37Filter');filter.style.display=type==='history'?'flex':'none';const days=Number(document.getElementById('r37Days').value);const cutoff=Date.now()-days*86400000;const rows=(await r35Read(type)).filter(x=>x.type===type&&!x.restored&&!r38Restores.has(x.key)&&(type!=='history'||!days||Date.parse(x.time)>=cutoff)).sort((a,b)=>b.time.localeCompare(a.time));document.getElementById('r37Count').textContent=rows.length+'건';if(!rows.length)root.textContent='기록이 없습니다.';for(const x of rows){const div=document.createElement('div');const t=document.createElement('p');t.textContent=new Date(x.time).toLocaleString('ko-KR')+' · '+(x.menu||({'defects':'불량 관리 대장','faceplate_replacements':'표시면 교체 리스트','calc_presets':'생산·인원 계산기','material_issues':'불출 내역 관리'}[x.kind]))+' · '+(x.action||'삭제');const p=document.createElement('p');p.textContent=x.detail||r35Name(x.row);if(type==='history'){const who=document.createElement('span');who.textContent='변경자: '+(x.actorName||'미기록');who.style.cssText='display:inline-block;margin:4px 0 6px;padding:3px 8px;border-radius:5px;background:#ecfdf5;color:#047857;font-size:13px;font-weight:600;overflow-wrap:anywhere';div.append(t,who,p)}else div.append(t,p);if(type==='trash'){const b=document.createElement('button');b.textContent='복원';b.onclick=()=>r35Restore(x).catch(e=>alert(e.message));div.append(b)}root.append(div)}}catch(e){root.textContent='기록 조회 실패: '+e.message}}
+async function r35Restore(x){if(workLedgers[x.kind]&&blockWorkEdit(x.kind))return;if(!confirm('선택한 데이터를 복원하시겠습니까?'))return;const row=x.row; if(x.kind==='defects'){if(defects.some(v=>v.id===row.id))throw Error('동일 ID가 이미 존재합니다.');captureWorkBaseline('defects');defects.push(row);markDefectListDirty();updateYearFilterOptions();renderTable()}else if(x.kind==='faceplate_replacements'){if(replacements.some(v=>v.id===row.id))throw Error('동일 ID가 이미 존재합니다.');captureWorkBaseline('faceplate_replacements');replacements.push(row);markReplacementDirty();updateReplacementFilterOptions();renderReplacementTable();renderInventoryTable()}else if(x.kind==='material_issues'){if(issueRows.some(v=>v.id===row.id))throw Error('동일 ID가 이미 존재합니다.');captureWorkBaseline('material_issues');issueRows.push(row);issueMark()}else{const a=JSON.parse(localStorage.getItem('calc_presets')||'[]');if(a.some(v=>v.id===row.id))throw Error('동일 ID가 이미 존재합니다.');if(isFirebaseReady&&firestoreDb)await firestoreDb.collection('calc_presets').doc(row.id).set(row);a.unshift(row);localStorage.setItem('calc_presets',JSON.stringify(a));renderCalcPresetsTable()}if(x.kind==='calc_presets'){await r35Log('생산·인원 계산기','복원',r35Name(row));await r35Put({...x,restored:true});}else workLedgers[x.kind].restores.set(row.id,x);showToast(x.kind==='calc_presets'?'복원 완료':'복원 반영 · 전체 저장을 눌러주세요.');await r35Open('trash')}
+async function r35Open(type){if(!window.gfsAuditActor?.()){alert('로그인 후 확인할 수 있습니다.');return;}const d=document.getElementById('r35Dialog'),root=document.getElementById('r35Rows');document.getElementById('r35Title').textContent=type==='trash'?'삭제 데이터 휴지통':'변경 이력';root.replaceChildren();if(!d.open)d.showModal();try{const filter=document.getElementById('r37Filter');filter.style.display=type==='history'?'flex':'none';const days=Number(document.getElementById('r37Days').value);const cutoff=Date.now()-days*86400000;const rows=(await r35Read(type)).filter(x=>x.type===type&&!x.restored&&workLedgers[x.kind]?.restores.get(x.row?.id)?.key!==x.key&&(type!=='history'||!days||Date.parse(x.time)>=cutoff)).sort((a,b)=>b.time.localeCompare(a.time));document.getElementById('r37Count').textContent=rows.length+'건';if(!rows.length)root.textContent='기록이 없습니다.';for(const x of rows){const div=document.createElement('div');const t=document.createElement('p');t.textContent=new Date(x.time).toLocaleString('ko-KR')+' · '+(x.menu||({'defects':'불량 관리 대장','faceplate_replacements':'표시면 교체 리스트','calc_presets':'생산·인원 계산기','material_issues':'불출 내역 관리'}[x.kind]))+' · '+(x.action||'삭제');const p=document.createElement('p');p.textContent=x.detail||r35Name(x.row);if(type==='history'){const who=document.createElement('span');who.textContent='변경자: '+(x.actorName||'미기록');who.style.cssText='display:inline-block;margin:4px 0 6px;padding:3px 8px;border-radius:5px;background:#ecfdf5;color:#047857;font-size:13px;font-weight:600;overflow-wrap:anywhere';div.append(t,who,p)}else div.append(t,p);if(type==='trash'){const b=document.createElement('button');b.textContent='복원';b.onclick=()=>r35Restore(x).catch(e=>alert(e.message));div.append(b)}root.append(div)}}catch(e){root.textContent='기록 조회 실패: '+e.message}}
 (()=>{const b=document.getElementById('globalSaveButton');for(const [label,type] of [['변경 이력','history'],['휴지통','trash']]){const el=document.createElement('button');el.type='button';el.className='r35button no-print';el.textContent=label;el.onclick=()=>r35Open(type);document.getElementById('r35DataActions').append(el)}const t=document.createElement('span');t.id='r35LastText';t.className='no-print text-xs text-slate-500';b.after(t);r35RefreshLast().catch(e=>t.textContent='기록 저장소 연결 실패')})();
 </script><style>.module-nav{grid-template-columns:repeat(var(--visible-modules,5),minmax(0,1fr))} @media(max-width:760px){.module-nav{grid-template-columns:repeat(var(--visible-mobile,2),minmax(0,1fr))}}#issueDialog{width:min(600px,94vw);border:1px solid #cbd5e1;border-radius:20px;padding:24px;background:white;color:#334155}#issueDialog::backdrop{background:#0f172a80}#issueDialog input{width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:10px 12px}#issueDialog label{display:block;font-size:14px;font-weight:600}#issueDialog .r23-picker-panel{z-index:100} @media print{#issueDialog{display:none!important}}</style>
 <div id="issueDialog" class="hidden fixed z-50 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 shadow-2xl no-print"><form id="issueForm" class="space-y-4"><div class="flex justify-between"><h2 class="text-lg font-bold">불출 내역 등록 / 수정</h2><button type="button" onclick="closeIssue()">✕</button></div><label>요청일 *<input id="issueDate" type="date" required onclick="try{this.showPicker()}catch(e){}"></label><div class="issue-category"><span>품목 구분</span><div role="group" aria-label="품목 구분"><button type="button" id="issueCategoryLight" aria-pressed="true" onclick="issueSetCategory('light')">유도등</button><button type="button" id="issueCategorySupply" aria-pressed="false" onclick="issueSetCategory('supply')">소모품</button></div></div><label>품목 *<input id="issueItem" list="issueItemSuggestions" required placeholder="품목 선택 또는 직접 입력"></label><datalist id="issueItemSuggestions"></datalist><label>ERP 코드 (자동)<input id="issueErp" readonly placeholder="품목 선택 시 자동 표시"></label><label>출고이동요청번호<input id="issueNumber"></label><label>검정일자<input id="issueInspection" type="date" onclick="try{this.showPicker()}catch(e){}"></label><label>비고<input id="issueNote"></label><div class="flex justify-end gap-2"><button type="button" onclick="closeIssue()" class="border rounded-xl px-4 py-2">취소</button><button class="bg-blue-600 text-white rounded-xl px-4 py-2 font-bold">저장하기</button></div></form></div><div id="issueBackdrop" class="hidden fixed inset-0 bg-slate-900/50 z-40 no-print" onclick="closeIssue()"></div>
 <script>
 const issueErpMap=new Map([["대형 유도등 첨부 나사, 접시 머리 3*8 Tapping","299-A1390"],["LED Cap(CLIP), 피난구/대형 (대형 LED CLIP, 10,000개 씩 주문)","219-K0040"],["피난구 와이드 나사, 접시머리 m4*8 (와이드 유도등용)","299-A7490"],["천정 중형/소형 조립볼트 (Screw, 바인드머리, M3x6mm, 니켈도금, 십자홀, 2종 Tapping)","299-A8680"],["천정 중형/소형 첨부 볼트 와이드 음성점멸 조립 볼트 (Screw, 바인드머리, M3x6mm, 니켈도금, 십자홀, 일반 Machine)","299-A8690"],["AC CONNECTOR CAP (전원 커넥터 캡)","296-D0010"],["3p 전원 커넥터 (신규 소형, 천정형 유도등)","105-D0010"],["와이드 유도등 공란스티커 29*40mm","299-A7500"]]);const issueLightMap=new Map([["피난구, 벽부, 대형, 단면","PLELW-1101"],["피난구, 천장, 대형, 단면","PLELC-1101"],["피난구, 벽부, 중형, 단면","PLEMW-2101"],["피난구, 천장, 중형, 단면","PLEMC-3100"],["피난구, 천장, 중형, 양면","PLEMC-3200"],["피난구, 천장, 중형, 양면 (사람+화살표)","PLEMC-3202"],["피난구, 벽부, 소형, 단면","PLESW-2100"],["복도, 벽부, 소형, 단면","PLCSW-2102"],["계단, 벽부, 소형, 단면","PLSSW-2101"],["거실,벽부,중형,단면","PLHMW-2102"],["거실,천장,중형,단면","PLHMC-3100"],["거실,천장,중형,양면","PLHMC-3200"],["피난구 중형 음성점멸-벽부형,가로","PLEMW-2122"],["피난구 중형 음성점멸-천정형,세로","PLEMW-2120"],["와이드 음성점멸","PLEWW-2132"],["피난구와이드","PLEWW-1101"],["피난구 소형 음성점멸-벽부형,가로","PLESW-2121"],["피난구 소형 음성점멸-천정형,세로","PLESW-2120"],["피난구, 천장, 소형, 단면","PLESC-2101"],["피난구, 천장, 소형, 양면","PLESC-2201"]]);function issueLookup(name){return issueErpMap.get(name)||issueLightMap.get(name)||([...issueLightMap.values()].includes(name.split('_')[0])?name.split('_')[0]:'')}function issueCode(x){return issueLookup(x.item)||x.erp||''}let issueCategory='light';function issueSetCategory(category,reset=true){issueCategory=category;for(const [id,value] of [['issueCategoryLight','light'],['issueCategorySupply','supply']]){document.getElementById(id).setAttribute('aria-pressed',String(category===value))}if(reset){ie('issueItem').value='';ie('issueErp').value='';issueDraft=true}issueSuggestions()}function issueSuggestions(){const dl=document.getElementById('issueItemSuggestions');dl.replaceChildren();const names=new Set(issueCategory==='supply'?[...issueErpMap.keys()]:[...issueLightMap.keys()]);for(const name of names){const o=document.createElement('option');o.value=name;dl.append(o)}}
-var issueDirty=false,issueDraft=false,issueRows=[],issueBase=[],issueEdit=null,issueUnsub=null,issueLoaded=false;
+var issueDirty=false,issueDraft=false,issueRows=[],issueEdit=null,issueUnsub=null,issueLoaded=false;
 const issueKey='gfs_issue_records_v1',issueKind='material_issues',issueMenu='불출 내역 관리';
 const ie=id=>document.getElementById(id);
 function issueLocal(rows){localStorage.setItem(issueKey,JSON.stringify(rows))}
-try{issueRows=JSON.parse(localStorage.getItem(issueKey)||'[]');issueBase=JSON.parse(JSON.stringify(issueRows));}catch(e){}
-function listenIssue(){if(issueUnsub)issueUnsub();issueLoaded=false;if(!r38Cloud())return;issueUnsub=firestoreDb.collection(issueKind).onSnapshot({includeMetadataChanges:true},snap=>{if(snap.metadata.fromCache)return;issueLoaded=true;if(issueDirty)return;issueRows=snap.docs.map(d=>({...d.data(),id:d.id}));issueBase=JSON.parse(JSON.stringify(issueRows));try{issueLocal(issueRows)}catch(e){}renderIssue()},e=>{issueLoaded=false;showToast('불출 DB 조회 실패: '+e.message,true)})}
+try{issueRows=JSON.parse(localStorage.getItem(issueKey)||'[]');}catch(e){}
+function listenIssue(){if(issueUnsub)issueUnsub();issueLoaded=false;if(!r38Cloud())return;issueUnsub=firestoreDb.collection(issueKind).onSnapshot({includeMetadataChanges:true},snap=>{if(snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;issueLoaded=true;if(holdWorkSnapshot(issueKind))return;issueRows=snap.docs.map(d=>({...d.data(),id:d.id}));try{issueLocal(issueRows)}catch(e){}renderIssue()},e=>{issueLoaded=false;showToast('불출 DB 조회 실패: '+e.message,true)})}
 function issueFiltered(){const y=ie('issueYear').value,m=ie('issueMonth').value,q=ie('issueSearch').value.toLowerCase().trim();return issueRows.filter(x=>(!y||x.date.slice(0,4)===y)&&(!m||x.date.slice(5,7)===m)&&[x.item,issueCode(x),x.number,x.note].join(' ').toLowerCase().includes(q)).sort((a,b)=>gfsNewest(a,b,'date'))}
 function renderIssue(){const y=ie('issueYear'),old=y.value;const years=[...new Set([String(new Date().getFullYear()),...issueRows.map(x=>x.date.slice(0,4))])].sort().reverse();y.replaceChildren(new Option('전체 연도',''),...years.map(v=>new Option(v+'년',v)));y.value=years.includes(old)?old:'';const rows=issueFiltered();ie('issueCount').textContent=rows.length;ie('issuePending').textContent=rows.filter(x=>!x.inspection).length;ie('issueResult').textContent='조회 결과 '+rows.length+'건';const body=ie('issueBody');body.replaceChildren();let lastDate=null,group=-1;for(const x of rows){const tr=document.createElement('tr');const first=x.date!==lastDate;if(first){group++;lastDate=x.date}tr.className=(group%2?'issue-date-blue':'issue-date-white')+(first?' issue-date-start':'');for(const [i,v] of [x.date,x.item,issueCode(x),x.number,x.inspection,x.note].entries()){const td=document.createElement('td');td.className='px-4 py-3 '+(i===1?'font-semibold whitespace-nowrap':i===4?'min-w-[160px]':'whitespace-nowrap');td.textContent=v||'-';if(i===3)td.setAttribute('data-gfs-request-copy','');tr.append(td)}const td=document.createElement('td');td.className='px-4 py-3 text-center whitespace-nowrap no-print';td.append(gfsManageButton('수정',()=>openIssue(x)),gfsManageButton('삭제',()=>deleteIssue(x)));tr.append(td);body.append(tr)}if(!rows.length){const tr=body.insertRow();const td=tr.insertCell();td.colSpan=7;td.className='text-center py-12 text-slate-500';td.textContent='등록된 불출 내역이 없습니다.'}}
 function issueReset(){ie('issueYear').value=ie('issueMonth').value=ie('issueSearch').value='';renderIssue()}
-function openIssue(x){if(r38Cloud()&&!issueLoaded){showToast('불출 DB 조회 완료 후 등록해 주세요.',true);return}issueEdit=x?.id||null;const now=new Date();ie('issueDate').value=x?.date||[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');issueSetCategory(issueErpMap.has(x?.item)?'supply':'light',false);ie('issueItem').value=x?.item||'';ie('issueErp').value=x?issueCode(x):'';ie('issueNumber').value=x?.number||'';ie('issueInspection').value=x?.inspection||'';ie('issueNote').value=x?.note||'';issueDraft=false;ie('issueDialog').classList.remove('hidden');ie('issueBackdrop').classList.remove('hidden')}
+function openIssue(x){if(blockWorkEdit(issueKind))return;if(r38Cloud()&&!issueLoaded){showToast('불출 DB 조회 완료 후 등록해 주세요.',true);return}issueEdit=x?.id||null;const now=new Date();ie('issueDate').value=x?.date||[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');issueSetCategory(issueErpMap.has(x?.item)?'supply':'light',false);ie('issueItem').value=x?.item||'';ie('issueErp').value=x?issueCode(x):'';ie('issueNumber').value=x?.number||'';ie('issueInspection').value=x?.inspection||'';ie('issueNote').value=x?.note||'';issueDraft=false;ie('issueDialog').classList.remove('hidden');ie('issueBackdrop').classList.remove('hidden')}
 function closeIssue(force=false){if(issueDraft&&!force&&!confirm('저장하지 않은 내용을 취소하시겠습니까?'))return;issueDraft=false;ie('issueDialog').classList.add('hidden');ie('issueBackdrop').classList.add('hidden')}
 function issueMark(){issueDirty=true;refreshGlobalSaveIndicator();renderIssue()}
-function deleteIssue(x){if(!confirm('이 불출 내역을 삭제하시겠습니까?'))return;r35StageDelete(issueKind,x);issueRows=issueRows.filter(v=>v.id!==x.id);issueMark()}
-async function saveIssue(){if(!issueDirty)return;if(r38Cloud()&&!issueLoaded)throw Error('서버 조회 미완료');const rows=JSON.parse(JSON.stringify(issueRows));const old=new Map(issueBase.map(x=>[x.id,x]));const changed=rows.filter(x=>JSON.stringify(old.get(x.id))!==JSON.stringify(x));if(r38Cloud()){for(const x of changed)await firestoreDb.collection(issueKind).doc(x.id).set(x)}await r35CommitDeletes(issueKind,rows,r38Cloud());await r35Diff(issueMenu,issueBase,rows);await r38FinishRestores(issueKind,rows);issueLocal(rows);issueBase=rows;issueDirty=JSON.stringify(rows)!==JSON.stringify(issueRows)}
+function deleteIssue(x){if(blockWorkEdit(issueKind))return;if(!confirm('이 불출 내역을 삭제하시겠습니까?'))return;r35StageDelete(issueKind,x);issueRows=issueRows.filter(v=>v.id!==x.id);issueMark()}
+async function saveIssue(){await saveWorkLedger(issueKind)}
 function issueCSV(){const esc=v=>'"'+String(v||'').replace(/"/g,'""').replace(/^[=+@-]/,"'$&")+'"';const csv=[['요청일','품목','ERP 코드','출고이동요청번호','검정일자','비고'],...issueFiltered().map(x=>[x.date,x.item,issueCode(x),x.number,x.inspection,x.note])].map(x=>x.map(esc).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='불출내역.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 for(let i=1;i<=12;i++)ie('issueMonth').add(new Option(i+'월',String(i).padStart(2,'0')));
-ie('issueItem').addEventListener('input',()=>{ie('issueErp').value=issueLookup(ie('issueItem').value.trim())});ie('issueForm').addEventListener('input',()=>issueDraft=true);ie('issueForm').addEventListener('submit',e=>{e.preventDefault();const x={id:issueEdit||r35Key(),date:ie('issueDate').value,item:ie('issueItem').value.trim(),erp:issueLookup(ie('issueItem').value.trim())||ie('issueErp').value,number:ie('issueNumber').value.trim(),inspection:ie('issueInspection').value,note:ie('issueNote').value.trim()};if(!x.item)return;issueRows=issueRows.filter(v=>v.id!==x.id);issueRows.push(x);issueMark();closeIssue(true);showToast('불출 내역 반영 · 전체 저장을 눌러주세요.')});window.addEventListener('beforeunload',e=>{if(issueDirty||issueDraft){e.preventDefault();e.returnValue=''}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ie('issueDialog').classList.contains('hidden'))closeIssue()});renderIssue();
+ie('issueItem').addEventListener('input',()=>{ie('issueErp').value=issueLookup(ie('issueItem').value.trim())});ie('issueForm').addEventListener('input',()=>issueDraft=true);ie('issueForm').addEventListener('submit',e=>{e.preventDefault();if(blockWorkEdit(issueKind))return;const x={...issueRows.find(v=>v.id===issueEdit),id:issueEdit||r35Key(),date:ie('issueDate').value,item:ie('issueItem').value.trim(),erp:issueLookup(ie('issueItem').value.trim())||ie('issueErp').value,number:ie('issueNumber').value.trim(),inspection:ie('issueInspection').value,note:ie('issueNote').value.trim()};if(!x.item)return;captureWorkBaseline(issueKind);issueRows=issueRows.filter(v=>v.id!==x.id);issueRows.push(x);issueMark();closeIssue(true);showToast('불출 내역 반영 · 전체 저장을 눌러주세요.')});window.addEventListener('beforeunload',e=>{if(issueDirty||issueDraft){e.preventDefault();e.returnValue=''}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ie('issueDialog').classList.contains('hidden'))closeIssue()});renderIssue();
 </script><style>
 .module-tab[draggable=true]{cursor:grab}.module-tab[draggable=true]:active{cursor:grabbing}.module-tab.gfs-dragging{opacity:.4}.module-tab.gfs-drop-before{box-shadow:inset 4px 0 #2563eb!important}.module-tab.gfs-drop-after{box-shadow:inset -4px 0 #2563eb!important}.gfs-order-help{font-size:11px;color:#64748b;margin-top:6px}
 </style><script>
@@ -5124,7 +5160,7 @@ function render(){preview.replaceChildren();const t=document.createElement('tabl
 async function load(){if(window.ExcelJS)return;await new Promise((ok,no)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';t.onload=ok;t.onerror=no;document.head.append(t)})}
 file.onchange=async()=>{candidates=[];preview.replaceChildren();apply.disabled=true;try{await load();const w=new ExcelJS.Workbook();await w.xlsx.load(await file.files[0].arrayBuffer());for(const [kind,title] of [['defect','원자재불량'],['issue','불출내역관리'],['replace','표시면교체리스트']]){const sh=w.worksheets.find(s=>compact(s.name)===title);if(!sh)continue;for(let n=3;n<=sh.rowCount;n++){const a=i=>val(sh.getRow(n).getCell(i)),raw=norm(a(3));if(!raw)continue;let row,warnings=[],blocked=false;if(kind==='defect'){const dt=date(a(2)),lotNo=gfsNormalizeLot(a(4),dt),prodQty=Number(a(5)),defectQty=Number(a(6)),defectCause=norm(a(8));row={date:dt,itemType:raw,lotNo,prodQty,defectQty,defectCause,photo:'',photos:[],remarks:norm(a(9))};if(!dt||!lotNo||!defectCause||a(5)==null||a(6)==null||!Number.isInteger(prodQty)||!Number.isInteger(defectQty)||prodQty<1||defectQty<0||defectQty>prodQty)blocked=true;if(!defectCause)warnings.push('불량 원인 미입력');if(typeof a(7)==='number'&&Math.abs(a(7)-defectQty/prodQty)>0.0001)warnings.push('불량률 자동 재계산')}else if(kind==='issue'){const item=issueName(raw),number=norm(a(4)),m=number.match(/MV(\d{4})(\d{2})(\d{2})/),dt=date(a(2))||(m?m.slice(1).join('-'):'');row={date:dt,item,erp:issueLookup(item)||issueLookup(raw),number,inspection:date(a(5)),note:[norm(a(6)),!date(a(5))&&norm(a(5))?'원본 검정일: '+norm(a(5)):''].filter(Boolean).join(' / ')};if(!date(a(2))&&dt)warnings.push('요청번호에서 날짜 추출');if(!row.erp)warnings.push('ERP 미확인');if(!dt)blocked=true}else{const item=fpName(raw),type=/양면/.test(raw)?'양면':/단면/.test(raw)?'단면':'',qty=Number(a(6)),stock=a(2),direction=norm(a(4)),dt=date(a(1));row={requestDate:dt,item,itemTypeCategory:type,direction,erpCode:norm(a(5))||getErpCodeByItem(item),qty,siteName:norm(a(7)),reqNo:norm(a(8)),dueDate:date(a(9)),remarks:norm(a(10)),useRemainingStock:stock===true||norm(stock).toUpperCase()==='TRUE'?'사용':'미사용'};if(!type){warnings.push('단면/양면 확인 필요');blocked=true}if(!Number.isInteger(qty)||qty<=0){warnings.push('수량 확인 필요');blocked=true}if(![true,false,'TRUE','FALSE'].includes(typeof stock==='string'?stock.toUpperCase():stock)){warnings.push('재고 사용 여부 확인');blocked=true}if(!dt||!direction)blocked=true;if(!row.erpCode)warnings.push('ERP 미확인')}if(blocked)warnings.push('필수값 누락');candidates.push({kind,line:n,row,warnings,blocked,checked:true})}}render()}catch(e){summary.textContent='파일 읽기 실패: '+e.message}};
 d.querySelectorAll('[data-kind]').forEach(x=>x.onchange=render);btn.onclick=()=>{if(menu)menu.open=false;d.showModal()};d.querySelector('[data-close]').onclick=()=>d.close();
-apply.onclick=async()=>{if(busy)return;busy=true;apply.disabled=true;try{if(!r38Cloud())throw Error('Firebase 연결 후 등록해주세요.');if(isDefectListDirty||issueDirty||isReplacementListDirty||replacementSaving||document.getElementById('globalSaveButton')?.disabled)throw Error('기존 변경사항을 먼저 전체 저장해주세요.');const [i,r,f]=await Promise.all([firestoreDb.collection('material_issues').get({source:'server'}),firestoreDb.collection('faceplate_replacements').get({source:'server'}),firestoreDb.collection('defects').get({source:'server'})]);if(isDefectListDirty||issueDirty||isReplacementListDirty||replacementSaving||document.getElementById('globalSaveButton')?.disabled)throw Error('다른 변경사항이 발생했습니다. 다시 시도해주세요.');issueRows=i.docs.map(x=>({...x.data(),id:x.id}));issueBase=JSON.parse(JSON.stringify(issueRows));issueLoaded=true;replacements=r.docs.map(x=>({...x.data(),id:x.id}));defects=f.docs.map(x=>({...x.data(),id:x.id}));render();const a=candidates.filter(c=>selected(c.kind)&&!c.duplicate&&!c.blocked&&c.checked!==false);const b=a.filter(c=>c.kind==='replace'),j=a.filter(c=>c.kind==='issue'),z=a.filter(c=>c.kind==='defect');const before=aggregateRemainingStock(replacements).reduce((n,x)=>n+x.currentQty,0),after=aggregateRemainingStock([...replacements,...b.map(c=>c.row)]).reduce((n,x)=>n+x.currentQty,0);if(!a.length||!confirm('불량 '+z.length+'건 / 불출 '+j.length+'건 / 교체 '+b.length+'건 등록 예정\n잔여재고 합계 '+before+' → '+after+' EA\n등록 후 전체 저장을 눌러야 합니다. 계속할까요?'))return;if(z.length){defects.push(...z.map(c=>({...c.row,id:'item_'+r35Key()})));markDefectListDirty(z.length);updateYearFilterOptions();renderTable()}if(b.length){r39CaptureReplacementBaseline(replacements);replacements.push(...b.map(c=>({...c.row,id:'rep_'+r35Key()})));markReplacementDirty(b.length);updateReplacementFilterOptions();renderReplacementTable();renderInventoryTable()}if(j.length){issueRows.push(...j.map(c=>({...c.row,id:r35Key()})));issueMark()}d.close();showToast('일괄 등록 반영 완료. 전체 저장을 눌러주세요.')}catch(e){summary.textContent=e.message}finally{busy=false;render()}};
+apply.onclick=async()=>{if(busy)return;busy=true;apply.disabled=true;try{if(!r38Cloud())throw Error('Firebase 연결 후 등록해주세요.');if(isDefectListDirty||issueDirty||isReplacementListDirty||Object.values(workLedgers).some(x=>x.saving)||replacementSaving||document.getElementById('globalSaveButton')?.disabled)throw Error('기존 변경사항을 먼저 전체 저장해주세요.');const [i,r,f]=await Promise.all([firestoreDb.collection('material_issues').get({source:'server'}),firestoreDb.collection('faceplate_replacements').get({source:'server'}),firestoreDb.collection('defects').get({source:'server'})]);if(isDefectListDirty||issueDirty||isReplacementListDirty||Object.values(workLedgers).some(x=>x.saving)||replacementSaving||document.getElementById('globalSaveButton')?.disabled)throw Error('다른 변경사항이 발생했습니다. 다시 시도해주세요.');issueRows=i.docs.map(x=>({...x.data(),id:x.id}));issueLoaded=true;replacements=r.docs.map(x=>({...x.data(),id:x.id}));defects=f.docs.map(x=>({...x.data(),id:x.id}));render();const a=candidates.filter(c=>selected(c.kind)&&!c.duplicate&&!c.blocked&&c.checked!==false);const b=a.filter(c=>c.kind==='replace'),j=a.filter(c=>c.kind==='issue'),z=a.filter(c=>c.kind==='defect');const before=aggregateRemainingStock(replacements).reduce((n,x)=>n+x.currentQty,0),after=aggregateRemainingStock([...replacements,...b.map(c=>c.row)]).reduce((n,x)=>n+x.currentQty,0);if(!a.length||!confirm('불량 '+z.length+'건 / 불출 '+j.length+'건 / 교체 '+b.length+'건 등록 예정\n잔여재고 합계 '+before+' → '+after+' EA\n등록 후 전체 저장을 눌러야 합니다. 계속할까요?'))return;if(z.length){captureWorkBaseline('defects');defects.push(...z.map(c=>({...c.row,id:'item_'+r35Key()})));markDefectListDirty(z.length);updateYearFilterOptions();renderTable()}if(b.length){captureWorkBaseline('faceplate_replacements');replacements.push(...b.map(c=>({...c.row,id:'rep_'+r35Key()})));markReplacementDirty(b.length);updateReplacementFilterOptions();renderReplacementTable();renderInventoryTable()}if(j.length){captureWorkBaseline(issueKind);issueRows.push(...j.map(c=>({...c.row,id:r35Key()})));issueMark()}d.close();showToast('일괄 등록 반영 완료. 전체 저장을 눌러주세요.')}catch(e){summary.textContent=e.message}finally{busy=false;render()}};
 })();
 </script><style>#mainContainer #issueBody tr.issue-date-white>td{background:#fff!important}#mainContainer #issueBody tr.issue-date-blue>td{background:#eaf3ff!important}#mainContainer #issueBody tr.issue-date-start:not(:first-child)>td{border-top:2px solid #9eb8d5!important}#mainContainer #issueBody tr.issue-date-start>td:first-child{font-weight:700!important;color:#1e40af!important}#mainContainer #issueBody tr:hover>td{background:#dbeafe!important}</style><style>@media screen{#mainContainer #viewReplace table.readable-ledger :is(th,td):nth-child(1){width:6%!important;}
 #mainContainer #viewReplace table.readable-ledger :is(th,td):nth-child(2){width:6%!important;}
@@ -5181,7 +5217,7 @@ document.addEventListener('click',e=>{const c=e.target.closest(selector);if(c)co
 </script><script>
 
 (()=>{const bulk=document.getElementById('gfsBulkImportButton');if(!bulk)return;const button=document.createElement('button');button.type='button';button.className='r35button no-print';button.textContent='불량 LOT 번호 일괄 정리';bulk.insertAdjacentElement('afterend',button);
-button.onclick=()=>{if(!r38Cloud()){alert('Firebase 연결 후 진행해주세요.');return}if(isModalDirty||document.getElementById('globalSaveButton')?.disabled){alert('편집 또는 저장을 먼저 완료해주세요.');return}const changes=defects.filter(x=>gfsNormalizeLot(x.lotNo,x.date)!==String(x.lotNo??'').trim());if(!changes.length){alert('변환할 LOT 번호가 없습니다.');return}if(!confirm('LOT 번호 '+changes.length+'건 변환 예정\n'+changes.slice(0,5).map(x=>x.lotNo+' → '+gfsNormalizeLot(x.lotNo,x.date)).join('\n')+'\n변환 후 전체 저장을 눌러주세요.'))return;for(const x of changes)x.lotNo=gfsNormalizeLot(x.lotNo,x.date);markDefectListDirty(changes.length);renderTable();alert('LOT 번호 '+changes.length+'건 화면 반영 완료. 우측 상단 전체 저장을 눌러주세요.');};})();
+button.onclick=()=>{if(!r38Cloud()){alert('Firebase 연결 후 진행해주세요.');return}if(isModalDirty||blockWorkEdit('defects')||document.getElementById('globalSaveButton')?.disabled){alert('편집 또는 저장을 먼저 완료해주세요.');return}const changes=defects.filter(x=>gfsNormalizeLot(x.lotNo,x.date)!==String(x.lotNo??'').trim());if(!changes.length){alert('변환할 LOT 번호가 없습니다.');return}if(!confirm('LOT 번호 '+changes.length+'건 변환 예정\n'+changes.slice(0,5).map(x=>x.lotNo+' → '+gfsNormalizeLot(x.lotNo,x.date)).join('\n')+'\n변환 후 전체 저장을 눌러주세요.'))return;captureWorkBaseline('defects');const ids=new Set(changes.map(x=>x.id));defects=defects.map(x=>ids.has(x.id)?{...x,lotNo:gfsNormalizeLot(x.lotNo,x.date)}:x);markDefectListDirty(changes.length);renderTable();alert('LOT 번호 '+changes.length+'건 화면 반영 완료. 우측 상단 전체 저장을 눌러주세요.');};})();
 </script><style>@media screen{
 #mainContainer .gfs-filter-panel{border:1px solid #dbe4ee!important;border-radius:14px!important;background:white!important;box-shadow:0 1px 3px #0f172a08!important}
 #mainContainer .gfs-filter-panel :is(input,select){min-height:38px;border-color:#cbd5e1!important;font-size:13px!important}
