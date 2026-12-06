@@ -12,9 +12,27 @@
 .issue-cal-meta{color:#475569;font-size:13px}
 #issueCalMonths{display:grid;gap:20px}
 .issue-cal-month{border:1px solid #cbd5e1;border-radius:12px;overflow:hidden;background:#fff;scroll-margin-top:175px}
-.issue-cal-month-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding:12px 14px;background:#102940;color:#fff}
-.issue-cal-month-head h3{font-size:17px;font-weight:750}
-.issue-cal-month-head span{font-size:13px}
+.issue-cal-month-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px 12px;padding:12px 14px;background:#102940;color:#fff;border-bottom:1px solid #8391a1}
+.issue-cal-month-head h3{align-self:center;margin:0;font-size:clamp(16px,2vw,21px);font-weight:750;line-height:1.25}
+.issue-cal-month-info{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.issue-cal-completion-legend{display:inline-flex;align-items:center;gap:5px}
+.issue-cal-completion-legend::before{content:"✓";display:grid;place-items:center;width:16px;height:16px;border-radius:3px;background:#fff3c8;color:#102940;font-weight:700}
+.issue-cal-print-month{justify-self:end;white-space:nowrap;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#1e3a8a;padding:7px 10px;font-size:13px;font-weight:700;cursor:pointer}
+.issue-cal-print-month:hover{background:#eff6ff}
+#issueCalPrintDialog{box-sizing:border-box;width:min(1060px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;margin:auto;padding:16px;border:1px solid #cbd5e1;border-radius:14px;background:#fff;color:#102940}
+#issueCalPrintDialog[open]{display:grid;gap:12px}
+#issueCalPrintDialog::backdrop{background:#0f172a85}
+#issueCalPrintTitle{margin:0;font-size:18px;font-weight:750}
+.issue-cal-print-options,.issue-cal-print-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+.issue-cal-print-actions{justify-content:space-between}
+.issue-cal-print-options label{flex:1 1 120px;font-size:13px;font-weight:700}
+.issue-cal-print-options select,.issue-cal-print-actions button{min-height:36px;padding:5px 8px;border:1px solid #94a3b8;border-radius:7px;background:#fff}
+.issue-cal-print-options select{display:block;width:100%;margin-top:3px}
+#issueCalPrintAction{color:white;background:#17385e;border-color:#17385e;font-weight:700}
+#issueCalPrintAction:disabled{opacity:.55}
+#issueCalPrintStatus,.issue-cal-print-hint{margin:0;font-size:13px}
+.issue-cal-print-hint{color:#475569}
+#issueCalPrintPreview{display:block;width:100%;height:min(55vh,650px);border:1px solid #cbd5e1;border-radius:8px;background:#e2e8f0}
 .issue-cal-scroll{overflow-x:auto}
 /* Sunday, week number, Monday-Friday, Saturday: fixed proportions prevent content-driven column shifts. */
 .issue-cal-week{display:grid;grid-template-columns:2.5% 3.5% repeat(5,18.3%) 2.5%;min-width:1200px;table-layout:fixed}
@@ -28,7 +46,7 @@
 .issue-cal-day.is-weekend .issue-cal-day-head{justify-content:center}
 .issue-cal-day.is-weekend:first-child time{color:#b91c1c}
 .issue-cal-day.is-weekend:last-child time{color:#1d4ed8}
-.issue-cal-slot{min-height:36px;display:grid;grid-template-columns:14% 56% 30%;align-items:stretch;font-size:14px;font-weight:650;line-height:1.3;border-top:1px solid #9aa5b1;text-align:center}
+.issue-cal-slot{min-height:36px;display:grid;grid-template-columns:14% minmax(0,1fr) 30%;align-items:stretch;font-size:14px;font-weight:650;line-height:1.3;border-top:1px solid #9aa5b1;text-align:center}
 .issue-cal-slot>span{min-width:0;display:flex;align-items:center;justify-content:center;padding:5px 4px;overflow-wrap:anywhere;border-right:1px solid #b6c0cb}
 .issue-cal-slot>span:last-child{border-right:0}
 .issue-cal-check{padding-inline:2px!important}
@@ -37,7 +55,7 @@
 .issue-cal-check input:checked{background:#111827}
 .issue-cal-check input:checked::before{transform:rotate(-45deg) scale(1)}
 .issue-cal-item{white-space:normal;overflow-wrap:anywhere;word-break:normal}
-.issue-cal-qty{white-space:nowrap;font-variant-numeric:tabular-nums;color:#26354a}
+.issue-cal-qty{font-variant-numeric:tabular-nums;color:#26354a}
 .issue-cal-slot.is-complete :is(.issue-cal-item,.issue-cal-qty){background:#fff3c8}
 .issue-cal-day.is-weekend .issue-cal-slot{grid-template-columns:14% 56% 30%;background:#fafbfc}
 html[data-gfs-width-mode=default] .issue-cal-week{min-width:1200px}
@@ -46,7 +64,8 @@ html[data-gfs-width-mode=auto] .issue-cal-week{min-width:1200px}
 @media screen and (max-width:767px) {
     .issue-cal-month{scroll-margin-top:90px}
     .issue-cal-controls :is(input,select,button,a){min-height:44px}
-    .issue-cal-month-head h3{font-size:16px}
+    .issue-cal-month-head{padding:10px}
+    .issue-cal-print-month{min-height:42px}
     .issue-cal-scroll{overscroll-behavior-inline:contain}
     .issue-cal-week{min-width:1200px}
     .issue-cal-labels>div{font-size:14px}
@@ -55,12 +74,6 @@ html[data-gfs-width-mode=auto] .issue-cal-week{min-width:1200px}
 
 /* Second pass: clearer weekday/date hierarchy and a compact single-cell weekend. */
 .issue-cal-controls::before{content:none}
-.issue-cal-month-head{display:grid;grid-template-columns:24.3% repeat(4,18.3%) 2.5%;align-items:stretch;gap:0;height:42px;min-height:42px;padding:0;background:#102940;color:#fff;border-bottom:1px solid #8391a1}
-.issue-cal-month-head h3{grid-column:1;display:flex;align-items:center;min-width:0;margin:0;padding:0 12px;font-size:18px;font-weight:750;line-height:1.1;white-space:nowrap;border-right:1px solid #8391a1}
-.issue-cal-month-head .issue-cal-modified{grid-column:2;display:flex;align-items:center;min-width:0;padding:0 8px;font-size:12px;line-height:1.1;white-space:nowrap;border-right:1px solid #8391a1}
-.issue-cal-month-head .issue-cal-completion-legend{grid-column:3;display:flex;align-items:center;justify-content:center;min-width:0;padding:0 5px;font-size:12px;white-space:nowrap;border-right:1px solid #8391a1}
-.issue-cal-month-head .issue-cal-delivery{grid-column:4;display:flex;align-items:center;min-width:0;padding:0 8px;font-size:12px;white-space:nowrap;border-right:1px solid #8391a1}
-.issue-cal-month-head::after{content:none}
 .issue-cal-labels>div{height:40px;display:flex;align-items:center;justify-content:center;padding:4px 2px;font-size:16px;font-weight:700;line-height:1.1}
 .issue-cal-labels>div:nth-child(1)::after{content:"(SUN)"}
 .issue-cal-labels>div:nth-child(2)::after{content:"(Week)"}
@@ -91,9 +104,6 @@ html[data-gfs-width-mode=auto] .issue-cal-week{min-width:1200px}
 .issue-cal-slot>span{border-right-color:#a3adb8}
 .issue-cal-qty{color:#111827}
 @media screen and (max-width:767px){
-    .issue-cal-month-head{grid-template-columns:24.3% repeat(4,18.3%) 2.5%;height:42px;min-height:42px}
-    .issue-cal-month-head h3{font-size:16px;padding-inline:5px}
-    .issue-cal-month-head .issue-cal-modified,.issue-cal-month-head .issue-cal-completion-legend,.issue-cal-month-head .issue-cal-delivery{font-size:10px;padding-inline:3px}
     .issue-cal-weekno{font-size:16px}
     .issue-cal-day-head{font-size:15px}
 }
@@ -109,13 +119,14 @@ html[data-gfs-width-mode=auto] .issue-cal-week{min-width:1200px}
  #viewIssueCalendar.is-week-view .issue-cal-month:not(.is-mobile-month-selected){display:none}
  #viewIssueCalendar.is-week-view .issue-cal-month.is-mobile-month-selected .issue-cal-week-row:not(.is-mobile-week-selected){display:none}
  #viewIssueCalendar.is-week-view .issue-cal-month.is-mobile-month-selected .issue-cal-scroll{overflow:visible}
+ #viewIssueCalendar.is-week-view .issue-cal-labels{display:none}
  #viewIssueCalendar.is-week-view .issue-cal-week-row.is-mobile-week-selected{display:flex;flex-direction:column;gap:6px;min-width:0}
  #viewIssueCalendar.is-week-view .issue-cal-weekno{display:block;order:-1;grid-row:auto;min-height:30px;padding:5px 10px;border:0;border-radius:6px}
  #viewIssueCalendar.is-week-view .issue-cal-day{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-row:auto;min-width:0;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden}
- #viewIssueCalendar.is-week-view .issue-cal-day-head{grid-template-columns:52px minmax(0,1fr);grid-template-rows:auto;min-height:36px;padding:5px 8px;text-align:left}
+ #viewIssueCalendar.is-week-view .issue-cal-day-head{grid-template-columns:24px 26px minmax(0,1fr);grid-template-rows:auto;min-height:36px;padding:5px 8px;text-align:left}
  #viewIssueCalendar.is-week-view .issue-cal-day-head time{grid-column:1;justify-self:start}
- #viewIssueCalendar.is-week-view .issue-cal-day-label{display:block;grid-column:1}
- #viewIssueCalendar.is-week-view .issue-cal-note{grid-column:2;grid-row:1;justify-self:start;white-space:normal;overflow-wrap:anywhere}
+ #viewIssueCalendar.is-week-view .issue-cal-day-label{display:block;grid-column:2;grid-row:1}
+ #viewIssueCalendar.is-week-view .issue-cal-note{grid-column:3;justify-self:start;white-space:normal;overflow-wrap:anywhere}
  #viewIssueCalendar.is-week-view .issue-cal-slot{grid-template-columns:40px minmax(0,1fr) minmax(52px,auto);min-height:38px;text-align:left}
  #viewIssueCalendar.is-week-view .issue-cal-slot>span{padding:6px 8px;justify-content:flex-start}
  #viewIssueCalendar.is-week-view .issue-cal-qty{justify-content:flex-end!important;white-space:nowrap}

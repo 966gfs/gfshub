@@ -139,76 +139,182 @@
     prevWeek.addEventListener('click',()=>{mobileWeek=Math.max(0,mobileWeek-1);weekSelect.value=String(mobileWeek);updateMobileView()});
     nextWeek.addEventListener('click',()=>{const selected=calendar?.months.find(m=>m.number===mobileMonth);if(selected)mobileWeek=Math.min(selected.weeks.length-1,mobileWeek+1);weekSelect.value=String(mobileWeek);updateMobileView()});
 
+    const printDialog = $('issueCalPrintDialog');
+    const printMonth = $('issueCalPrintMonth');
+    const printPaper = $('issueCalPrintPaper');
+    const printScope = $('issueCalPrintScope');
+    const printWeek = $('issueCalPrintWeek');
+    const printFrame = $('issueCalPrintPreview');
+    const printStatus = $('issueCalPrintStatus');
+    const printAction = $('issueCalPrintAction');
+    const minimumPrintScale = 0.8;
+    let printReady = false;
+
+    function openPrintSettings(month) {
+        printMonth.replaceChildren(...calendar.months.map(m => new Option(YEAR+'년 '+m.number+'월', m.number)));
+        printMonth.value = String(month.number);
+        printPaper.value = 'a4';
+        printScope.value = 'month';
+        updatePrintWeeks();
+        printDialog.showModal();
+        updatePrintPreview();
+    }
+
+    function updatePrintWeeks() {
+        const month = calendar.months[Number(printMonth.value)-1];
+        printWeek.replaceChildren(...month.weeks.map((week, index) => {
+            const dates = [week.days[0], week.days.at(-1)].map(day => day.iso.slice(5).replace('-', '/'));
+            return new Option(week.label+' · '+dates.join(' ~ '), index);
+        }));
+        printWeek.closest('label').hidden = printScope.value==='month';
+    }
+
+    function updatePrintPreview() {
+        if (!printReady || !printDialog.open) return;
+        const month = calendar.months[Number(printMonth.value)-1];
+        const doc = printFrame.contentDocument;
+        const stage = doc.querySelector('main');
+        doc.body.dataset.paper = printPaper.value;
+        doc.title = YEAR+'년 '+month.number+'월 유도등 자재불출 관리 월간 계획표';
+        stage.parentElement.style.setProperty('--preview-scale', 1);
+        stage.replaceChildren();
+
+        const section = renderMonth(month, undefined, true);
+        const weeks = [...section.querySelectorAll('.issue-cal-week-row')];
+        const selected = printScope.value==='week' ? [weeks[Number(printWeek.value)]] : weeks;
+        const makePage = rows => {
+            const page = node('div', '', 'issue-print-page');
+            const content = section.cloneNode(false);
+            content.append(section.firstElementChild.cloneNode(true), section.children[1].cloneNode(false));
+            content.lastElementChild.append(section.querySelector('.issue-cal-labels').cloneNode(true), ...rows);
+            page.append(content);
+            stage.append(page);
+            return {page, content};
+        };
+        const measure = ({page,content}) => Math.min(1, (page.clientHeight-2)/content.offsetHeight);
+        let current = makePage(selected);
+        if (selected.length>1 && measure(current)<minimumPrintScale) {
+            current.page.remove();
+            current = makePage([]);
+            for (const week of selected) {
+                const grid = current.content.lastElementChild;
+                grid.append(week);
+                if (grid.children.length>2 && measure(current)<minimumPrintScale) current = makePage([week]);
+            }
+        }
+        for (const page of stage.children) {
+            const content = page.firstElementChild;
+            const available = page.clientHeight-3;
+            let scale = measure({page,content});
+            content.style.zoom = scale;
+            // Zoom can change font rounding and line wrapping in the print document.
+            for (let height = content.getBoundingClientRect().height; height>available;
+                height = content.getBoundingClientRect().height) {
+                scale *= (available-1)/height;
+                content.style.zoom = scale;
+            }
+        }
+        const count = stage.children.length;
+        printStatus.textContent = count===1 ? '가로 · 자동 배율 · 1페이지' :
+            '가로 · 자동 배율 · '+count+'페이지. 한 페이지로 인쇄하려면 A3를 선택해 보세요.';
+        printAction.disabled = false;
+        fitPrintPreview();
+    }
+
+    function fitPrintPreview() {
+        if (!printReady || !printDialog.open) return;
+        const stage = printFrame.contentDocument.querySelector('main');
+        if (!stage.firstElementChild) return;
+        const scale = Math.min(1, (printFrame.contentDocument.documentElement.clientWidth-8)/stage.firstElementChild.offsetWidth);
+        stage.parentElement.style.setProperty('--preview-scale', scale);
+        stage.parentElement.style.height = Math.ceil(stage.offsetHeight*scale)+'px';
+    }
+
+    printFrame.addEventListener('load', () => {
+        printReady = Boolean(printFrame.contentDocument.querySelector('main'));
+        updatePrintPreview();
+    });
+    new ResizeObserver(fitPrintPreview).observe(printFrame);
+    printMonth.addEventListener('change', () => { updatePrintWeeks(); updatePrintPreview(); });
+    printScope.addEventListener('change', () => {
+        printWeek.closest('label').hidden = printScope.value==='month';
+        updatePrintPreview();
+    });
+    printPaper.addEventListener('change', updatePrintPreview);
+    printWeek.addEventListener('change', updatePrintPreview);
+    printAction.addEventListener('click', () => {
+        printFrame.contentWindow.focus();
+        printFrame.contentWindow.print();
+    });
+    printFrame.srcdoc = '<!doctype html><html lang="ko"><meta charset="utf-8"><title>불출 달력 인쇄</title><link rel="stylesheet" href="./issue-calendar-print.css?v=20261207"><body><div class="issue-print-preview"><main></main></div></body></html>';
+
+    function renderMonth(month, matches, showEmpty = false) {
+        const section = node('section','','issue-cal-month');
+        const header = node('header','','issue-cal-month-head');
+        const title = YEAR+'년 '+month.number+'월';
+        header.append(node('h3', title+(matches ? '' : ' 유도등 자재불출 관리 월간 계획표')));
+        if (matches) {
+            section.id = 'issue-calendar-month-'+month.number;
+            section.dataset.calendarMonth = String(month.number);
+            const printButton = node('button', '이 달 인쇄', 'issue-cal-print-month no-print');
+            printButton.type = 'button';
+            printButton.setAttribute('aria-label', title+' 달력 인쇄');
+            printButton.addEventListener('click', () => openPrintSettings(month));
+            header.append(printButton);
+        }
+        const info = node('div', '', 'issue-cal-month-info');
+        info.append(node('span', '최종 수정일자 '+(month.modified||'원본에 미기재'), 'issue-cal-modified'));
+        info.append(node('span', '제작 완료', 'issue-cal-completion-legend'));
+        info.append(node('span', month.delivery||'출고 예정일 D+4일', 'issue-cal-delivery'));
+        header.append(info);
+        section.append(header);
+        const body = node('div','','issue-cal-scroll');
+        const labels = node('div','','issue-cal-week issue-cal-labels');
+        for (const label of ['일','주차','월','화','수','목','금','토']) labels.append(node('div',label));
+        body.append(labels);
+        for (const [weekIndex,week] of month.weeks.entries()) {
+            const grid = node('div','','issue-cal-week issue-cal-week-row');
+            grid.dataset.calendarWeek=String(weekIndex);
+            for (const day of week.days) {
+                if (day.weekday===1) {const weekNo=node('div',week.label,'issue-cal-weekno');weekNo.dataset.weekLabel=week.label;grid.append(weekNo);}
+                const cell = node('div','','issue-cal-day'+(day.weekend?' is-weekend':'')+(day.outside?' is-outside':''));
+                const heading = node('div','','issue-cal-day-head');
+                heading.append(node('time',String(day.number)));
+                heading.firstElementChild.dateTime=day.iso;
+                heading.append(node('span',WEEKDAYS[day.weekday],'issue-cal-day-label'));
+                for (const note of day.notes) heading.append(node('span',note,'issue-cal-note'));
+                cell.append(heading);
+                for (const entry of day.slots) {
+                    const shown=!matches||matches(entry)?entry:null;
+                    const slot=node('div','','issue-cal-slot'+(shown?.done?' is-complete':''));
+                    const check=node('span','','issue-cal-check');
+                    if (shown) {
+                        const input=document.createElement('input');
+                        input.type='checkbox';input.disabled=true;input.checked=shown.done;
+                        input.setAttribute('aria-label',shown.name+' 제작 '+(shown.done?'완료':'미완료'));
+                        check.append(input);
+                    } else if (!day.weekend && showEmpty) {
+                        const input=document.createElement('input');
+                        input.type='checkbox';input.disabled=true;input.setAttribute('aria-hidden','true');check.append(input);
+                    }
+                    slot.append(check,node('span',shown?.name||'','issue-cal-item'),node('span',shown?.quantityLabel||'','issue-cal-qty'));
+                    cell.append(slot);
+                }
+                grid.append(cell);
+            }
+            body.append(grid);
+        }
+        section.append(body);
+        return section;
+    }
+
     function render() {
         if (!calendar) return;
         const query = $('issueCalSearch').value.trim().toLocaleLowerCase('ko-KR');
         const filter = $('issueCalFilter').value;
         const matches = entry => entry && (!query||entry.name.toLocaleLowerCase('ko-KR').includes(query))
             && (!filter || entry.done===(filter==='done'));
-        const sections = document.createDocumentFragment();
-        for (const month of calendar.months) {
-            const section = node('section','','issue-cal-month');
-            section.id = 'issue-calendar-month-'+month.number;
-            section.dataset.calendarMonth=String(month.number);
-            const header = node('header','','issue-cal-month-head');
-            header.append(node('h3',YEAR+'\uB144 '+month.number+'\uC6D4'));
-            const printButton=node('button','\uC774 \uB2EC \uC778\uC1C4','issue-cal-print-month no-print');
-            printButton.type='button';
-            printButton.setAttribute('aria-label',YEAR+'\uB144 '+month.number+'\uC6D4 \uB2EC\uB825 \uC778\uC1C4');
-            printButton.addEventListener('click',()=>{
-                document.body.classList.add('gfs-print-issue-month');
-                document.querySelectorAll('.issue-cal-month.gfs-print-target').forEach(el=>el.classList.remove('gfs-print-target'));
-                section.classList.add('gfs-print-target');
-                const cleanup=()=>{document.body.classList.remove('gfs-print-issue-month');section.classList.remove('gfs-print-target');};
-                window.addEventListener('afterprint',cleanup,{once:true});
-                window.print();
-                setTimeout(cleanup,60000);
-            });
-            header.append(printButton);
-            header.append(node('span','\uCD5C\uC885 \uC218\uC815\uC77C\uC790 '+(month.modified||'\uC6D0\uBCF8\uC5D0 \uBBF8\uAE30\uC7AC'),'issue-cal-modified'));
-            header.append(node('span','\u25A0 \uC81C\uC791 \uC644\uB8CC','issue-cal-completion-legend'));
-            header.append(node('span',month.delivery||'\uCD9C\uACE0 \uC608\uC815\uC77C: D+4\uC77C','issue-cal-delivery'));
-            section.append(header);
-            const body = node('div','','issue-cal-scroll');
-            const labels = node('div','','issue-cal-week issue-cal-labels');
-            for (const label of ['일','주차','월','화','수','목','금','토']) labels.append(node('div',label));
-            body.append(labels);
-            for (const [weekIndex,week] of month.weeks.entries()) {
-                const grid = node('div','','issue-cal-week issue-cal-week-row');
-                grid.dataset.calendarWeek=String(weekIndex);
-                for (const day of week.days) {
-                    if (day.weekday===1) {const weekNo=node('div',week.label,'issue-cal-weekno');weekNo.dataset.weekLabel=week.label;grid.append(weekNo);}
-                    const cell = node('div','','issue-cal-day'+(day.weekend?' is-weekend':'')+(day.outside?' is-outside':''));
-                    const heading = node('div','','issue-cal-day-head');
-                    heading.append(node('time',String(day.number)));
-                    heading.firstElementChild.dateTime=day.iso;
-                    heading.append(node('span',WEEKDAYS[day.weekday],'issue-cal-day-label'));
-                    for (const note of day.notes) heading.append(node('span',note,'issue-cal-note'));
-                    cell.append(heading);
-                    for (const entry of day.slots) {
-                        const shown=matches(entry)?entry:null;
-                        const slot=node('div','','issue-cal-slot'+(shown?.done?' is-complete':''));
-                        const check=node('span','','issue-cal-check');
-                        if (shown) {
-                            const input=document.createElement('input');
-                            input.type='checkbox';input.disabled=true;input.checked=shown.done;
-                            input.setAttribute('aria-label',shown.name+' 제작 '+(shown.done?'완료':'미완료'));
-                            check.append(input);
-                        } else if (!day.weekend && !query && !filter) {
-                            const input=document.createElement('input');
-                            input.type='checkbox';input.disabled=true;input.setAttribute('aria-hidden','true');check.append(input);
-                        }
-                        slot.append(check,node('span',shown?.name||'','issue-cal-item'),node('span',shown?.quantityLabel||'','issue-cal-qty'));
-                        cell.append(slot);
-                    }
-                    grid.append(cell);
-                }
-                body.append(grid);
-            }
-            section.append(body);
-            sections.append(section);
-        }
-        $('issueCalMonths').replaceChildren(sections);
+        $('issueCalMonths').replaceChildren(...calendar.months.map(month => renderMonth(month, matches, !query && !filter)));
         syncMobileControls();
         $('issueCalCount').textContent='2027년 조회 품목 '+calendar.entries.filter(matches).length.toLocaleString('ko-KR')+'행';
     }

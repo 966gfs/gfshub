@@ -1,0 +1,142 @@
+/* Loaded only in the calendar's preview and print document. */
+@page issueCalendarA4 { size: A4 landscape; margin: 8mm }
+@page issueCalendarA3 { size: A3 landscape; margin: 8mm }
+
+* { box-sizing: border-box }
+body {
+    --sheet-width: 280mm;
+    --sheet-height: 193mm;
+    margin: 0;
+    color: #111827;
+    font: 12px/1.25 "Malgun Gothic", "Noto Sans CJK KR", system-ui, sans-serif;
+}
+body[data-paper="a3"] {
+    --sheet-width: 403mm;
+    --sheet-height: 280mm;
+}
+.issue-print-page {
+    width: var(--sheet-width);
+    height: var(--sheet-height);
+    background: #fff;
+}
+.issue-cal-month {
+    width: var(--sheet-width);
+    border: 1px solid #64748b;
+    overflow-wrap: anywhere;
+}
+.issue-cal-month-head {
+    padding: 7px 10px;
+    border-bottom: 1px solid #64748b;
+    background: #eef3f9;
+}
+.issue-cal-month-head h3 { margin: 0 0 3px; color: #102940; font-size: 18px }
+.issue-cal-month-info { display: flex; flex-wrap: wrap; gap: 3px 18px }
+.issue-cal-completion-legend::before { content: "✓"; margin-right: 4px; font-weight: 800 }
+.issue-cal-completion-legend { background: #fff3c8; padding: 0 3px }
+.issue-cal-week {
+    display: grid;
+    grid-template-columns: 3.5% 4% repeat(5, minmax(0, 1fr)) 3.5%;
+    break-inside: avoid;
+}
+.issue-cal-labels { background: #dce6f1; font-weight: 700; break-after: avoid }
+.issue-cal-labels > div { padding: 4px 1px; text-align: center; border-right: 1px solid #9aa5b1 }
+.issue-cal-weekno {
+    display: grid;
+    place-items: center;
+    grid-row: span 5;
+    background: #eef2f6;
+    border: solid #9aa5b1;
+    border-width: 1px 1px 0 0;
+    font-weight: 700;
+}
+.issue-cal-day {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 5;
+    min-width: 0;
+    border-right: 1px solid #9aa5b1;
+}
+.issue-cal-day:last-child, .issue-cal-labels > div:last-child { border-right: 0 }
+.issue-cal-day-head {
+    display: grid;
+    grid-template-columns: 22px minmax(0,1fr);
+    align-items: center;
+    min-height: 23px;
+    padding: 2px;
+    border-top: 1px solid #9aa5b1;
+    background: #eef2f6;
+    font-weight: 700;
+}
+.issue-cal-day-label { display: none }
+.issue-cal-day-head time { grid-row: 1; grid-column: 1; text-align: center }
+.issue-cal-day.is-outside time { color: #475569 }
+.issue-cal-note { grid-column: 2; color: #84241a }
+.issue-cal-day.is-weekend .issue-cal-day-head { grid-template-columns: 1fr }
+.issue-cal-day.is-weekend .issue-cal-note { grid-column: 1; text-align: center }
+.issue-cal-labels > div:first-child, .issue-cal-day:first-child time { color: #9f1239 }
+.issue-cal-labels > div:last-child, .issue-cal-day:last-child time { color: #1e40af }
+.issue-cal-day.is-weekend:first-child { background: #fff1f2 }
+.issue-cal-day.is-weekend:last-child { background: #eff6ff }
+.issue-cal-slot {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) 27%;
+    min-height: 22px;
+    border-top: 1px solid #b6c0cb;
+    text-align: center;
+}
+.issue-cal-slot > span {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    padding: 2px 3px;
+    border-right: 1px solid #b6c0cb;
+}
+.issue-cal-slot > span:last-child { border-right: 0 }
+.issue-cal-slot .issue-cal-check { padding-inline: 1px }
+.issue-cal-qty { font-variant-numeric: tabular-nums }
+.issue-cal-day.is-weekend .issue-cal-slot { grid-row: span 4; display: block }
+.issue-cal-day.is-weekend .issue-cal-slot:not(:nth-child(2)), .issue-cal-day.is-weekend .issue-cal-slot > span { display: none }
+.issue-cal-slot.is-complete { background: #fff3c8 }
+.issue-cal-check input {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    width: 12px;
+    height: 12px;
+    margin: 0;
+    border: 1px solid #111827;
+    border-radius: 2px;
+    color: #111827;
+}
+.issue-cal-check input:checked::after {
+    content: "";
+    width: 6px;
+    height: 3px;
+    border: solid currentColor;
+    border-width: 0 0 2px 2px;
+    transform: translateY(-1px) rotate(-45deg);
+}
+
+@media screen {
+    html { scrollbar-gutter: stable }
+    body { background: #e2e8f0; padding: 4px }
+    .issue-print-preview {
+        width: calc(var(--sheet-width) * var(--preview-scale, 1));
+        margin-inline: auto;
+        overflow: clip;
+    }
+    .issue-print-preview main {
+        width: var(--sheet-width);
+        display: flow-root;
+        transform: scale(var(--preview-scale, 1));
+        transform-origin: top left;
+    }
+    .issue-print-page { margin: 0 auto 8px; box-shadow: 0 1px 4px #0f172a45 }
+}
+@media print {
+    body { page: issueCalendarA4; print-color-adjust: exact; -webkit-print-color-adjust: exact }
+    body[data-paper="a3"] { page: issueCalendarA3 }
+    .issue-print-preview { height: auto !important }
+    .issue-print-page { break-inside: avoid }
+    .issue-print-page + .issue-print-page { break-before: page }
+}
