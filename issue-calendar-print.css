@@ -21,6 +21,7 @@ body[data-paper="a3"] {
 }
 .issue-cal-month {
     --week-count: 4;
+    --weekend-width: 3.25%;
     --slot-height: max(20px, calc(((var(--sheet-height) - 75px) / var(--week-count) - 25px) / 4));
     width: var(--sheet-width);
     border: 1.5px solid #525252;
@@ -29,6 +30,7 @@ body[data-paper="a3"] {
 }
 .issue-cal-month:has(.issue-cal-week-row:nth-child(6)) { --week-count: 5 }
 .issue-cal-month:has(.issue-cal-week-row:nth-child(7)) { --week-count: 6 }
+.issue-cal-month:has(.issue-cal-day.is-weekend .issue-cal-note) { --weekend-width: 5.5% }
 .issue-cal-month-head {
     padding: 5px 10px;
     border-bottom: 1.5px solid #525252;
@@ -40,7 +42,7 @@ body[data-paper="a3"] {
 .issue-cal-completion-legend { background: #fff3c8; padding: 0 3px }
 .issue-cal-week {
     display: grid;
-    grid-template-columns: 5% 4.5% repeat(5, minmax(0, 1fr)) 5%;
+    grid-template-columns: var(--weekend-width) 4.5% repeat(5, minmax(0, 1fr)) var(--weekend-width);
     break-inside: avoid;
 }
 .issue-cal-week-row { grid-template-rows: minmax(25px,auto) repeat(4,minmax(var(--slot-height),auto)) }
@@ -68,6 +70,7 @@ body[data-paper="a3"] {
 .issue-cal-day-head {
     display: grid;
     grid-template-columns: 24px minmax(0,1fr);
+    column-gap: 4px;
     align-items: center;
     padding: 2px 3px;
     border-top: 1.5px solid #626262;
