@@ -75,3 +75,6 @@ body.gfs-layout-admin .gd-admin{display:block}
 .gd-chart-labels{grid-template-columns:repeat(12,minmax(0,1fr))}
 @media(max-width:900px){.gfs-home-shortcuts{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:480px){.gfs-home-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.gfs-home-shortcuts-title{margin:4px 0 6px;text-align:left;color:#64748b;font-size:18px;font-weight:600;line-height:1.3}
+

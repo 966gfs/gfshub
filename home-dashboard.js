@@ -22,7 +22,7 @@
     const layoutKey = 'gfs_dashboard_layout_v1';
     const sections = {
         issue:'불출 요청', replace:'표시면 교체', stock:'잔여재고 활용률', defect:'불량률',
-        plan:'주간 불출 계획', trend:'최근 12개월 불량률 추이', use:'표시면 잔여재고 활용 현황'
+        plan:'주간 불출 계획', trend:'최근 8주 불량률 추이', use:'표시면 잔여재고 활용 현황', top:'주간 품목별 불출 요청 TOP 5'
     };
     const defaults = Object.keys(sections);
     function readLayout() {
@@ -55,9 +55,7 @@
         replace:{tab:'tabReplaceBtn',view:'viewReplace',fields:['replaceFilterYear','replaceFilterMonth','replaceSearchInput','replaceFilterStock','replaceFilterType'],render:renderReplacementTable},
         defect:{tab:'tabDefectBtn',view:'viewDefect',fields:['filterYear','filterMonth','searchInput'],render:renderTable}
     };
-    let selected=monday(today()), month=today().slice(0,7)+'-01', pending=false;
-    const shiftMonth=(date,n)=>{const d=new Date(date+'T00:00:00Z');return iso(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+n,1));};
-    const inMonth=(date,start)=>String(date||'').slice(0,7)===start.slice(0,7);
+    let selected=monday(today()), pending=false;
     const root=el('section','','gd-dashboard no-print');
     root.setAttribute('aria-label','주간 제조 업무 현황');
     root.setAttribute('aria-live','off');
@@ -65,12 +63,14 @@
     const heading=el('div');
     const weekText=el('p','','gd-week');
     weekText.setAttribute('aria-live','polite');
-    heading.append(el('h3','월간 주요 업무 현황'));
+    heading.append(el('h3','주간 제조 업무 현황'),weekText);
     const controls=el('div','','gd-controls');
     const panels=el('div','','gd-grid');
     root.append(toolbar,panels);
     toolbar.append(heading,controls);
-    controls.append(button('‹',()=>{month=shiftMonth(month,-1);render();}),weekText,button('›',()=>{month=shiftMonth(month,1);render();}),button('이번 달',()=>{month=today().slice(0,7)+'-01';render();}));
+    controls.append(button('이전 주',()=>changeWeek(selected-week)),
+        button('이번 주',()=>changeWeek(monday(today()))),
+        button('다음 주',()=>changeWeek(selected+week)));
 
     function mount() {
         $('gfsPortalHome').append(root);
@@ -111,19 +111,19 @@
         const config=ledger[key];
         for (const id of config.fields) $(id).value='';
         clearFilter(key);
-        filters[key]=month;
+        filters[key]=selected;
         const banner=el('div','','gd-ledger-week no-print');
-        banner.append(el('strong',month.slice(0,7).replace('-','년 ')+'월'),
-            button('월 필터 해제',()=>{clearFilter(key);config.render();}));
+        banner.append(el('strong',weekLabel(selected)+' · '+range(selected)),
+            button('주차 필터 해제',()=>{clearFilter(key);config.render();}));
         $(config.view).prepend(banner);
         window.switchTab(key);
         config.render();
         window.scrollTo(0,0);
     }
     function aggregate(start) {
-        const issues=allowed('issue') && dataState.issue==='ready' ? issueRows.filter(row=>inMonth(row.date,start)) : null;
-        const changes=allowed('replace') && dataState.replace==='ready' ? replacements.filter(row=>inMonth(row.requestDate,start)) : null;
-        const quality=allowed('defect') && dataState.defect==='ready' ? defects.filter(row=>inMonth(row.date,start)) : null;
+        const issues=allowed('issue') && dataState.issue==='ready' ? issueRows.filter(row=>inWeek(row.date,start)) : null;
+        const changes=allowed('replace') && dataState.replace==='ready' ? replacements.filter(row=>inWeek(row.requestDate,start)) : null;
+        const quality=allowed('defect') && dataState.defect==='ready' ? defects.filter(row=>inWeek(row.date,start)) : null;
         const total=changes ? sum(changes,'qty') : null;
         const used=changes ? sum(changes.filter(row=>normalizeStockText(row.useRemainingStock)==='사용'),'qty') : null;
         const produced=quality ? sum(quality,'prodQty') : null;
@@ -133,9 +133,9 @@
     }
     const statusText = key => dataState[key]==='error' ? '조회 실패' : '조회 중';
     function delta(value,previous,rate) {
-        if (value===null || previous===null) return '전월 비교 없음';
+        if (value===null || previous===null) return '전주 비교 없음';
         const diff=Number((value-previous).toFixed(2));
-        return '전월 대비 '+(diff>0?'+':'')+fmt.format(diff)+(rate?' %p':'건');
+        return '전주 대비 '+(diff>0?'+':'')+fmt.format(diff)+(rate?' %p':'건');
     }
     function kpi(key,current,previous) {
         const target=key==='stock'?'replace':key;
@@ -164,13 +164,7 @@
             if(date)requestAnimationFrame(()=>calendar.showDate(date));
         });
         link.disabled=$('tabIssueCalendarBtn').hidden;
-        const planHeader=el('div','','gd-plan-header');
-        planHeader.append(node.firstElementChild);
-        const weekControls=el('div','','gd-controls');
-        const previous=button('‹',()=>changeWeek(selected-week));previous.setAttribute('aria-label','이전 주');
-        const next=button('›',()=>changeWeek(selected+week));next.setAttribute('aria-label','다음 주');
-        weekControls.append(previous,el('span',range(selected)),next,button('이번 주',()=>changeWeek(monday(today()))),link);
-        planHeader.append(weekControls);node.append(planHeader,grid);
+        node.append(link,grid);
         for (const [i,label] of ['월','화','수','목','금'].entries()) {
             const date=iso(selected+i*day);
             const column=el('div','','gd-day'+(date===today()?' gd-today':''));
@@ -196,8 +190,8 @@
         const node=panel('trend');
         if(dataState.defect!=='ready') {node.append(el('p',statusText('defect')));return node;}
         node.append(el('p',percent(current.defect)+' · '+delta(current.defect,previous.defect,true),'gd-emphasis'));
-        const samples=Array.from({length:12},(_,i)=>{
-            const start=shiftMonth(month,i-11);
+        const samples=Array.from({length:8},(_,i)=>{
+            const start=selected+(i-7)*week;
             return {start,data:aggregateDefect(start)};
         });
         const max=Math.max(1,...samples.map(({data})=>data.value??0));
@@ -206,20 +200,20 @@
             for(const [name,value] of Object.entries(attrs)) item.setAttribute(name,value);
             return item;
         };
-        const chart=svg('svg',{viewBox:'0 0 400 116',role:'img','aria-label':'최근 12개월 불량률'});
+        const chart=svg('svg',{viewBox:'0 0 400 116',role:'img','aria-label':'최근 8주 불량률, 각 점에 주차별 수치 표시'});
         const labels=el('div','','gd-chart-labels');
         let prior;
         for (const [i,{start,data}] of samples.entries()) {
-            const xx=18+i*33;
+            const xx=25+i*50;
             chart.append(svg('line',{x1:xx,y1:10,x2:xx,y2:105,stroke:'#e2e8f0'}));
-            const detail=start.slice(0,7)+' · '+percent(data.value)+' · 불량 '+fmt.format(data.rejected)+' / 생산 '+fmt.format(data.produced);
-            const label=el('span',start.slice(5,7)+'월');
+            const detail=weekLabel(start)+' · '+percent(data.value)+' · 불량 '+fmt.format(data.rejected)+' / 생산 '+fmt.format(data.produced);
+            const label=el('span',weekLabel(start).split(' ').at(-1));
             label.title=detail;
             labels.append(label);
             if(data.value===null){prior=null;continue;}
             const yy=105-data.value/max*88;
             if(prior)chart.append(svg('line',{x1:prior.x,y1:prior.y,x2:xx,y2:yy,stroke:'#be123c','stroke-width':3}));
-            const dot=svg('circle',{cx:xx,cy:yy,r:i===11?7:5,fill:'#be123c',tabindex:0,'aria-label':detail});
+            const dot=svg('circle',{cx:xx,cy:yy,r:i===7?7:5,fill:'#be123c',tabindex:0,'aria-label':detail});
             const title=svg('title',{});
             title.textContent=detail;
             dot.append(title);
@@ -230,7 +224,7 @@
         return node;
     }
     function aggregateDefect(start) {
-        const rows=defects.filter(row=>inMonth(row.date,start));
+        const rows=defects.filter(row=>inWeek(row.date,start));
         const produced=sum(rows,'prodQty'), rejected=sum(rows,'defectQty');
         return {produced,rejected,value:ratio(rejected,produced)};
     }
@@ -251,14 +245,41 @@
         node.append(body);
         return node;
     }
+    function top(data) {
+        const node=panel('top');
+        if (!data.issues) {node.append(el('p',statusText('issue')));return node;}
+        const counts=new Map();
+        for (const row of data.issues) {
+            const name=String(row.item??'').trim();
+            if(!name)continue;
+            const key=name.replace(/\s+/g,'').toLowerCase();
+            const entry=counts.get(key)??{name,count:0};
+            entry.count++;
+            counts.set(key,entry);
+        }
+        const ranked=[...counts.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,'ko')).slice(0,5);
+        if(!ranked.length){node.append(el('p','등록된 품목별 요청 없음','gd-empty'));return node;}
+        const list=el('ol','','gd-bars');
+        for(const [i,{name,count}] of ranked.entries()){
+            const row=el('li');
+            const track=el('div','','gd-track');
+            const fill=el('div');
+            fill.style.width=100*count/ranked[0].count+'%';
+            track.append(fill);
+            row.append(el('span',i+1+'위 · '+name),track,el('strong',fmt.format(count)+'건'));
+            list.append(row);
+        }
+        node.append(list);
+        return node;
+    }
     function render() {
         if ($('gfsPortalHome').hidden) return;
         syncCalendar();
-        weekText.textContent=month.slice(0,7).replace('-','년 ')+'월';
-        const current=aggregate(month), previous=aggregate(shiftMonth(month,-1));
+        weekText.textContent=weekLabel(selected)+' · '+range(selected);
+        const current=aggregate(selected), previous=aggregate(selected-week);
         const {order,hidden}=readLayout();
         const builders={plan,trend:()=>allowed('defect')?trend(current,previous):null,
-            use:()=>allowed('replace')?usage(current):null};
+            use:()=>allowed('replace')?usage(current):null,top:()=>allowed('issue')?top(current):null};
         panels.replaceChildren(...order.filter(key=>!hidden.includes(key)).flatMap(key=>{
             if(builders[key])return builders[key]()??[];
             return allowed(key==='stock'?'replace':key)?kpi(key,current,previous):[];
@@ -323,6 +344,6 @@
     document.querySelector('.gfs-settings-custom')?.append(settings);
     window.gfsHomeDashboard={mount,queue,source,connection,clearFilter,
         setHome(show){if(show)queue();else window.gfsIssueCalendar?.setDashboardActive(false);},
-        allows(key,date){return filters[key]===undefined || inMonth(date,filters[key]);}};
+        allows(key,date){return filters[key]===undefined || inWeek(date,filters[key]);}};
     mount();
 })();
