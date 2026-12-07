@@ -5084,7 +5084,7 @@ async function r35Open(type){if(!window.gfsAuditActor?.()){alert('로그인 후 
 <header class="issue-batch-head"><div><h2 id="issueBatchTitle">불출 내역 다중 등록</h2><p>공통 날짜는 모든 품목에 적용됩니다. 출고이동요청번호는 공란으로 저장되며 등록 후 개별 수정할 수 있습니다.</p></div><button type="button" aria-label="닫기" onclick="closeIssueBatch()">✕</button></header>
 <section class="issue-batch-common"><label>요청일 *<input id="issueBatchDate" type="date" required></label><label>검정일자<input id="issueBatchInspection" type="date"></label></section>
 <section class="issue-batch-list"><div class="issue-batch-list-head"><h3>품목별 입력</h3><span id="issueBatchCount">등록 예정 0건</span></div><div id="issueBatchRows"></div><button id="issueBatchAdd" type="button" onclick="issueBatchAddRow()">＋ 품목 추가</button><p id="issueBatchFeedback" role="status" aria-live="polite"></p></section>
-<footer class="issue-batch-footer"><button type="button" onclick="closeIssueBatch()">취소</button><button id="issueBatchSave" type="submit">0건 일괄 저장</button></footer>
+<footer class="issue-batch-footer"><button id="issueBatchCancel" type="button" onclick="closeIssueBatch()">취소</button><button id="issueBatchSave" type="submit">0건 일괄 저장</button></footer>
 </form></div>
 <div id="issueBatchBackdrop" class="hidden fixed inset-0 bg-slate-900/50 z-40 no-print" onclick="closeIssueBatch()"></div>
 <div id="issueDialog" class="hidden fixed z-50 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 shadow-2xl no-print"><form id="issueForm" class="space-y-4"><div class="flex justify-between"><h2 class="text-lg font-bold">불출 내역 등록 / 수정</h2><button type="button" onclick="closeIssue()">✕</button></div><label>요청일 *<input id="issueDate" type="date" required onclick="try{this.showPicker()}catch(e){}"></label><div class="issue-category"><span>품목 구분</span><div role="group" aria-label="품목 구분"><button type="button" id="issueCategoryLight" aria-pressed="true" onclick="issueSetCategory('light')">유도등</button><button type="button" id="issueCategorySupply" aria-pressed="false" onclick="issueSetCategory('supply')">소모품</button></div></div><label>품목 *<input id="issueItem" list="issueItemSuggestions" required placeholder="품목 선택 또는 직접 입력"></label><datalist id="issueItemSuggestions"></datalist><label>ERP 코드 (자동)<input id="issueErp" readonly placeholder="품목 선택 시 자동 표시"></label><label>출고이동요청번호<input id="issueNumber"></label><label>검정일자<input id="issueInspection" type="date" onclick="try{this.showPicker()}catch(e){}"></label><label>비고<input id="issueNote"></label><div class="flex justify-end gap-2"><button type="button" onclick="closeIssue()" class="border rounded-xl px-4 py-2">취소</button><button class="bg-blue-600 text-white rounded-xl px-4 py-2 font-bold">저장하기</button></div></form></div><div id="issueBackdrop" class="hidden fixed inset-0 bg-slate-900/50 z-40 no-print" onclick="closeIssue()"></div>
@@ -5131,6 +5131,7 @@ function issueBatchRender(focusId){
  ie('issueBatchAdd').disabled=locked;
  const save=ie('issueBatchSave');save.disabled=issueBatchSaving;
  save.textContent=locked?'실패 품목만 재시도 ('+session.failedIds.length+')':'전체 '+session.items.length+'건 일괄 저장';
+ ie('issueBatchCancel').textContent=locked?'닫기':'취소';
  const feedback=ie('issueBatchFeedback');feedback.dataset.state=locked?'error':'';
  feedback.textContent=locked?'저장 실패 '+session.failedIds.length+'건 · 저장 완료 품목은 제외하고 실패 품목만 다시 저장합니다. '+(session.errors?.[0]?.message||''):'';
 }
@@ -5185,7 +5186,7 @@ async function issueBatchRun(ids){
   showToast(failed.length+'개 품목 저장 실패 · 실패 품목만 재시도할 수 있습니다.',true);return;
  }
  const count=ids.length;issueBatchSession=null;issueDraft=false;
- ie('issueBatchForm').reset();ie('issueBatchRows').replaceChildren();issueMark();
+ ie('issueBatchForm').reset();ie('issueBatchRows').replaceChildren();
  showToast(count+'건의 불출 내역을 저장했습니다.');
 }
 async function issueBatchSubmit(event){
