@@ -234,15 +234,19 @@
         const produced=sum(rows,'prodQty'), rejected=sum(rows,'defectQty');
         return {produced,rejected,value:ratio(rejected,produced)};
     }
-    function usage(data) {
+    function usage() {
         const node=panel('use');
         if(dataState.replace!=='ready') {node.append(el('p',statusText('replace')));return node;}
+        const total=sum(replacements,'qty');
+        const used=sum(replacements.filter(row=>normalizeStockText(row.useRemainingStock)==='사용'),'qty');
+        const stock=ratio(used,total);
+        node.append(el('p','전체 기록 누적','gd-week'));
         const body=el('div','','gd-usage-body');
         const ring=el('div','','gd-ring');
-        ring.style.setProperty('--used',(data.stock??0)+'%');
-        ring.append(el('strong',percent(data.stock)));
+        ring.style.setProperty('--used',(stock??0)+'%');
+        ring.append(el('strong',percent(stock)));
         const totals=el('dl');
-        for (const [label,amount] of [['총 교체 요청 수량',data.total],['잔여재고 사용 수량',data.used],['잔여재고 미사용 수량',data.total-data.used]]) {
+        for (const [label,amount] of [['총 교체 요청 수량',total],['잔여재고 사용 수량',used],['잔여재고 미사용 수량',total-used]]) {
             const row=el('div');
             row.append(el('dt',label),el('dd',fmt.format(amount)+' EA'));
             totals.append(row);
@@ -285,7 +289,7 @@
         const current=aggregate(selected), previous=aggregate(selected-week);
         const {order,hidden}=readLayout();
         const builders={plan,trend:()=>allowed('defect')?trend(current,previous):null,
-            use:()=>allowed('replace')?usage(current):null,top:()=>allowed('issue')?top(current):null};
+            use:()=>allowed('replace')?usage():null,top:()=>allowed('issue')?top(current):null};
         panels.replaceChildren(...order.filter(key=>!hidden.includes(key)).flatMap(key=>{
             if(builders[key])return builders[key]()??[];
             return allowed(key==='stock'?'replace':key)?kpi(key,current,previous):[];
@@ -353,4 +357,3 @@
         allows(key,date){return filters[key]===undefined || inWeek(date,filters[key]);}};
     mount();
 })();
-
