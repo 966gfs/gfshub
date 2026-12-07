@@ -308,19 +308,7 @@
                 
                 <button type="button" id="globalSaveButton" data-save-state="clean" onclick="saveAllModulesManually()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold whitespace-nowrap disabled:opacity-50"><i class="fa-solid fa-floppy-disk mr-1"></i> 전체 저장</button><span id="globalSaveStatus" role="status" aria-live="polite" class="text-xs text-slate-600 whitespace-nowrap"></span>
                 <button type="button" onclick="openSystemCenter()" class="px-2.5 py-1 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold whitespace-nowrap"><i class="fa-solid fa-shield-halved mr-1"></i> 데이터 관리</button>
-                <details class="r15-settings"><summary><i class="fa-solid fa-gear"></i> 환경설정 <i class="fa-solid fa-chevron-down"></i></summary><div class="r15-settings-panel"><span class="r15-setting-label">화면 너비</span>                <!-- 화면 보기 모드 (기본 / 와이드) 세그먼트 버튼 -->
-                <div class="inline-flex p-0.5 bg-slate-100 rounded-lg border border-slate-200 shadow-2xs" title="화면 너비 보기 모드 변경 (전체 시트 적용)">
-                    <button id="btnWidthDefault" onclick="setViewWidthMode('default')" class="px-2 py-1 rounded-md text-xs font-bold transition flex items-center gap-1 bg-white text-blue-600 shadow-xs" title="기본 너비 (일반 노트북 최적화)">
-                        <i class="fa-solid fa-compress text-[10px]"></i>
-                        <span>기본</span>
-                    </button>
-                    <button id="btnWidthWide" onclick="setViewWidthMode('wide')" class="px-2 py-1 rounded-md text-xs font-semibold transition flex items-center gap-1 text-slate-500 hover:text-slate-800" title="와이드 너비 (대형 모니터 가로 확장)">
-                        <i class="fa-solid fa-expand text-[10px]"></i>
-                        <span>와이드</span>
-                    </button>
-                </div>
-
-                <div class="relative" id="moduleVisibilityControl">
+                <details class="r15-settings"><summary><i class="fa-solid fa-gear"></i> 환경설정 <i class="fa-solid fa-chevron-down"></i></summary><div class="r15-settings-panel"><div class="relative" id="moduleVisibilityControl">
                     <button type="button" id="moduleVisibilityButton" aria-expanded="false" aria-controls="moduleVisibilityPanel" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-eye text-blue-600"></i> 메뉴 표시</button>
                     <div id="moduleVisibilityPanel" hidden>
                         <div class="font-bold text-sm mb-1">메뉴 표시 설정</div>
@@ -3166,38 +3154,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
         // ==========================================
         // SCREEN WIDTH VIEW MODE (기본 / 와이드)
         // ==========================================
-        const viewWidthModes = {default:'기본', wide:'와이드', auto:'자동 맞춤'};
-
-        function setViewWidthMode(mode, {restore = false} = {}) {
-            if (!Object.hasOwn(viewWidthModes, mode)) mode = 'default';
-            document.documentElement.dataset.gfsWidthMode = mode;
-            const expanded = mode !== 'default';
-            for (const id of ['headerContainer', 'mainContainer']) {
-                const container = document.getElementById(id);
-                container?.classList.toggle('max-w-7xl', !expanded);
-                container?.classList.toggle('max-w-[98%]', expanded);
-                container?.classList.toggle('w-full', expanded);
-            }
-            for (const [id, key] of [['btnWidthDefault', 'default'], ['btnWidthWide', 'wide']]) {
-                const button = document.getElementById(id);
-                if (!button) continue;
-                const active = mode === key;
-                button.className = 'px-2 py-1 rounded-md text-xs transition flex items-center gap-1 ' +
-                    (active ? 'font-bold bg-white text-blue-600 shadow-xs' : 'font-semibold text-slate-500 hover:text-slate-800');
-                button.setAttribute('aria-pressed', String(active));
-            }
-            if (!restore) {
-                try { localStorage.setItem('gfs_view_width_mode', mode); }
-                catch (err) { console.warn('화면 모드 저장 실패:', err); }
-                showToast(viewWidthModes[mode] + ' 화면 모드로 전환되었습니다.');
-            }
-            document.dispatchEvent(new Event('gfs-view-width-change'));
-        }
-
-        function initViewWidthMode() {
-            // 화면 모드는 개인 저장값을 읽지 않고 자동 맞춤으로 통합합니다.
-            setViewWidthMode('auto', {restore:true});
-        }
+        function initViewWidthMode() { document.documentElement.dataset.gfsWidthMode = 'auto'; }
 
         // --- MAIN INITIALIZATION ---
         window.addEventListener('DOMContentLoaded', async () => {
@@ -4556,7 +4513,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
 
         function backupJSON() {
             try {
-                const keys = ['calc_presets','calc_manual_saved_state','calc_auto_save_state','gfs_view_width_mode','exitSign.moduleVisibility.v1'];
+                const keys = ['calc_presets','calc_manual_saved_state','calc_auto_save_state','exitSign.moduleVisibility.v1'];
                 const preferences = Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)]));
                 const backupData = {version: 3, exportedAt: new Date().toISOString(), defects, replacements, inventory,
                     aggregatedInventory: aggregateRemainingStock(replacements), preferences,
@@ -5394,36 +5351,38 @@ const status=bar.querySelector(':scope > span');if(status){status.style.fontWeig
 const reset=bar.querySelector(':scope > button:last-child');if(reset){const i=document.createElement('i');i.className='fa-solid fa-rotate-left mr-2';i.style.color='#64748b';reset.prepend(i)}
 })();
 </script>
-<style>
-#headerContainer .gfs-settings-custom{width:max-content!important;min-width:min(360px,calc(100vw - 32px))!important;max-width:calc(100vw - 32px)!important;box-sizing:border-box;gap:7px!important;padding:12px!important}
-.gfs-settings-custom .setting-row{display:grid;grid-template-columns:20px minmax(0,1fr) 28px;align-items:center;gap:8px}
-.gfs-settings-custom .setting-row>button.setting-action,.gfs-settings-custom .setting-row #moduleVisibilityButton{width:100%;display:flex;align-items:center;gap:9px;min-height:38px;padding:8px 12px;font-size:14px!important;font-weight:600;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;text-align:left;white-space:normal;overflow-wrap:anywhere}
-.gfs-settings-custom .setting-row i{width:19px;text-align:center}
-.gfs-settings-custom .setting-grip{cursor:grab;color:#94a3b8;text-align:center}
-.gfs-settings-custom .setting-edit{color:#64748b;background:transparent;border:0;padding:4px}
-.gfs-settings-custom .setting-row.drag-over{outline:2px solid #2563eb;border-radius:8px}
-.gfs-settings-custom .setting-reset{font-size:12px;color:#64748b;border:1px solid #e2e8f0;border-radius:8px;padding:6px}
-.gfs-settings-custom .setting-width{display:grid;gap:5px}
-</style>
-<script>
-(()=>{const d=document.querySelector('.r15-settings:not(.r35-excel)'),p=d?.querySelector('.r15-settings-panel'),data=document.querySelector('.module-tools > button[onclick="openSystemCenter()"]');if(!p||!data)return;
-const key='gfs_settings_preferences_v1';let prefs={};try{prefs=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch(e){}
-const persist=()=>{try{localStorage.setItem(key,JSON.stringify(prefs))}catch(e){showToast('설정을 저장하지 못했습니다.',true)}};
-p.classList.add('gfs-settings-custom');const label=p.querySelector('.r15-setting-label'),width=document.getElementById('btnWidthDefault')?.parentElement,visibility=document.getElementById('moduleVisibilityControl'),base=p.querySelector('button[onclick="openSettingsModal()"]'),db=p.querySelector('button[onclick="openDbConfigModal()"]');
-if(!label||!width||!visibility||!base||!db)return;
-const widthGroup=document.createElement('div');widthGroup.className='setting-width';label.before(widthGroup);widthGroup.append(label,width);data.remove();
-const perm=document.createElement('button');perm.type='button';perm.id='gfsPermissionMenu';p.append(perm);
-const history=document.createElement('button');history.type='button';history.title='데이터 변경 이력';history.onclick=()=>{d.open=false;r35Open('history')};p.append(history);
-const specs=[['history',history,history,'데이터 변경 이력','fa-clock-rotate-left','#7c3aed'],['permissions',perm,perm,'운영자 및 권한 관리','fa-user-shield','#087f5b'],['width',widthGroup,label,'화면 너비','fa-arrows-left-right','#0284c7'],['visibility',visibility,visibility.querySelector('button'),'메뉴 표시','fa-eye','#059669'],['base',base,base,'기준설정','fa-sliders','#2563eb'],['db',db,db,'Firebase','fa-cloud','#d97706']];
-const rows=new Map();let dragging=null;
-for(const [id,el,target,original,icon,color] of specs){const row=document.createElement('div');row.className='setting-row';row.dataset.settingId=id;const grip=document.createElement('span');grip.className='setting-grip';grip.textContent='⠿';grip.draggable=true;grip.title='드래그하여 순서 변경';const edit=document.createElement('button');edit.type='button';edit.className='setting-edit';edit.title=original+' 이름 변경';edit.innerHTML='<i class="fa-solid fa-pen"></i>';if(el===target)target.classList.add('setting-action');
-const rename=name=>{const i=document.createElement('i');i.className='fa-solid '+icon;i.style.color=color;target.replaceChildren(i,document.createTextNode(' '+name));};rename(prefs.names?.[id]||original);
-edit.onclick=()=>{const n=prompt('설정 이름 변경 (빈칸은 기본 이름)',prefs.names?.[id]||original);if(n===null)return;prefs.names={...prefs.names,[id]:n.trim().slice(0,40)||original};rename(prefs.names[id]);persist()};
-el.before(row);row.append(grip,el,edit);rows.set(id,row);
-grip.ondragstart=e=>{dragging=id;e.dataTransfer.setData('text/plain',id);e.dataTransfer.effectAllowed='move'};grip.ondragend=()=>{dragging=null;rows.forEach(x=>x.classList.remove('drag-over'))};row.ondragover=e=>{if(dragging&&dragging!==id){e.preventDefault();row.classList.add('drag-over')}};row.ondragleave=()=>row.classList.remove('drag-over');row.ondrop=e=>{e.preventDefault();row.classList.remove('drag-over');const from=rows.get(dragging);if(!from||from===row)return;const rect=row.getBoundingClientRect();p.insertBefore(from,e.clientY>rect.top+rect.height/2?row.nextSibling:row);prefs.order=[...p.querySelectorAll(':scope > .setting-row')].map(x=>x.dataset.settingId);persist()};
-}
-if(Array.isArray(prefs.order))for(const id of prefs.order)if(rows.has(id))p.append(rows.get(id));
-const reset=document.createElement('button');reset.type='button';reset.className='setting-reset';reset.innerHTML='<i class="fa-solid fa-rotate-left"></i> 설정 이름·순서 초기화';reset.onclick=()=>{if(confirm('환경설정 이름과 순서를 기본값으로 되돌릴까요?')){localStorage.removeItem(key);location.reload()}};p.append(reset);
+<style id="gfs-settings-clean-ui">
+.r15-settings-panel.gfs-settings-custom{position:absolute;right:0;top:calc(100% + 6px);width:min(380px,calc(100vw - 16px));max-width:calc(100vw - 16px);max-height:calc(100dvh - 76px);overflow:auto;box-sizing:border-box;display:grid;gap:12px;padding:14px;background:#fff;border:1px solid #dbe4ee;border-radius:14px;box-shadow:0 12px 32px #0f172a26;z-index:80}
+.gfs-settings-group{display:grid;gap:7px}.gfs-settings-group h3{margin:0;padding:2px 2px 5px;border-bottom:1px solid #e2e8f0;color:#17385e;font-size:13px;font-weight:800}
+.gfs-settings-card{display:grid!important;grid-template-columns:34px minmax(0,1fr) 16px!important;align-items:center;gap:10px!important;width:100%;min-width:0;min-height:58px;padding:8px 10px!important;border:1px solid #e2e8f0!important;border-radius:10px!important;background:#fff!important;color:#334155!important;text-align:left;white-space:normal!important;transition:background .15s,border-color .15s}
+.gfs-settings-card:hover{background:#f8fafc!important;border-color:#bfcede!important}.gfs-settings-card:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
+.gfs-settings-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#f1f5f9;color:var(--settings-accent);font-size:15px}
+.gfs-settings-copy{display:grid;gap:2px;min-width:0}.gfs-settings-copy strong{font-size:13px;line-height:1.25;font-weight:750;color:#1e293b}.gfs-settings-copy small{font-size:11px;line-height:1.35;font-weight:400;color:#64748b}
+.gfs-settings-arrow{justify-self:end;color:#94a3b8;font-size:11px}#moduleVisibilityControl{position:relative}
+.gfs-settings-custom #moduleVisibilityPanel{position:absolute;right:0;top:calc(100% + 5px);width:min(280px,calc(100vw - 32px));max-height:60vh;overflow:auto;padding:12px}
+.gfs-settings-save-slot:empty{display:none}.gfs-settings-custom .gfs-settings-save-slot>button{width:100%;min-height:42px;padding:9px 12px;border:1px solid #bfdbfe;border-radius:9px;background:#eff6ff;color:#1d4ed8;font-size:13px;font-weight:750;text-align:center}
+.gfs-settings-custom .gfs-settings-save-slot>button:hover{background:#dbeafe}.gfs-settings-custom .gfs-settings-save-slot>p{margin:4px 2px 0;font-size:11px;color:#b91c1c;overflow-wrap:anywhere}
+.gfs-settings-version{display:block;padding-top:4px;border-top:1px solid #f1f5f9;color:#94a3b8;font-size:10px;text-align:right}
+#headerContainer .r15-settings-panel.gfs-settings-custom{gap:10px!important;padding:12px!important}
+@media(max-width:760px){.r15-settings-panel.gfs-settings-custom{position:absolute;right:0;width:min(380px,calc(100vw - 16px));max-height:calc(100dvh - 72px);padding:10px}.gfs-settings-card{min-height:54px;padding:7px 9px!important}.gfs-settings-copy small{font-size:10px}}
+</style><script>
+(()=>{const d=document.querySelector('.r15-settings:not(.r35-excel)'),p=d?.querySelector('.r15-settings-panel');if(!p)return;
+document.querySelector('.module-tools > button[onclick="openSystemCenter()"]')?.remove();
+const visibility=document.getElementById('moduleVisibilityControl'),visibilityButton=document.getElementById('moduleVisibilityButton'),base=p.querySelector('button[onclick="openSettingsModal()"]'),db=p.querySelector('button[onclick="openDbConfigModal()"]');if(!visibility||!visibilityButton||!base||!db)return;
+const history=document.createElement('button');history.type='button';history.onclick=()=>{d.open=false;r35Open('history')};
+const perm=document.createElement('button');perm.type='button';perm.id='gfsPermissionMenu';
+const group=title=>{const section=document.createElement('section');section.className='gfs-settings-group';const heading=document.createElement('h3');heading.textContent=title;section.append(heading);return section};
+const work=group('업무 환경 관리'),system=group('시스템 관리'),saveSlot=document.createElement('div');saveSlot.className='gfs-settings-save-slot';
+const decorate=(button,name,description,iconName,color)=>{button.className='gfs-settings-card';button.type='button';button.innerHTML='<span class="gfs-settings-icon" style="--settings-accent:'+color+'"><i class="fa-solid '+iconName+'" aria-hidden="true"></i></span><span class="gfs-settings-copy"><strong>'+name+'</strong><small>'+description+'</small></span><i class="fa-solid fa-chevron-right gfs-settings-arrow" aria-hidden="true"></i>';button.setAttribute('aria-label',name+' · '+description)};
+const popup=visibility.querySelector('#moduleVisibilityPanel');visibility.replaceChildren(visibilityButton,...(popup?[popup]:[]));
+decorate(visibilityButton,'메뉴 표시 관리','사용할 업무 메뉴를 표시하거나 숨깁니다.','fa-eye','#2563eb');
+decorate(base,'품목 정보 설정','품목, 원인, 방향 및 ERP 기준정보를 관리합니다.','fa-sliders','#0f766e');
+decorate(history,'데이터 변경 이력','업무 데이터의 등록·수정·삭제 이력을 확인합니다.','fa-clock-rotate-left','#7c3aed');
+decorate(perm,'운영자 및 권한 관리','운영자 계정 승인과 권한을 관리합니다.','fa-user-shield','#047857');
+decorate(db,'Firebase 연결 관리','업무 데이터베이스 연결을 설정합니다.','fa-cloud','#d97706');
+work.append(visibility,base);system.append(history,perm,db);
+const version=document.createElement('small');version.className='gfs-settings-version';version.textContent='버전 '+(document.querySelector('meta[name="gfs-build-version"]')?.content||'R35');
+p.replaceChildren(work,system,saveSlot,version);p.classList.add('gfs-settings-custom');
 })();
 </script>
 <style>
@@ -5753,7 +5712,7 @@ signup.onclick=()=>{const sd=document.createElement('dialog');sd.dataset.gfsSign
 const protectedNames = ['openModal','openReplacementModal','openInventoryModal','openIssue','editDefect','deleteDefect','editReplacement','deleteReplacement','editInventoryItem','deleteInventoryItem','deleteIssue','gfsEditInventoryRemark','gfsStockSources','toggleReplacementStock','saveDefect','saveReplacement','saveInventoryItem','saveIssue','commitDefectsToDB','commitReplacementsToDB','commitInventoryToDB','saveAllModulesManually','saveCurrentCalcPreset','deleteCalcPresetItem','saveCalcStateManually','openSettingsModal','openDbConfigModal','openSystemCenter','restoreJSON','r35Restore','saveAndApplyFirebaseConfig','migrateLocalToFirebase','disconnectFirebase'];
 for(const name of protectedNames){const original=window[name];if(typeof original==='function'){window[name]=function(...args){if(!allowed()){args[0]?.preventDefault?.();open();return;}if(['openDbConfigModal','openSystemCenter','restoreJSON','r35Restore','saveAndApplyFirebaseConfig','migrateLocalToFirebase','disconnectFirebase'].includes(name)&&!adminAllowed()){alert('최고관리자만 사용할 수 있습니다.');return;}return original.apply(this,args);};}}
 function needsLogin(el){
- if(el.matches('.module-nav .module-tab,.gfs-sheet-export,.gfs-sheet-print,.gfs-column-reset,.gfs-width-switch button,[data-gfs-request-copy],[data-top3]'))return false;
+ if(el.matches('.module-nav .module-tab,.gfs-sheet-export,.gfs-sheet-print,.gfs-column-reset,[data-gfs-request-copy],[data-top3]'))return false;
  const handler=el.getAttribute('onclick')||'';
  if(/^(?:window\.)?(?:switchTab|openLightbox|closeLightbox|printCurrentReport|exportToCSV|exportReplacementsToCSV|exportInventoryToCSV|issueCSV|loadCalcPresetItem)\s*\(/.test(handler))return false;
  if(protectedNames.some(n=>new RegExp('\\b'+n+'\\s*\\(').test(handler)))return true;
@@ -5773,65 +5732,13 @@ function addPermissionMenu(){const panel=document.querySelector('.gfs-settings-c
 addPermissionMenu();window.addEventListener('load',addPermissionMenu);
 try{auth().onAuthStateChanged(verify);}catch(e){console.error('GFS authentication initialization failed',e);}
 })();
-</script><style id="gfs-r73-toolbar">
-#mainContainer .gfs-filter-meta .gfs-sheet-print{order:0!important}
-#mainContainer .gfs-filter-meta .gfs-width-switch{display:inline-flex;align-items:center;gap:2px;flex-shrink:0;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:8px;padding:2px;height:34px;box-sizing:border-box}
-#mainContainer .gfs-width-switch button{height:28px;min-height:28px;padding:3px 8px;font-size:12px;white-space:nowrap;border-radius:5px;color:#64748b;font-weight:600}
-#mainContainer .gfs-width-switch button[aria-pressed=true]{background:white;color:#2563eb;box-shadow:0 1px 3px #0f172a18}
-.gfs-settings-custom .setting-width{min-width:0;flex-wrap:wrap;gap:4px}
-.gfs-width-switch{display:inline-flex;align-items:center;gap:2px;max-width:100%;border-radius:8px}
-.gfs-width-switch button{white-space:nowrap;padding:4px 7px}
-.gfs-width-switch button[aria-pressed=true]{background:#eff6ff;color:#1d4ed8;font-weight:700}
-</style><script>
-(() => {
-    function sync() {
-        const mode = document.documentElement.dataset.gfsWidthMode || 'default';
-        document.querySelectorAll('.gfs-width-switch button').forEach(button =>
-            button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
-    }
-
-    function addSwitch(container) {
-        if (!container || container.querySelector('.gfs-width-switch')) return;
-        const group = document.createElement('div');
-        group.className = 'gfs-width-switch no-print';
-        group.setAttribute('role', 'group');
-        group.setAttribute('aria-label', '화면 너비');
-        for (const [mode, label] of Object.entries(viewWidthModes)) {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.dataset.mode = mode;
-            button.textContent = label;
-            button.onclick = () => setViewWidthMode(mode);
-            group.append(button);
-        }
-        container.append(group);
-    }
-
-    function init() {
-        for (const id of ['viewDefect', 'viewReplace', 'viewInventory', 'viewIssue', 'viewCalc', 'viewShipment', 'viewIssueCalendar']) {
-            addSwitch(document.querySelector('#' + id + ' .gfs-filter-meta'));
-        }
-        const setting = document.querySelector('.gfs-settings-custom .setting-width');
-        if (setting) {
-            const legacy = setting.querySelector('#btnWidthDefault')?.parentElement;
-            if (legacy) legacy.style.display = 'none';
-            addSwitch(setting);
-        }
-        sync();
-    }
-
-    document.addEventListener('gfs-view-width-change', sync);
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(init, 80));
-    else setTimeout(init, 80);
-    window.addEventListener('load', () => setTimeout(init, 80));
-})();
 </script><script>
-(()=>{const keys=["gfs.moduleOrder.v1","exitSign.moduleVisibility.v2","gfs_settings_preferences_v1","gfs_tool_preferences_v1","gfs_column_order_v1_issueBody","gfs_column_width_v1_issueBody","gfs_column_order_v1_defectTableBody","gfs_column_width_v1_defectTableBody","gfs_column_order_v1_replacementTableBody","gfs_column_width_v1_replacementTableBody","gfs_column_order_v1_inventoryTableBody","gfs_column_width_v1_inventoryTableBody","gfs_column_order_v1_calcPresetTableBody","gfs_column_width_v1_calcPresetTableBody","gfs_tool_hidden_v1","gfs_setting_hidden_v1","gfs_dashboard_layout_v1","gfs_setting_items","gfs_setting_causes","gfs_setting_faceplate_items","gfs_setting_erp_codes","gfs_setting_directions"],stamp='gfs_shared_layout_revision_v2';
+(()=>{const keys=["gfs.moduleOrder.v1","exitSign.moduleVisibility.v2","gfs_tool_preferences_v1","gfs_column_order_v1_issueBody","gfs_column_width_v1_issueBody","gfs_column_order_v1_defectTableBody","gfs_column_width_v1_defectTableBody","gfs_column_order_v1_replacementTableBody","gfs_column_width_v1_replacementTableBody","gfs_column_order_v1_inventoryTableBody","gfs_column_width_v1_inventoryTableBody","gfs_column_order_v1_calcPresetTableBody","gfs_column_width_v1_calcPresetTableBody","gfs_tool_hidden_v1","gfs_setting_hidden_v1","gfs_dashboard_layout_v1","gfs_setting_items","gfs_setting_causes","gfs_setting_faceplate_items","gfs_setting_erp_codes","gfs_setting_directions"],stamp='gfs_shared_layout_revision_v2';
 const read=()=>Object.assign(Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),{gfs_setting_items:JSON.stringify(itemTypes),gfs_setting_causes:JSON.stringify(defectCauses),gfs_setting_faceplate_items:JSON.stringify(faceplateItems),gfs_setting_erp_codes:JSON.stringify(erpCodes),gfs_setting_directions:JSON.stringify(directions)});
 const ref=()=>firestoreDb.collection('gfs_shared_settings').doc('layout');
-window.gfsSaveSharedLayout=async()=>{if(!window.gfsLayoutAdmin?.())return;if(!r38Cloud())throw Error('Firebase 연결 필요');const values=read();const revision=Date.now()+'-'+Math.random().toString(36).slice(2);await ref().set({values,revision,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});const check=await ref().get({source:'server'});if(check.data()?.revision!==revision)throw Error('공통 설정 서버 확인 실패');localStorage.setItem(stamp,revision);status.textContent='공통 화면 및 기준정보 저장 완료';};
-const panel=document.querySelector('.gfs-settings-custom');const status=document.createElement('p');status.className='text-xs text-slate-500';status.textContent='공통 화면 설정 확인 중';const publish=document.createElement('button');publish.type='button';publish.textContent='공통 화면·기준정보 저장';publish.className='setting-reset';publish.onclick=async()=>{if(!window.gfsLayoutAdmin?.()){alert('최고관리자만 저장할 수 있습니다.');return;}try{await window.gfsSaveSharedLayout();alert('공통 화면 및 기준정보 서버 저장 완료');}catch(e){alert('공통 화면 설정 저장 실패: '+e.message);}};panel?.append(publish,status);
-async function load(){if(!r38Cloud())return;try{const snap=await ref().get({source:'server'});if(!snap.exists){status.textContent='공통 화면 설정 미등록 · 관리자 저장 필요';return;}const x=snap.data();status.textContent='공통 화면 설정 서버 조회 완료';if(typeof x.revision!=='string'||!x.values||localStorage.getItem(stamp)===x.revision)return;if(isDefectListDirty||isReplacementListDirty||isInventoryListDirty||isCalcDirty||issueDirty||isModalDirty||isReplacementModalDirty||isInventoryModalDirty||issueDraft||document.getElementById('globalSaveButton')?.disabled)return;let changed=false;for(const k of keys){if(!Object.prototype.hasOwnProperty.call(x.values,k))continue;const v=x.values[k];if(v!==null&&typeof v!=='string')continue;if(k.startsWith('gfs_setting_')&&k!=='gfs_setting_hidden_v1'){try{const arr=JSON.parse(v);if(!Array.isArray(arr)||!arr.every(x=>typeof x==='string'))continue;}catch(e){continue;}}if(localStorage.getItem(k)===v)continue;changed=true;if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}localStorage.setItem(stamp,x.revision);if(changed)location.reload();}catch(e){status.textContent='공통 화면 설정 조회 실패: '+e.message;console.warn('공통 화면 설정 조회 실패',e);}}
+window.gfsSaveSharedLayout=async()=>{if(!window.gfsLayoutAdmin?.())return;if(!r38Cloud())throw Error('Firebase 연결 필요');const values=read();const revision=Date.now()+'-'+Math.random().toString(36).slice(2);await ref().set({values,revision,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});const check=await ref().get({source:'server'});if(check.data()?.revision!==revision)throw Error('공통 설정 서버 확인 실패');localStorage.setItem(stamp,revision);status.textContent='';};
+const panel=document.querySelector('.gfs-settings-save-slot');const status=document.createElement('p');status.className='text-xs text-slate-500';const publish=document.createElement('button');publish.type='button';publish.textContent='공통 설정 및 기준정보 저장';publish.className='gfs-shared-settings-save';publish.onclick=async()=>{if(!window.gfsLayoutAdmin?.()){alert('최고관리자만 저장할 수 있습니다.');return;}try{await window.gfsSaveSharedLayout();alert('공통 설정 및 기준정보 서버 저장 완료');}catch(e){alert('공통 설정 저장 실패: '+e.message);}};panel?.append(publish,status);
+async function load(){if(!r38Cloud())return;try{const snap=await ref().get({source:'server'});if(!snap.exists){status.textContent='공통 화면 설정 미등록 · 관리자 저장 필요';return;}const x=snap.data();status.textContent='';if(typeof x.revision!=='string'||!x.values||localStorage.getItem(stamp)===x.revision)return;if(isDefectListDirty||isReplacementListDirty||isInventoryListDirty||isCalcDirty||issueDirty||isModalDirty||isReplacementModalDirty||isInventoryModalDirty||issueDraft||document.getElementById('globalSaveButton')?.disabled)return;let changed=false;for(const k of keys){if(!Object.prototype.hasOwnProperty.call(x.values,k))continue;const v=x.values[k];if(v!==null&&typeof v!=='string')continue;if(k.startsWith('gfs_setting_')&&k!=='gfs_setting_hidden_v1'){try{const arr=JSON.parse(v);if(!Array.isArray(arr)||!arr.every(x=>typeof x==='string'))continue;}catch(e){continue;}}if(localStorage.getItem(k)===v)continue;changed=true;if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}localStorage.setItem(stamp,x.revision);if(changed)location.reload();}catch(e){status.textContent='공통 화면 설정 조회 실패: '+e.message;console.warn('공통 화면 설정 조회 실패',e);}}
 let attempts=0;const start=()=>{if(r38Cloud()){load();return;}if(++attempts<30)setTimeout(start,500);};if(document.readyState==='complete')start();else window.addEventListener('load',start);
 })();
 </script>
