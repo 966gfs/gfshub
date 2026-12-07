@@ -2338,7 +2338,7 @@
         }
 
         function resetDateFilter() {
-            window.gfsHomeDashboard?.clearFilter("defect");
+            
             document.getElementById('filterYear').value = '';
             document.getElementById('filterMonth').value = '';
             document.getElementById('searchInput').value = '';
@@ -3237,7 +3237,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
             const filterMonth = document.getElementById('filterMonth').value;
 
             return defects.filter(item => {
-                if (window.gfsHomeDashboard?.allows("defect",item.date) === false) return false;
+                
                 // 1. 년도 필터
                 if (filterYear) {
                     if (!item.date || !item.date.startsWith(filterYear)) return false;
@@ -3743,7 +3743,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
             const filterType = document.getElementById('replaceFilterType')?.value || '';
 
             return replacements.filter(item => {
-                if (window.gfsHomeDashboard?.allows("replace",item.requestDate) === false) return false;
+                
                 if (filterYear && (!item.requestDate || !item.requestDate.startsWith(filterYear))) return false;
                 if (filterMonth) {
                     if (!item.requestDate) return false;
@@ -3881,7 +3881,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
         }
 
         function resetReplacementFilter() {
-            window.gfsHomeDashboard?.clearFilter("replace");
+            
             const y = document.getElementById('replaceFilterYear');
             const m = document.getElementById('replaceFilterMonth');
             const s = document.getElementById('replaceFilterStock');
@@ -5003,9 +5003,9 @@ const ie=id=>document.getElementById(id);
 function issueLocal(rows){localStorage.setItem(issueKey,JSON.stringify(rows))}
 try{issueRows=JSON.parse(localStorage.getItem(issueKey)||'[]');}catch(e){}
 function listenIssue(){if(issueUnsub)issueUnsub();issueLoaded=false;if(!r38Cloud())return;issueUnsub=firestoreDb.collection(issueKind).onSnapshot({includeMetadataChanges:true},snap=>{if(snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;issueLoaded=true;if(holdWorkSnapshot(issueKind))return;issueRows=snap.docs.map(d=>({...d.data(),id:d.id}));window.gfsHomeDashboard?.source("issue","ready");try{issueLocal(issueRows)}catch(e){}renderIssue()},e=>{issueLoaded=false;window.gfsHomeDashboard?.source("issue","error");showToast('불출 DB 조회 실패: '+e.message,true)})}
-function issueFiltered(){const y=ie('issueYear').value,m=ie('issueMonth').value,q=ie('issueSearch').value.toLowerCase().trim();return issueRows.filter(x=>window.gfsHomeDashboard?.allows("issue",x.date)!==false&&(!y||x.date.slice(0,4)===y)&&(!m||x.date.slice(5,7)===m)&&[x.item,issueCode(x),x.number,x.note].join(' ').toLowerCase().includes(q)).sort((a,b)=>gfsNewest(a,b,'date'))}
+function issueFiltered(){const y=ie('issueYear').value,m=ie('issueMonth').value,q=ie('issueSearch').value.toLowerCase().trim();return issueRows.filter(x=>(!y||x.date.slice(0,4)===y)&&(!m||x.date.slice(5,7)===m)&&[x.item,issueCode(x),x.number,x.note].join(' ').toLowerCase().includes(q)).sort((a,b)=>gfsNewest(a,b,'date'))}
 function renderIssue(){window.gfsHomeDashboard?.queue();const y=ie('issueYear'),old=y.value;const years=[...new Set([String(new Date().getFullYear()),...issueRows.map(x=>x.date.slice(0,4))])].sort().reverse();y.replaceChildren(new Option('전체 연도',''),...years.map(v=>new Option(v+'년',v)));y.value=years.includes(old)?old:'';const rows=issueFiltered();ie('issueCount').textContent=rows.length;ie('issuePending').textContent=rows.filter(x=>!x.inspection).length;ie('issueResult').textContent='조회 결과 '+rows.length+'건';const body=ie('issueBody');body.replaceChildren();let lastDate=null,group=-1;for(const x of rows){const tr=document.createElement('tr');const first=x.date!==lastDate;if(first){group++;lastDate=x.date}tr.className=(group%2?'issue-date-blue':'issue-date-white')+(first?' issue-date-start':'');for(const [i,v] of [x.date,x.item,issueCode(x),x.number,x.inspection,x.note].entries()){const td=document.createElement('td');td.className='px-4 py-3 '+(i===1?'font-semibold whitespace-nowrap':i===4?'min-w-[160px]':'whitespace-nowrap');td.textContent=v||'-';if(i===3)td.setAttribute('data-gfs-request-copy','');tr.append(td)}const td=document.createElement('td');td.className='px-4 py-3 text-center whitespace-nowrap no-print';td.append(gfsManageButton('수정',()=>openIssue(x)),gfsManageButton('삭제',()=>deleteIssue(x)));tr.append(td);body.append(tr)}if(!rows.length){const tr=body.insertRow();const td=tr.insertCell();td.colSpan=7;td.className='text-center py-12 text-slate-500';td.textContent='등록된 불출 내역이 없습니다.'}}
-function issueReset(){window.gfsHomeDashboard?.clearFilter("issue");ie('issueYear').value=ie('issueMonth').value=ie('issueSearch').value='';renderIssue()}
+function issueReset(){ie('issueYear').value=ie('issueMonth').value=ie('issueSearch').value='';renderIssue()}
 function openIssue(x){if(blockWorkEdit(issueKind))return;if(r38Cloud()&&!issueLoaded){showToast('불출 DB 조회 완료 후 등록해 주세요.',true);return}issueEdit=x?.id||null;const now=new Date();ie('issueDate').value=x?.date||[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');issueSetCategory(issueErpMap.has(x?.item)?'supply':'light',false);ie('issueItem').value=x?.item||'';ie('issueErp').value=x?issueCode(x):'';ie('issueNumber').value=x?.number||'';ie('issueInspection').value=x?.inspection||'';ie('issueNote').value=x?.note||'';issueDraft=false;ie('issueDialog').classList.remove('hidden');ie('issueBackdrop').classList.remove('hidden')}
 function closeIssue(force=false){if(issueDraft&&!force&&!confirm('저장하지 않은 내용을 취소하시겠습니까?'))return;issueDraft=false;ie('issueDialog').classList.add('hidden');ie('issueBackdrop').classList.add('hidden')}
 function issueMark(){issueDirty=true;refreshGlobalSaveIndicator();renderIssue()}
@@ -5989,6 +5989,6 @@ new MutationObserver(attach).observe(document.body,{childList:true,subtree:true}
 #viewShipment .shipment-top3 ol{margin:0;padding-left:22px;font-weight:500;line-height:1.7}
 #viewShipment .shipment-top3 li{overflow-wrap:anywhere}
 </style>
-<link rel="stylesheet" href="./home-dashboard.css?v=20261207-notop1">
-<script src="./home-dashboard.js?v=20261207-notop1"></script>
+<link rel="stylesheet" href="./home-dashboard.css?v=20261207-monthly1">
+<script src="./home-dashboard.js?v=20261207-monthly1"></script>
 </body></html>

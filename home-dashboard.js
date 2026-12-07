@@ -14,7 +14,12 @@
         return year+'년 '+(1+Math.round((start-monday(year+'-01-04'))/week))+'주차';
     }
     const range = start => iso(start)+' ~ '+iso(start+6*day);
-    const inWeek = (date,start) => Boolean(start !== undefined && date >= iso(start) && date < iso(start+week));
+    const monthStart = date => {const value=new Date(typeof date==='number'?date:date+'T00:00:00Z');return Date.UTC(value.getUTCFullYear(),value.getUTCMonth(),1);};
+    const shiftMonth = (start,offset) => {const value=new Date(start);return Date.UTC(value.getUTCFullYear(),value.getUTCMonth()+offset,1);};
+    const monthRange = start => iso(start)+' ~ '+iso(shiftMonth(start,1)-day);
+    const monthLabel = start => {const value=new Date(start);return value.getUTCFullYear()+'년 '+(value.getUTCMonth()+1)+'월';};
+    const monthKey = start => {const value=new Date(start);return String(value.getUTCFullYear()).slice(-2)+'/'+String(value.getUTCMonth()+1).padStart(2,'0');};
+    const inMonth = (date,start) => Boolean(date && date >= iso(start) && date < iso(shiftMonth(start,1)));
     const qty = n => Number(n) || 0;
     const sum = (rows,key) => rows.reduce((total,row) => total+qty(row[key]),0);
     const ratio = (a,b) => b>0 ? 100*a/b : null;
@@ -22,7 +27,7 @@
     const layoutKey = 'gfs_dashboard_layout_v1';
     const sections = {
         issue:'불출 요청', replace:'표시면 교체', stock:'잔여재고 활용률', defect:'불량률',
-        plan:'주간 불출 계획', trend:'최근 8주 불량률 추이', use:'표시면 잔여재고 활용 현황'
+        plan:'주간 불출 계획', trend:'최근 12개월 불량률 추이', use:'표시면 잔여재고 활용 현황'
     };
     const defaults = Object.keys(sections);
     function readLayout() {
@@ -49,28 +54,28 @@
         return node;
     };
     const dataState={issue:'loading',replace:'loading',defect:'loading'};
-    const filters={};
+    document.querySelectorAll('.gd-ledger-week').forEach(node=>node.remove());
     const ledger = {
-        issue:{tab:'tabIssueBtn',view:'viewIssue',fields:['issueYear','issueMonth','issueSearch'],render:renderIssue},
-        replace:{tab:'tabReplaceBtn',view:'viewReplace',fields:['replaceFilterYear','replaceFilterMonth','replaceSearchInput','replaceFilterStock','replaceFilterType'],render:renderReplacementTable},
-        defect:{tab:'tabDefectBtn',view:'viewDefect',fields:['filterYear','filterMonth','searchInput'],render:renderTable}
+        issue:{tab:'tabIssueBtn',view:'viewIssue'},
+        replace:{tab:'tabReplaceBtn',view:'viewReplace'},
+        defect:{tab:'tabDefectBtn',view:'viewDefect'}
     };
-    let selected=monday(today()), pending=false;
+    let selected=monday(today()), selectedMonth=monthStart(today()), pending=false;
     const root=el('section','','gd-dashboard no-print');
-    root.setAttribute('aria-label','주간 제조 업무 현황');
+    root.setAttribute('aria-label','월간 제조 업무 현황');
     root.setAttribute('aria-live','off');
     const toolbar=el('div','','gd-panel gd-toolbar');
     const heading=el('div');
-    const weekText=el('p','','gd-week');
-    weekText.setAttribute('aria-live','polite');
-    heading.append(el('h3','주간 제조 업무 현황'),weekText);
+    const periodText=el('p','','gd-week');
+    periodText.setAttribute('aria-live','polite');
+    heading.append(el('h3','월간 제조 업무 현황'),periodText);
     const controls=el('div','','gd-controls');
     const panels=el('div','','gd-grid');
     root.append(toolbar,panels);
     toolbar.append(heading,controls);
-    controls.append(button('이전 주',()=>changeWeek(selected-week)),
-        button('이번 주',()=>changeWeek(monday(today()))),
-        button('다음 주',()=>changeWeek(selected+week)));
+    controls.append(button('이전 달',()=>changeMonth(shiftMonth(selectedMonth,-1))),
+        button('이번 달',()=>changeMonth(monthStart(today()))),
+        button('다음 달',()=>changeMonth(shiftMonth(selectedMonth,1))));
 
     function mount() {
         $('gfsPortalHome').append(root);
@@ -85,6 +90,10 @@
     }
     function changeWeek(start) {
         selected=start;
+        render();
+    }
+    function changeMonth(start) {
+        selectedMonth=start;
         render();
     }
     function queue() {
@@ -103,28 +112,10 @@
     function allowed(key) {
         return !$(ledger[key].tab).hidden;
     }
-    function clearFilter(key) {
-        delete filters[key];
-        $(ledger[key].view).querySelector('.gd-ledger-week')?.remove();
-    }
-    function go(key) {
-        if (!allowed(key)) return;
-        const config=ledger[key];
-        for (const id of config.fields) $(id).value='';
-        clearFilter(key);
-        filters[key]=selected;
-        const banner=el('div','','gd-ledger-week no-print');
-        banner.append(el('strong',weekLabel(selected)+' · '+range(selected)),
-            button('주차 필터 해제',()=>{clearFilter(key);config.render();}));
-        $(config.view).prepend(banner);
-        window.switchTab(key);
-        config.render();
-        window.scrollTo(0,0);
-    }
     function aggregate(start) {
-        const issues=allowed('issue') && dataState.issue==='ready' ? issueRows.filter(row=>inWeek(row.date,start)) : null;
-        const changes=allowed('replace') && dataState.replace==='ready' ? replacements.filter(row=>inWeek(row.requestDate,start)) : null;
-        const quality=allowed('defect') && dataState.defect==='ready' ? defects.filter(row=>inWeek(row.date,start)) : null;
+        const issues=allowed('issue') && dataState.issue==='ready' ? issueRows.filter(row=>inMonth(row.date,start)) : null;
+        const changes=allowed('replace') && dataState.replace==='ready' ? replacements.filter(row=>inMonth(row.requestDate,start)) : null;
+        const quality=allowed('defect') && dataState.defect==='ready' ? defects.filter(row=>inMonth(row.date,start)) : null;
         const total=changes ? sum(changes,'qty') : null;
         const used=changes ? sum(changes.filter(row=>normalizeStockText(row.useRemainingStock)==='사용'),'qty') : null;
         const produced=quality ? sum(quality,'prodQty') : null;
@@ -134,16 +125,16 @@
     }
     const statusText = key => dataState[key]==='error' ? '조회 실패' : '조회 중';
     function delta(value,previous,rate) {
-        if (value===null || previous===null) return '전주 비교 없음';
+        if (value===null || previous===null) return '전월 비교 없음';
         const diff=Number((value-previous).toFixed(2));
-        return '전주 대비 '+(diff>0?'+':'')+fmt.format(diff)+(rate?' %p':'건');
+        return '전월 대비 '+(diff>0?'+':'')+fmt.format(diff)+(rate?' %p':'건');
     }
     function kpi(key,current,previous) {
         const target=key==='stock'?'replace':key;
         const rate=key==='stock'||key==='defect';
         const value=current[key];
         const state=dataState[target];
-        const card=button('',()=>go(target),'gd-panel gd-kpi gd-'+key);
+        const card=el('article','','gd-panel gd-kpi gd-'+key);
         card.append(el('span',sections[key],'gd-kpi-name'),
             el('strong',state==='ready'?(rate?percent(value):fmt.format(value)+'건'):statusText(target),'gd-value'),
             el('small',delta(value,previous[key],rate)));
@@ -156,6 +147,16 @@
     }
     function plan() {
         const node=panel('plan');
+        const title=node.querySelector('h4');
+        const planHeader=el('div','','gd-plan-header');
+        planHeader.append(title);
+        const planControls=el('div','','gd-controls');
+        planControls.append(button('이전 주',()=>changeWeek(selected-week)),
+            el('span',weekLabel(selected)+' · '+range(selected),'gd-week'),
+            button('다음 주',()=>changeWeek(selected+week)),
+            button('이번 주',()=>changeWeek(monday(today()))));
+        planHeader.append(planControls);
+        node.prepend(planHeader);
         const calendar=window.gfsIssueCalendar;
         const grid=el('div','','gd-days');
         const link=button('불출 달력 바로가기',()=>{
@@ -196,8 +197,8 @@
         const node=panel('trend');
         if(dataState.defect!=='ready') {node.append(el('p',statusText('defect')));return node;}
         node.append(el('p',percent(current.defect)+' · '+delta(current.defect,previous.defect,true),'gd-emphasis'));
-        const samples=Array.from({length:8},(_,i)=>{
-            const start=selected+(i-7)*week;
+        const samples=Array.from({length:12},(_,i)=>{
+            const start=shiftMonth(selectedMonth,i-11);
             return {start,data:aggregateDefect(start)};
         });
         const max=Math.max(1,...samples.map(({data})=>data.value??0));
@@ -206,20 +207,20 @@
             for(const [name,value] of Object.entries(attrs)) item.setAttribute(name,value);
             return item;
         };
-        const chart=svg('svg',{viewBox:'0 0 400 116',role:'img','aria-label':'최근 8주 불량률, 각 점에 주차별 수치 표시'});
+        const chart=svg('svg',{viewBox:'0 0 400 116',role:'img','aria-label':'최근 12개월 불량률, 각 점에 월별 수치 표시'});
         const labels=el('div','','gd-chart-labels');
         let prior;
         for (const [i,{start,data}] of samples.entries()) {
-            const xx=25+i*50;
+            const xx=25+i*(350/11);
             chart.append(svg('line',{x1:xx,y1:10,x2:xx,y2:105,stroke:'#e2e8f0'}));
-            const detail=weekLabel(start)+' · '+percent(data.value)+' · 불량 '+fmt.format(data.rejected)+' / 생산 '+fmt.format(data.produced);
-            const label=el('span',weekLabel(start).split(' ').at(-1));
+            const detail=monthLabel(start)+' · '+percent(data.value)+' · 불량 '+fmt.format(data.rejected)+' / 생산 '+fmt.format(data.produced);
+            const label=el('span',monthKey(start));
             label.title=detail;
             labels.append(label);
             if(data.value===null){prior=null;continue;}
             const yy=105-data.value/max*88;
             if(prior)chart.append(svg('line',{x1:prior.x,y1:prior.y,x2:xx,y2:yy,stroke:'#be123c','stroke-width':3}));
-            const dot=svg('circle',{cx:xx,cy:yy,r:i===7?7:5,fill:'#be123c',tabindex:0,'aria-label':detail});
+            const dot=svg('circle',{cx:xx,cy:yy,r:i===11?7:5,fill:'#be123c',tabindex:0,'aria-label':detail});
             const title=svg('title',{});
             title.textContent=detail;
             dot.append(title);
@@ -230,17 +231,17 @@
         return node;
     }
     function aggregateDefect(start) {
-        const rows=defects.filter(row=>inWeek(row.date,start));
+        const rows=defects.filter(row=>inMonth(row.date,start));
         const produced=sum(rows,'prodQty'), rejected=sum(rows,'defectQty');
         return {produced,rejected,value:ratio(rejected,produced)};
     }
-    function usage() {
+    function usage(data) {
         const node=panel('use');
         if(dataState.replace!=='ready') {node.append(el('p',statusText('replace')));return node;}
-        const total=sum(replacements,'qty');
-        const used=sum(replacements.filter(row=>normalizeStockText(row.useRemainingStock)==='사용'),'qty');
-        const stock=ratio(used,total);
-        node.append(el('p','전체 기록 누적','gd-week'));
+        const total=data.total??0;
+        const used=data.used??0;
+        const stock=data.stock;
+        node.append(el('p',monthLabel(selectedMonth)+' 기준','gd-week'));
         const body=el('div','','gd-usage-body');
         const ring=el('div','','gd-ring');
         ring.style.setProperty('--used',(stock??0)+'%');
@@ -258,11 +259,11 @@
     function render() {
         if ($('gfsPortalHome').hidden) return;
         syncCalendar();
-        weekText.textContent=weekLabel(selected)+' · '+range(selected);
-        const current=aggregate(selected), previous=aggregate(selected-week);
+        periodText.textContent=monthLabel(selectedMonth)+' · '+monthRange(selectedMonth);
+        const current=aggregate(selectedMonth), previous=aggregate(shiftMonth(selectedMonth,-1));
         const {order,hidden}=readLayout();
         const builders={plan,trend:()=>allowed('defect')?trend(current,previous):null,
-            use:()=>allowed('replace')?usage():null};
+            use:()=>allowed('replace')?usage(current):null};
         panels.replaceChildren(...order.filter(key=>!hidden.includes(key)).flatMap(key=>{
             if(builders[key])return builders[key]()??[];
             return allowed(key==='stock'?'replace':key)?kpi(key,current,previous):[];
@@ -325,8 +326,7 @@
     }
     const settings=button('대시보드 공통 설정',editLayout,'gd-button gd-admin');
     document.querySelector('.gfs-settings-custom')?.append(settings);
-    window.gfsHomeDashboard={mount,queue,source,connection,clearFilter,
-        setHome(show){if(show)queue();else window.gfsIssueCalendar?.setDashboardActive(false);},
-        allows(key,date){return filters[key]===undefined || inWeek(date,filters[key]);}};
+    window.gfsHomeDashboard={mount,queue,source,connection,
+        setHome(show){if(show)queue();else window.gfsIssueCalendar?.setDashboardActive(false);}};
     mount();
 })();
