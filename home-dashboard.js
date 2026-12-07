@@ -244,10 +244,7 @@
         const countStat=el('div','','gd-stock-stat');
         countStat.append(el('span','보유 품목 수'),el('strong',fmt.format(rows.length)+' 종'));
         const inventoryLabel=row=>normalizeStockText(row.item).includes(normalizeStockText(row.type))?row.item:row.item+' · '+row.type;
-        const leader=rows[0];
-        const leadStat=el('div','','gd-stock-stat gd-stock-leader');
-        leadStat.append(el('span','최다 보유 품목'),el('strong',leader?inventoryLabel(leader):'없음'));
-        metrics.append(totalStat,countStat,leadStat);
+        metrics.append(totalStat,countStat);
         const top=el('section','','gd-top-section');
         top.append(el('h5','보유 재고 품목 TOP 3','gd-top-title'));
         const topRows=rows.slice(0,3).map(row=>({item:inventoryLabel(row),quantity:Number(row.currentQty)}));
