@@ -22,7 +22,7 @@
     const layoutKey = 'gfs_dashboard_layout_v1';
     const sections = {
         issue:'불출 요청', replace:'표시면 교체', stock:'잔여재고 활용률', defect:'불량률',
-        plan:'주간 불출 계획', trend:'최근 12개월 불량률 추이', use:'표시면 잔여재고 활용 현황', top:'월간 품목별 불출 요청 TOP 5'
+        plan:'주간 불출 계획', trend:'최근 12개월 불량률 추이', use:'표시면 잔여재고 활용 현황'
     };
     const defaults = Object.keys(sections);
     function readLayout() {
@@ -251,33 +251,6 @@
         node.append(body);
         return node;
     }
-    function top(data) {
-        const node=panel('top');
-        if (!data.issues) {node.append(el('p',statusText('issue')));return node;}
-        const counts=new Map();
-        for (const row of data.issues) {
-            const name=String(row.item??'').trim();
-            if(!name)continue;
-            const key=name.replace(/\s+/g,'').toLowerCase();
-            const entry=counts.get(key)??{name,count:0};
-            entry.count++;
-            counts.set(key,entry);
-        }
-        const ranked=[...counts.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,'ko')).slice(0,5);
-        if(!ranked.length){node.append(el('p','등록된 품목별 요청 없음','gd-empty'));return node;}
-        const list=el('ol','','gd-bars');
-        for(const [i,{name,count}] of ranked.entries()){
-            const row=el('li');
-            const track=el('div','','gd-track');
-            const fill=el('div');
-            fill.style.width=100*count/ranked[0].count+'%';
-            track.append(fill);
-            row.append(el('span',i+1+'위 · '+name),track,el('strong',fmt.format(count)+'건'));
-            list.append(row);
-        }
-        node.append(list);
-        return node;
-    }
     function render() {
         if ($('gfsPortalHome').hidden) return;
         syncCalendar();
@@ -285,7 +258,7 @@
         const current=aggregate(month), previous=aggregate(shiftMonth(month,-1));
         const {order,hidden}=readLayout();
         const builders={plan,trend:()=>allowed('defect')?trend(current,previous):null,
-            use:()=>allowed('replace')?usage(current):null,top:()=>allowed('issue')?top(current):null};
+            use:()=>allowed('replace')?usage(current):null};
         panels.replaceChildren(...order.filter(key=>!hidden.includes(key)).flatMap(key=>{
             if(builders[key])return builders[key]()??[];
             return allowed(key==='stock'?'replace':key)?kpi(key,current,previous):[];

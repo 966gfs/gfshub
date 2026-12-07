@@ -19,7 +19,7 @@ body.gfs-layout-admin .gd-admin{display:block}
 .gd-value{font-size:clamp(18px,2.3vw,30px);line-height:1.2;font-weight:800;color:#1d4ed8}
 .gd-stock .gd-value,.gd-use dd{color:#047857}
 .gd-defect .gd-value,.gd-trend .gd-emphasis{color:#be123c}
-.gd-plan,.gd-top{grid-column:span 4}
+.gd-plan{grid-column:span 4}
 .gd-trend,.gd-use{grid-column:span 2}
 .gd-days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}
 .gd-day{min-width:0;border:1px solid #e2e8f0;border-radius:9px;padding:8px}
@@ -50,7 +50,7 @@ body.gfs-layout-admin .gd-admin{display:block}
 .gd-ledger-week{padding:10px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px}
 @media(max-width:900px){
     .gd-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .gd-plan,.gd-top{grid-column:span 2}
+    .gd-plan{grid-column:span 2}
     .gd-days{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(max-width:640px){
