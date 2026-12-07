@@ -212,3 +212,8 @@ body.gfs-layout-admin .gd-admin{display:block}
 }
 
 @media screen and (min-width:1100px) and (max-height:800px){.gd-summary-card{padding-top:7px!important;padding-bottom:7px!important}}
+
+@media(max-width:640px){
+ .gd-stock-leader{grid-column:auto;padding:0 0 0 8px!important;border-top:0!important;border-left:1px solid #e2e8f0!important}
+ .gd-stock-stat strong{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
+}

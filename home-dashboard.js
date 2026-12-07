@@ -291,13 +291,14 @@
         totalStat.append(el('span','총 재사용 가능 재고'),el('strong',fmt.format(total)+' EA'));
         const countStat=el('div','','gd-stock-stat');
         countStat.append(el('span','보유 품목 수'),el('strong',fmt.format(rows.length)+' 종'));
+        const inventoryLabel=row=>normalizeStockText(row.item).includes(normalizeStockText(row.type))?row.item:row.item+' · '+row.type;
         const leader=rows[0];
         const leadStat=el('div','','gd-stock-stat gd-stock-leader');
-        leadStat.append(el('span','최다 보유 품목'),el('strong',leader?leader.item+' · '+leader.type:'없음'));
+        leadStat.append(el('span','최다 보유 품목'),el('strong',leader?inventoryLabel(leader):'없음'));
         metrics.append(totalStat,countStat,leadStat);
         const top=el('section','','gd-top-section');
         top.append(el('h5','보유 재고 품목 TOP 3','gd-top-title'));
-        const topRows=rows.slice(0,3).map(row=>({item:row.item+' · '+row.type,quantity:Number(row.currentQty)}));
+        const topRows=rows.slice(0,3).map(row=>({item:inventoryLabel(row),quantity:Number(row.currentQty)}));
         addTopRows(top,topRows,{tone:'green',empty:'보유 재고 없음'});
         node.append(metrics,top);
         return node;
