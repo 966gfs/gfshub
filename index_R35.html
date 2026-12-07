@@ -5030,10 +5030,68 @@ async function r35Restore(x){if(workLedgers[x.kind]&&blockWorkEdit(x.kind))retur
 async function r35Open(type){if(!window.gfsAuditActor?.()){alert('로그인 후 확인할 수 있습니다.');return;}const d=document.getElementById('r35Dialog'),root=document.getElementById('r35Rows');document.getElementById('r35Title').textContent=type==='trash'?'삭제 데이터 휴지통':'변경 이력';root.replaceChildren();if(!d.open)d.showModal();try{const filter=document.getElementById('r37Filter');filter.style.display=type==='history'?'flex':'none';const days=Number(document.getElementById('r37Days').value);const cutoff=Date.now()-days*86400000;const rows=(await r35Read(type)).filter(x=>x.type===type&&!x.restored&&workLedgers[x.kind]?.restores.get(x.row?.id)?.key!==x.key&&(type!=='history'||!days||Date.parse(x.time)>=cutoff)).sort((a,b)=>b.time.localeCompare(a.time));document.getElementById('r37Count').textContent=rows.length+'건';if(!rows.length)root.textContent='기록이 없습니다.';for(const x of rows){const div=document.createElement('div');const t=document.createElement('p');t.textContent=new Date(x.time).toLocaleString('ko-KR')+' · '+(x.menu||({'defects':'불량 관리 대장','faceplate_replacements':'표시면 교체 리스트','calc_presets':'생산·인원 계산기','material_issues':'불출 내역 관리','ilsin_shipments':'일신비츠온 출하관리'}[x.kind]))+' · '+(x.action||'삭제');const p=document.createElement('p');p.textContent=x.detail||r35Name(x.row);if(type==='history'){const who=document.createElement('span');who.textContent='변경자: '+(x.actorName||'미기록');who.style.cssText='display:inline-block;margin:4px 0 6px;padding:3px 8px;border-radius:5px;background:#ecfdf5;color:#047857;font-size:13px;font-weight:600;overflow-wrap:anywhere';div.append(t,who,p)}else div.append(t,p);if(type==='trash'){const b=document.createElement('button');b.textContent='복원';b.onclick=()=>r35Restore(x).catch(e=>alert(e.message));div.append(b)}root.append(div)}}catch(e){root.textContent='기록 조회 실패: '+e.message}}
 (()=>{const b=document.getElementById('globalSaveButton');for(const [label,type] of [['변경 이력','history'],['휴지통','trash']]){const el=document.createElement('button');el.type='button';el.className='r35button no-print';el.textContent=label;el.onclick=()=>r35Open(type);document.getElementById('r35DataActions').append(el)}const t=document.createElement('span');t.id='r35LastText';t.className='no-print text-xs text-slate-500';b.after(t);r35RefreshLast().catch(e=>t.textContent='기록 저장소 연결 실패')})();
 </script><style>.module-nav{grid-template-columns:repeat(var(--visible-modules,5),minmax(0,1fr))} @media(max-width:760px){.module-nav{grid-template-columns:repeat(var(--visible-mobile,2),minmax(0,1fr))}}#issueDialog{width:min(600px,94vw);border:1px solid #cbd5e1;border-radius:20px;padding:24px;background:white;color:#334155}#issueDialog::backdrop{background:#0f172a80}#issueDialog input{width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:10px 12px}#issueDialog label{display:block;font-size:14px;font-weight:600}#issueDialog .r23-picker-panel{z-index:100} @media print{#issueDialog{display:none!important}}</style>
+<style id="issue-batch-entry-style">
+#issueBatchDialog{position:fixed;z-index:50;top:50%;left:50%;width:min(1280px,calc(100vw - 32px));max-height:94dvh;transform:translate(-50%,-50%);box-sizing:border-box;border:1px solid #dbe4ee;border-radius:16px;background:#fff;box-shadow:0 24px 60px #0f172a40;color:#17385e}
+#issueBatchDialog.hidden{display:none!important}#issueBatchDialog:not(.hidden){display:flex!important;flex-direction:column}
+#issueBatchForm{display:flex;flex-direction:column;min-height:0;max-height:94dvh}
+#issueBatchForm :is(button,input,select){font:inherit}
+.issue-batch-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 20px 12px;border-bottom:1px solid #e2e8f0}
+.issue-batch-head h2{margin:0;font-size:20px;font-weight:800;color:#17385e}
+.issue-batch-head p{margin:4px 0 0;font-size:13px;line-height:1.4;color:#64748b}
+.issue-batch-common{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:14px 20px}
+.issue-batch-common label,.issue-batch-field{display:grid;gap:5px;min-width:0;font-size:13px;font-weight:700;color:#334155}
+.issue-batch-common input,.issue-batch-field :is(input,select){width:100%;min-width:0;height:42px;box-sizing:border-box;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;font-size:14px}
+.issue-batch-common input:focus,.issue-batch-field :is(input,select):focus{outline:2px solid #93c5fd;outline-offset:1px}
+.issue-batch-list{display:flex;flex:1;flex-direction:column;min-height:0;padding:0 20px 12px}
+.issue-batch-list-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0 9px}
+.issue-batch-list-head h3{margin:0;font-size:15px;font-weight:800}
+#issueBatchCount{font-size:13px;font-weight:750;color:#1d4ed8}
+#issueBatchRows{display:grid;gap:8px;min-height:0;max-height:calc(94dvh - 315px);overflow:auto;padding:1px 4px 4px 1px}
+.issue-batch-row{display:grid;grid-template-columns:minmax(130px,.72fr) minmax(240px,1.45fr) minmax(130px,.72fr) minmax(180px,1.05fr) 46px;align-items:end;gap:10px;padding:11px;border:1px solid #dbe4ee;border-radius:11px;background:#f8fafc}
+.issue-batch-field small{min-height:16px;font-size:11px;font-weight:600;color:#64748b}
+.issue-batch-row[data-status="saved"] .issue-batch-field small{color:#047857}
+.issue-batch-row[data-status="failed"] .issue-batch-field small{color:#b91c1c}
+.issue-batch-remove{display:flex;align-items:end}
+.issue-batch-remove button{width:42px;height:42px;border:1px solid #fecaca;border-radius:8px;background:#fff;color:#b91c1c;font-size:20px}
+#issueBatchAdd{align-self:flex-start;margin-top:8px;padding:8px 12px;border:1px solid #bfdbfe;border-radius:8px;background:#eff6ff;color:#1d4ed8;font-weight:750}
+#issueBatchFeedback{min-height:19px;margin:7px 0 0;font-size:12px;line-height:1.4;color:#475569}
+#issueBatchFeedback[data-state="error"]{color:#b91c1c;font-weight:700}
+.issue-batch-footer{position:sticky;bottom:0;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #e2e8f0;background:#fff}
+.issue-batch-footer button{min-height:42px;padding:8px 16px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#17385e;font-weight:750}
+.issue-batch-footer button[type="submit"]{border-color:#1d4ed8;background:#1d4ed8;color:#fff}
+.issue-batch-footer button:disabled,#issueBatchAdd:disabled,.issue-batch-remove button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:760px){
+ #issueBatchDialog{width:calc(100vw - 16px);max-height:calc(100dvh - 16px);border-radius:13px}
+ #issueBatchForm{max-height:calc(100dvh - 16px)}
+ .issue-batch-head{padding:12px 12px 9px}
+ .issue-batch-head h2{font-size:18px}
+ .issue-batch-head p{font-size:12px}
+ .issue-batch-common{grid-template-columns:minmax(0,1fr);gap:8px;padding:10px 12px}
+ .issue-batch-common input,.issue-batch-field :is(input,select){height:40px}
+ .issue-batch-list{padding:0 12px 8px}
+ #issueBatchRows{max-height:calc(100dvh - 330px)}
+ .issue-batch-row{grid-template-columns:minmax(0,1fr);gap:7px;padding:9px}
+ .issue-batch-field{grid-template-columns:minmax(84px,26%) minmax(0,1fr);align-items:center;gap:8px;font-size:12px}
+ .issue-batch-field small{grid-column:2;min-height:0}
+ .issue-batch-remove{justify-content:flex-end}
+ .issue-batch-remove button{width:44px;height:40px}
+ .issue-batch-footer{padding:9px 12px calc(9px + env(safe-area-inset-bottom))}
+ .issue-batch-footer button{min-height:44px;padding:7px 12px}
+}
+</style>
+<div id="issueBatchDialog" class="hidden no-print" role="dialog" aria-modal="true" aria-labelledby="issueBatchTitle">
+<form id="issueBatchForm">
+<header class="issue-batch-head"><div><h2 id="issueBatchTitle">불출 내역 다중 등록</h2><p>공통 날짜는 모든 품목에 적용됩니다. 출고이동요청번호는 공란으로 저장되며 등록 후 개별 수정할 수 있습니다.</p></div><button type="button" aria-label="닫기" onclick="closeIssueBatch()">✕</button></header>
+<section class="issue-batch-common"><label>요청일 *<input id="issueBatchDate" type="date" required></label><label>검정일자<input id="issueBatchInspection" type="date"></label></section>
+<section class="issue-batch-list"><div class="issue-batch-list-head"><h3>품목별 입력</h3><span id="issueBatchCount">등록 예정 0건</span></div><div id="issueBatchRows"></div><button id="issueBatchAdd" type="button" onclick="issueBatchAddRow()">＋ 품목 추가</button><p id="issueBatchFeedback" role="status" aria-live="polite"></p></section>
+<footer class="issue-batch-footer"><button type="button" onclick="closeIssueBatch()">취소</button><button id="issueBatchSave" type="submit">0건 일괄 저장</button></footer>
+</form></div>
+<div id="issueBatchBackdrop" class="hidden fixed inset-0 bg-slate-900/50 z-40 no-print" onclick="closeIssueBatch()"></div>
 <div id="issueDialog" class="hidden fixed z-50 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 shadow-2xl no-print"><form id="issueForm" class="space-y-4"><div class="flex justify-between"><h2 class="text-lg font-bold">불출 내역 등록 / 수정</h2><button type="button" onclick="closeIssue()">✕</button></div><label>요청일 *<input id="issueDate" type="date" required onclick="try{this.showPicker()}catch(e){}"></label><div class="issue-category"><span>품목 구분</span><div role="group" aria-label="품목 구분"><button type="button" id="issueCategoryLight" aria-pressed="true" onclick="issueSetCategory('light')">유도등</button><button type="button" id="issueCategorySupply" aria-pressed="false" onclick="issueSetCategory('supply')">소모품</button></div></div><label>품목 *<input id="issueItem" list="issueItemSuggestions" required placeholder="품목 선택 또는 직접 입력"></label><datalist id="issueItemSuggestions"></datalist><label>ERP 코드 (자동)<input id="issueErp" readonly placeholder="품목 선택 시 자동 표시"></label><label>출고이동요청번호<input id="issueNumber"></label><label>검정일자<input id="issueInspection" type="date" onclick="try{this.showPicker()}catch(e){}"></label><label>비고<input id="issueNote"></label><div class="flex justify-end gap-2"><button type="button" onclick="closeIssue()" class="border rounded-xl px-4 py-2">취소</button><button class="bg-blue-600 text-white rounded-xl px-4 py-2 font-bold">저장하기</button></div></form></div><div id="issueBackdrop" class="hidden fixed inset-0 bg-slate-900/50 z-40 no-print" onclick="closeIssue()"></div>
 <script>
 const issueErpMap=new Map([["대형 유도등 첨부 나사, 접시 머리 3*8 Tapping","299-A1390"],["LED Cap(CLIP), 피난구/대형 (대형 LED CLIP, 10,000개 씩 주문)","219-K0040"],["피난구 와이드 나사, 접시머리 m4*8 (와이드 유도등용)","299-A7490"],["천정 중형/소형 조립볼트 (Screw, 바인드머리, M3x6mm, 니켈도금, 십자홀, 2종 Tapping)","299-A8680"],["천정 중형/소형 첨부 볼트 와이드 음성점멸 조립 볼트 (Screw, 바인드머리, M3x6mm, 니켈도금, 십자홀, 일반 Machine)","299-A8690"],["AC CONNECTOR CAP (전원 커넥터 캡)","296-D0010"],["3p 전원 커넥터 (신규 소형, 천정형 유도등)","105-D0010"],["와이드 유도등 공란스티커 29*40mm","299-A7500"]]);const issueLightMap=new Map([["피난구, 벽부, 대형, 단면","PLELW-1101"],["피난구, 천장, 대형, 단면","PLELC-1101"],["피난구, 벽부, 중형, 단면","PLEMW-2101"],["피난구, 천장, 중형, 단면","PLEMC-3100"],["피난구, 천장, 중형, 양면","PLEMC-3200"],["피난구, 천장, 중형, 양면 (사람+화살표)","PLEMC-3202"],["피난구, 벽부, 소형, 단면","PLESW-2100"],["복도, 벽부, 소형, 단면","PLCSW-2102"],["계단, 벽부, 소형, 단면","PLSSW-2101"],["거실,벽부,중형,단면","PLHMW-2102"],["거실,천장,중형,단면","PLHMC-3100"],["거실,천장,중형,양면","PLHMC-3200"],["피난구 중형 음성점멸-벽부형,가로","PLEMW-2122"],["피난구 중형 음성점멸-천정형,세로","PLEMW-2120"],["와이드 음성점멸","PLEWW-2132"],["피난구와이드","PLEWW-1101"],["피난구 소형 음성점멸-벽부형,가로","PLESW-2121"],["피난구 소형 음성점멸-천정형,세로","PLESW-2120"],["피난구, 천장, 소형, 단면","PLESC-2101"],["피난구, 천장, 소형, 양면","PLESC-2201"]]);function issueLookup(name){return issueErpMap.get(name)||issueLightMap.get(name)||([...issueLightMap.values()].includes(name.split('_')[0])?name.split('_')[0]:'')}function issueCode(x){return issueLookup(x.item)||x.erp||''}let issueCategory='light';function issueSetCategory(category,reset=true){issueCategory=category;for(const [id,value] of [['issueCategoryLight','light'],['issueCategorySupply','supply']]){document.getElementById(id).setAttribute('aria-pressed',String(category===value))}if(reset){ie('issueItem').value='';ie('issueErp').value='';issueDraft=true}issueSuggestions()}function issueSuggestions(){const dl=document.getElementById('issueItemSuggestions');dl.replaceChildren();const names=new Set(issueCategory==='supply'?[...issueErpMap.keys()]:[...issueLightMap.keys()]);for(const name of names){const o=document.createElement('option');o.value=name;dl.append(o)}}
 var issueDirty=false,issueDraft=false,issueRows=[],issueEdit=null,issueUnsub=null,issueLoaded=false;
+let issueBatchSession=null,issueBatchSaving=false;
 const issueKey='gfs_issue_records_v1',issueKind='material_issues',issueMenu='불출 내역 관리';
 const ie=id=>document.getElementById(id);
 function issueLocal(rows){localStorage.setItem(issueKey,JSON.stringify(rows))}
@@ -5042,14 +5100,123 @@ function listenIssue(){if(issueUnsub)issueUnsub();issueLoaded=false;if(!r38Cloud
 function issueFiltered(){const y=ie('issueYear').value,m=ie('issueMonth').value,q=ie('issueSearch').value.toLowerCase().trim();return issueRows.filter(x=>(!y||x.date.slice(0,4)===y)&&(!m||x.date.slice(5,7)===m)&&[x.item,issueCode(x),x.number,x.note].join(' ').toLowerCase().includes(q)).sort((a,b)=>gfsNewest(a,b,'date'))}
 function renderIssue(){window.gfsHomeDashboard?.queue();const y=ie('issueYear'),old=y.value;const years=[...new Set([String(new Date().getFullYear()),...issueRows.map(x=>x.date.slice(0,4))])].sort().reverse();y.replaceChildren(new Option('전체 연도',''),...years.map(v=>new Option(v+'년',v)));y.value=years.includes(old)?old:'';const rows=issueFiltered();ie('issueCount').textContent=rows.length;ie('issuePending').textContent=rows.filter(x=>!x.inspection).length;ie('issueResult').textContent='조회 결과 '+rows.length+'건';const body=ie('issueBody');body.replaceChildren();let lastDate=null,group=-1;for(const x of rows){const tr=document.createElement('tr');const first=x.date!==lastDate;if(first){group++;lastDate=x.date}tr.className=(group%2?'issue-date-blue':'issue-date-white')+(first?' issue-date-start':'');for(const [i,v] of [x.date,x.item,issueCode(x),x.number,x.inspection,x.note].entries()){const td=document.createElement('td');td.className='px-4 py-3 '+(i===1?'font-semibold whitespace-nowrap':i===4?'min-w-[160px]':'whitespace-nowrap');td.textContent=v||'-';if(i===3)td.setAttribute('data-gfs-request-copy','');tr.append(td)}const td=document.createElement('td');td.className='px-4 py-3 text-center whitespace-nowrap no-print';td.append(gfsManageButton('수정',()=>openIssue(x)),gfsManageButton('삭제',()=>deleteIssue(x)));tr.append(td);body.append(tr)}if(!rows.length){const tr=body.insertRow();const td=tr.insertCell();td.colSpan=7;td.className='text-center py-12 text-slate-500';td.textContent='등록된 불출 내역이 없습니다.'}}
 function issueReset(){ie('issueYear').value=ie('issueMonth').value=ie('issueSearch').value='';renderIssue()}
-function openIssue(x){if(blockWorkEdit(issueKind))return;if(r38Cloud()&&!issueLoaded){showToast('불출 DB 조회 완료 후 등록해 주세요.',true);return}issueEdit=x?.id||null;const now=new Date();ie('issueDate').value=x?.date||[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');issueSetCategory(issueErpMap.has(x?.item)?'supply':'light',false);ie('issueItem').value=x?.item||'';ie('issueErp').value=x?issueCode(x):'';ie('issueNumber').value=x?.number||'';ie('issueInspection').value=x?.inspection||'';ie('issueNote').value=x?.note||'';issueDraft=false;ie('issueDialog').classList.remove('hidden');ie('issueBackdrop').classList.remove('hidden')}
+function issueBatchToday(){const now=new Date();return [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-')}
+function issueBatchCode(category,name){if(category==='supply')return issueErpMap.get(name)||'';return issueLightMap.get(name)||([...issueLightMap.values()].includes(name.split('_')[0])?name.split('_')[0]:'')}
+function issueBatchNames(category){return category==='supply'?[...issueErpMap.keys()]:[...issueLightMap.keys()]}
+function issueBatchRender(focusId){
+ const session=issueBatchSession;if(!session)return;
+ const locked=session.failedIds.length>0,host=ie('issueBatchRows');host.replaceChildren();
+ for(const entry of session.items){
+  const failed=locked&&session.failedIds.includes(entry.id),row=document.createElement('div');row.className='issue-batch-row';row.dataset.id=entry.id;row.dataset.status=locked?(failed?'failed':'saved'):'draft';
+  const category=document.createElement('select');category.dataset.field='category';category.setAttribute('aria-label','품목 구분');category.add(new Option('유도등','light'));category.add(new Option('소모품','supply'));category.value=entry.category||'light';category.disabled=locked;
+  const categoryField=document.createElement('label');categoryField.className='issue-batch-field';categoryField.append(document.createTextNode('품목 구분'),category);
+  const status=document.createElement('small');status.textContent=locked?(failed?'저장 실패 · 재시도 대기':'저장 완료'):'';
+  categoryField.append(status);
+  const item=document.createElement('input');item.dataset.field='item';item.required=true;item.placeholder='품목 선택 또는 직접 입력';item.value=entry.item||'';item.disabled=locked;item.setAttribute('aria-label','품목명');
+  const list=document.createElement('datalist');list.id='issueBatchSuggest-'+entry.id;
+  for(const name of issueBatchNames(category.value)){const option=document.createElement('option');option.value=name;list.append(option)}
+  item.setAttribute('list',list.id);
+  const itemField=document.createElement('label');itemField.className='issue-batch-field';itemField.append(document.createTextNode('품목명 *'),item,list);
+  const erp=document.createElement('input');erp.dataset.field='erp';erp.readOnly=true;erp.value=issueBatchCode(category.value,item.value);erp.placeholder='자동 입력';erp.setAttribute('aria-label','ERP 코드');
+  const erpField=document.createElement('label');erpField.className='issue-batch-field';erpField.append(document.createTextNode('ERP 코드'),erp);
+  const note=document.createElement('input');note.dataset.field='note';note.value=entry.note||'';note.placeholder='개별 비고';note.disabled=locked;note.setAttribute('aria-label','개별 비고');
+  const noteField=document.createElement('label');noteField.className='issue-batch-field';noteField.append(document.createTextNode('비고'),note);
+  const removeWrap=document.createElement('div');removeWrap.className='issue-batch-remove';
+  const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='품목 삭제';remove.setAttribute('aria-label','품목 삭제');remove.dataset.remove=entry.id;remove.disabled=locked;removeWrap.append(remove);
+  row.append(categoryField,itemField,erpField,noteField,removeWrap);host.append(row);
+ }
+ ie('issueBatchDate').value=session.date||issueBatchToday();ie('issueBatchInspection').value=session.inspection||'';
+ ie('issueBatchDate').disabled=locked;ie('issueBatchInspection').disabled=locked;
+ ie('issueBatchCount').textContent='등록 예정 '+session.items.length+'건';
+ ie('issueBatchAdd').disabled=locked;
+ const save=ie('issueBatchSave');save.disabled=issueBatchSaving;
+ save.textContent=locked?'실패 품목만 재시도 ('+session.failedIds.length+')':'전체 '+session.items.length+'건 일괄 저장';
+ const feedback=ie('issueBatchFeedback');feedback.dataset.state=locked?'error':'';
+ feedback.textContent=locked?'저장 실패 '+session.failedIds.length+'건 · 저장 완료 품목은 제외하고 실패 품목만 다시 저장합니다. '+(session.errors?.[0]?.message||''):'';
+}
+function issueBatchSync(){
+ const session=issueBatchSession;if(!session||session.failedIds.length)return;
+ session.date=ie('issueBatchDate').value;session.inspection=ie('issueBatchInspection').value;
+ session.items=[...document.querySelectorAll('#issueBatchRows .issue-batch-row')].map(row=>{
+  const category=row.querySelector('[data-field="category"]').value,item=row.querySelector('[data-field="item"]').value.trim(),note=row.querySelector('[data-field="note"]').value.trim();
+  const code=issueBatchCode(category,item);row.querySelector('[data-field="erp"]').value=code;
+  return{id:row.dataset.id,category,item,erp:code,note};
+ });
+ ie('issueBatchCount').textContent='등록 예정 '+session.items.length+'건';
+}
+function issueBatchOpen(){
+ if(blockWorkEdit(issueKind))return;
+ if(r38Cloud()&&!issueLoaded){showToast('불출 DB 조회 완료 후 등록해 주세요.',true);return}
+ if(!issueBatchSession){
+  if(issueDirty||workLedgers[issueKind].baseline){showToast('기존 불출 변경사항을 먼저 저장해주세요.',true);return}
+  issueBatchSession={date:issueBatchToday(),inspection:'',items:[{id:r35Key(),category:'light',item:'',erp:'',note:''}],failedIds:[],errors:[]};
+ }
+ issueDraft=false;issueBatchRender();
+ ie('issueBatchDialog').classList.remove('hidden');ie('issueBatchBackdrop').classList.remove('hidden');
+ requestAnimationFrame(()=>{const input=document.querySelector('#issueBatchRows [data-field="item"]:not(:disabled)');input?.focus()});
+}
+function closeIssueBatch(force=false){
+ if(issueBatchSaving)return;
+ const retrying=Boolean(issueBatchSession?.failedIds?.length);
+ if(issueDraft&&!retrying&&!force&&!confirm('저장하지 않은 품목 입력을 취소하시겠습니까?'))return;
+ issueDraft=false;ie('issueBatchDialog').classList.add('hidden');ie('issueBatchBackdrop').classList.add('hidden');
+ if(!retrying)issueBatchSession=null;
+}
+function issueBatchAddRow(){
+ if(!issueBatchSession||issueBatchSession.failedIds.length||issueBatchSaving)return;
+ issueBatchSync();const entry={id:r35Key(),category:'light',item:'',erp:'',note:''};issueBatchSession.items.push(entry);issueBatchRender(entry.id);issueDraft=true;
+ requestAnimationFrame(()=>document.querySelector('#issueBatchRows .issue-batch-row[data-id="'+entry.id+'"] [data-field="item"]')?.focus());
+}
+function issueBatchRemoveRow(id){
+ if(!issueBatchSession||issueBatchSession.failedIds.length||issueBatchSaving)return;
+ issueBatchSync();issueBatchSession.items=issueBatchSession.items.filter(row=>row.id!==id);issueBatchRender();issueDraft=true;
+}
+async function issueBatchRun(ids){
+ if(issueBatchSaving||!issueBatchSession)return;
+ issueBatchSaving=true;issueDraft=false;
+ ie('issueBatchDialog').classList.add('hidden');ie('issueBatchBackdrop').classList.add('hidden');
+ const failed=[];
+ try{
+  for(const id of ids){try{await saveWorkLedger(issueKind,[id])}catch(error){failed.push({id,message:String(error?.message||error).slice(0,180)})}}
+ }finally{issueBatchSaving=false}
+ if(failed.length){
+  issueBatchSession.failedIds=failed.map(row=>row.id);issueBatchSession.errors=failed;issueDraft=false;issueBatchRender();
+  ie('issueBatchDialog').classList.remove('hidden');ie('issueBatchBackdrop').classList.remove('hidden');
+  showToast(failed.length+'개 품목 저장 실패 · 실패 품목만 재시도할 수 있습니다.',true);return;
+ }
+ const count=ids.length;issueBatchSession=null;issueDraft=false;
+ ie('issueBatchForm').reset();ie('issueBatchRows').replaceChildren();issueMark();
+ showToast(count+'건의 불출 내역을 저장했습니다.');
+}
+async function issueBatchSubmit(event){
+ event.preventDefault();if(issueBatchSaving||!issueBatchSession)return;
+ if(blockWorkEdit(issueKind))return;
+ if(issueBatchSession.failedIds.length){await issueBatchRun([...issueBatchSession.failedIds]);return}
+ issueBatchSync();
+ const form=ie('issueBatchForm');if(!form.reportValidity())return;
+ const missing=issueBatchSession.items.findIndex(row=>!row.item);
+ if(missing>=0){showToast((missing+1)+'번째 품목명을 입력해주세요.',true);document.querySelectorAll('#issueBatchRows [data-field="item"]')[missing]?.focus();return}
+ if(!issueBatchSession.items.length){showToast('품목을 한 개 이상 추가해주세요.',true);return}
+ if(issueDirty||workLedgers[issueKind].baseline){showToast('기존 불출 변경사항을 먼저 저장해주세요.',true);return}
+ const session=issueBatchSession,rows=session.items.map(row=>({id:row.id,date:session.date,item:row.item,erp:row.erp,number:'',inspection:session.inspection||'',note:row.note||''}));
+ if(rows.some(row=>issueRows.some(existing=>existing.id===row.id))){showToast('중복 등록 키가 발견되었습니다. 다시 열어주세요.',true);issueBatchSession=null;return}
+ captureWorkBaseline(issueKind);issueRows.push(...rows);issueMark();issueDraft=false;
+ await issueBatchRun(rows.map(row=>row.id));
+}
+
+function openIssue(x){if(!x){issueBatchOpen();return}if(blockWorkEdit(issueKind))return;if(r38Cloud()&&!issueLoaded){showToast('불출 DB 조회 완료 후 등록해 주세요.',true);return}issueEdit=x?.id||null;const now=new Date();ie('issueDate').value=x?.date||[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');issueSetCategory(issueErpMap.has(x?.item)?'supply':'light',false);ie('issueItem').value=x?.item||'';ie('issueErp').value=x?issueCode(x):'';ie('issueNumber').value=x?.number||'';ie('issueInspection').value=x?.inspection||'';ie('issueNote').value=x?.note||'';issueDraft=false;ie('issueDialog').classList.remove('hidden');ie('issueBackdrop').classList.remove('hidden')}
 function closeIssue(force=false){if(issueDraft&&!force&&!confirm('저장하지 않은 내용을 취소하시겠습니까?'))return;issueDraft=false;ie('issueDialog').classList.add('hidden');ie('issueBackdrop').classList.add('hidden')}
 function issueMark(){issueDirty=true;refreshGlobalSaveIndicator();renderIssue()}
 function deleteIssue(x){if(blockWorkEdit(issueKind))return;if(!confirm('이 불출 내역을 삭제하시겠습니까?'))return;r35StageDelete(issueKind,x);issueRows=issueRows.filter(v=>v.id!==x.id);issueMark()}
 async function saveIssue(){await saveWorkLedger(issueKind)}
 function issueCSV(){const esc=v=>'"'+String(v||'').replace(/"/g,'""').replace(/^[=+@-]/,"'$&")+'"';const csv=[['요청일','품목','ERP 코드','출고이동요청번호','검정일자','비고'],...issueFiltered().map(x=>[x.date,x.item,issueCode(x),x.number,x.inspection,x.note])].map(x=>x.map(esc).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='불출내역.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 for(let i=1;i<=12;i++)ie('issueMonth').add(new Option(i+'월',String(i).padStart(2,'0')));
-ie('issueItem').addEventListener('input',()=>{ie('issueErp').value=issueLookup(ie('issueItem').value.trim())});ie('issueForm').addEventListener('input',()=>issueDraft=true);ie('issueForm').addEventListener('submit',e=>{e.preventDefault();if(blockWorkEdit(issueKind))return;const x={...issueRows.find(v=>v.id===issueEdit),id:issueEdit||r35Key(),date:ie('issueDate').value,item:ie('issueItem').value.trim(),erp:issueLookup(ie('issueItem').value.trim())||ie('issueErp').value,number:ie('issueNumber').value.trim(),inspection:ie('issueInspection').value,note:ie('issueNote').value.trim()};if(!x.item)return;captureWorkBaseline(issueKind);issueRows=issueRows.filter(v=>v.id!==x.id);issueRows.push(x);issueMark();closeIssue(true);showToast('불출 내역 반영 · 전체 저장을 눌러주세요.')});window.addEventListener('beforeunload',e=>{if(issueDirty||issueDraft){e.preventDefault();e.returnValue=''}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ie('issueDialog').classList.contains('hidden'))closeIssue()});renderIssue();
+ie('issueBatchForm').addEventListener('input',e=>{if(e.target.matches('[data-field="item"]')){const row=e.target.closest('.issue-batch-row');row.querySelector('[data-field="erp"]').value=issueBatchCode(row.querySelector('[data-field="category"]').value,e.target.value.trim())}issueBatchSync();if(!issueBatchSession?.failedIds.length)issueDraft=true});
+ie('issueBatchForm').addEventListener('change',e=>{if(e.target.matches('[data-field="category"]')){const row=e.target.closest('.issue-batch-row'),item=row.querySelector('[data-field="item"]'),erp=row.querySelector('[data-field="erp"]');item.value='';erp.value='';const list=row.querySelector('datalist');list.replaceChildren(...issueBatchNames(e.target.value).map(name=>{const option=document.createElement('option');option.value=name;return option}))}issueBatchSync();if(!issueBatchSession?.failedIds.length)issueDraft=true});
+ie('issueBatchForm').addEventListener('click',e=>{const remove=e.target.closest('[data-remove]');if(remove)issueBatchRemoveRow(remove.dataset.remove)});
+ie('issueBatchForm').addEventListener('submit',issueBatchSubmit);
+
+ie('issueItem').addEventListener('input',()=>{ie('issueErp').value=issueLookup(ie('issueItem').value.trim())});ie('issueForm').addEventListener('input',()=>issueDraft=true);ie('issueForm').addEventListener('submit',e=>{e.preventDefault();if(blockWorkEdit(issueKind))return;const x={...issueRows.find(v=>v.id===issueEdit),id:issueEdit||r35Key(),date:ie('issueDate').value,item:ie('issueItem').value.trim(),erp:issueLookup(ie('issueItem').value.trim())||ie('issueErp').value,number:ie('issueNumber').value.trim(),inspection:ie('issueInspection').value,note:ie('issueNote').value.trim()};if(!x.item)return;captureWorkBaseline(issueKind);issueRows=issueRows.filter(v=>v.id!==x.id);issueRows.push(x);issueMark();closeIssue(true);showToast('불출 내역 반영 · 전체 저장을 눌러주세요.')});window.addEventListener('beforeunload',e=>{if(issueDirty||issueDraft){e.preventDefault();e.returnValue=''}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ie('issueBatchDialog').classList.contains('hidden'))closeIssueBatch();else if(e.key==='Escape'&&!ie('issueDialog').classList.contains('hidden'))closeIssue()});renderIssue();
 </script><style>
 .module-tab[draggable=true]{cursor:grab}.module-tab[draggable=true]:active{cursor:grabbing}.module-tab.gfs-dragging{opacity:.4}.module-tab.gfs-drop-before{box-shadow:inset 4px 0 #2563eb!important}.module-tab.gfs-drop-after{box-shadow:inset -4px 0 #2563eb!important}.gfs-order-help{font-size:11px;color:#64748b;margin-top:6px}
 </style><script>
