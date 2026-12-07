@@ -266,6 +266,46 @@
 @media(min-width:1200px){.gfs-portal-home .gfs-home-shortcuts{grid-template-columns:repeat(7,minmax(0,1fr))!important}}
 @media(min-width:641px) and (max-width:1199px){.gfs-portal-home .gfs-home-shortcuts{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
 @media(max-width:640px){.gfs-portal-home .gfs-home-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+</style><style id="gfs-responsive-scale-system">
+:root{
+ --gfs-font:clamp(14px,calc(13px + .16vw),17px);
+ --gfs-title:clamp(19px,calc(17px + .28vw),25px);
+ --gfs-menu:clamp(13px,calc(12px + .12vw),16px);
+ --gfs-metric:clamp(22px,calc(20px + .42vw),32px);
+ --gfs-icon:clamp(17px,calc(15px + .22vw),23px);
+ --gfs-row:clamp(38px,calc(34px + .25vw),46px);
+ --gfs-control:clamp(40px,calc(38px + .25vw),46px);
+ --gfs-card-pad:clamp(10px,calc(8px + .32vw),18px);
+ --gfs-gap:clamp(8px,calc(6px + .35vw),16px);
+ --gfs-dialog-w:min(1100px,calc(100vw - 32px));
+}
+@media screen{
+ body{font-size:var(--gfs-font)}
+ #mainContainer{font-size:var(--gfs-font)}
+ #mainContainer :is(h1,h2,.text-2xl,.text-xl){font-size:var(--gfs-title)}
+ #mainContainer :is(button,input,select,textarea){font-size:inherit}
+ #mainContainer :is(button,input,select){min-height:var(--gfs-control)}
+ #mainContainer table :is(th,td){padding-block:clamp(5px,.48vw,10px)}
+ .gfs-portal-home :is(.gfs-portal-tile,.gd-panel){padding:var(--gfs-card-pad)}
+ .gfs-portal-home .module-icon{width:clamp(28px,2.2vw,44px);height:clamp(28px,2.2vw,44px);font-size:var(--gfs-icon)}
+ .gd-dashboard{gap:var(--gfs-gap)}
+ .gd-value{font-size:var(--gfs-metric)}
+ .gfs-settings-card{min-height:var(--gfs-row)}
+ :is(#defectModal,#replacementModal,#inventoryModal,#issueBatchDialog,#issueDialog,#top3Dialog){max-width:var(--gfs-dialog-w)}
+}
+@media screen and (min-width:1600px){
+ #mainContainer{--gfs-large-gap:clamp(12px,.8vw,22px)}
+ .gfs-portal-home .gfs-home-shortcuts{gap:var(--gfs-large-gap)}
+ .gd-dashboard{gap:var(--gfs-large-gap)}
+ .gd-panel{padding:clamp(14px,1vw,24px)}
+}
+@media screen and (max-height:820px) and (min-width:768px){
+ #mainContainer{padding-top:clamp(8px,1vh,14px)!important;padding-bottom:clamp(10px,1.2vh,18px)!important}
+ .gd-panel{padding-block:clamp(8px,1vh,14px)}
+}
+@media screen and (max-width:767px){
+ :root{--gfs-font:14px;--gfs-control:44px;--gfs-card-pad:9px;--gfs-gap:7px;--gfs-title:18px;--gfs-metric:clamp(18px,5vw,24px)}
+}
 </style></head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
