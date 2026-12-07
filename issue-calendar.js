@@ -99,7 +99,7 @@
     };
     const time = new Intl.DateTimeFormat('ko-KR',{dateStyle:'medium',timeStyle:'medium',timeZone:'Asia/Seoul'});
     $('issueCalSheet').href = SHEET+'/edit?gid='+GID+'#gid='+GID;
-    let calendar, lastSync, timer, active=false, loading=false, mobileView='month', mobileMonth=1, mobileWeek=0;
+    let calendar, lastSync, timer, active=false, dashboardActive=false, failed=false, loading=false, mobileView='month', mobileMonth=1, mobileWeek=0;
     const mobileControls=node('div','','issue-cal-mobile-mode');
     const monthSelect=document.createElement('select');monthSelect.setAttribute('aria-label','달력 월 선택');
     const weekSelect=document.createElement('select');weekSelect.setAttribute('aria-label','달력 주차 선택');
@@ -322,6 +322,7 @@
     async function refresh() {
         if (loading) return;
         loading=true;
+        failed=false;
         $('issueCalRefresh').disabled=true;
         $('issueCalStatus').textContent='원본 시트 확인 중…';
         try {
@@ -335,22 +336,22 @@
             $('issueCalStatus').textContent='';
             render();
         } catch (err) {
+            failed=true;
             $('issueCalStatus').textContent=(calendar?'마지막으로 읽은 내용입니다. ':'')+err.message;
         } finally {
             loading=false;
             $('issueCalRefresh').disabled=false;
+            window.gfsHomeDashboard?.queue();
         }
     }
 
-    function setActive(enabled) {
-        if (active===enabled) return;
-        active=enabled;
+    function updatePolling() {
         clearInterval(timer);
-        if (!active) return;
+        if (!active && !dashboardActive) return;
         if (!lastSync || Date.now()-lastSync>=60000) void refresh();
         timer=setInterval(()=>{if(!document.hidden)void refresh()},60000);
     }
-    document.addEventListener('visibilitychange',()=>{if(active&&!document.hidden&&(!lastSync||Date.now()-lastSync>=60000))void refresh()});
+    document.addEventListener('visibilitychange',()=>{if((active||dashboardActive)&&!document.hidden&&(!lastSync||Date.now()-lastSync>=60000))void refresh()});
     $('issueCalRefresh').addEventListener('click',refresh);
     $('issueCalSearch').addEventListener('input',render);
     $('issueCalFilter').addEventListener('change',render);
@@ -360,6 +361,30 @@
         shortcut.addEventListener('click',()=>$('issue-calendar-month-'+m)?.scrollIntoView({block:'start'}));
         $('issueCalShortcuts').append(shortcut);
     }
-    window.gfsIssueCalendar={setActive};
+    window.gfsIssueCalendar={
+        year: YEAR,
+        setActive(enabled) {
+            if (active===enabled) return;
+            active=enabled;
+            updatePolling();
+        },
+        setDashboardActive(enabled) {
+            if (dashboardActive===enabled) return;
+            dashboardActive=enabled;
+            updatePolling();
+        },
+        getPlan() {
+            return {entries:calendar?.entries, failed, loading};
+        },
+        showDate(date) {
+            const month = Number(date.slice(5,7));
+            mobileView='month';
+            mobileMonth=month;
+            mobileWeek=0;
+            syncMobileControls();
+            const target = $('issue-calendar-month-'+month);
+            if (target) target.scrollIntoView({block:'start'});
+        }
+    };
     setActive(!panel.classList.contains('hidden'));
 })();
