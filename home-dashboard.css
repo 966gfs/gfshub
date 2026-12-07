@@ -37,11 +37,11 @@ body.gfs-layout-admin .gd-admin{display:block}
 .gd-usage-body dl{flex:1;min-width:min(100%,176px);margin:0}
 .gd-usage-body dl div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #e2e8f0}
 .gd-usage-body dd{margin:0;font-weight:750}
-.gd-bars{display:grid;gap:10px;list-style:none;margin:0;padding:0}
-.gd-bars li{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr) auto;align-items:center;gap:8px}
-.gd-track{height:12px;border-radius:7px;background:#eff6ff}
-.gd-track div{height:100%;border-radius:inherit;background:#3b82f6}
-.gd-bars li:first-child .gd-track div{background:#059669}
+
+
+
+
+
 .gd-dialog{margin:auto;width:min(500px,calc(100% - 24px));border:1px solid #cbd5e1;border-radius:14px;background:white;padding:16px}
 .gd-dialog::backdrop{background:#0f172a70}
 .gd-layout-list{display:grid;gap:6px;margin-block:12px}
@@ -57,8 +57,6 @@ body.gfs-layout-admin .gd-admin{display:block}
     .gd-days{grid-template-columns:minmax(0,1fr)}
     .gd-panel{padding:11px}
     .gd-grid{gap:8px}
-    .gd-bars li{grid-template-columns:minmax(0,1fr) auto}
-    .gd-bars .gd-track{grid-column:1/-1;grid-row:2}
 }
 
 .gfs-home-shortcuts{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
