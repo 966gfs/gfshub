@@ -306,6 +306,45 @@
 @media screen and (max-width:767px){
  :root{--gfs-font:14px;--gfs-control:44px;--gfs-card-pad:9px;--gfs-gap:7px;--gfs-title:18px;--gfs-metric:clamp(18px,5vw,24px)}
 }
+</style><style id="gfs-work-screen-density">
+@media screen{
+:root{--gfs-font:clamp(13px,calc(12.5px + .08vw),15px);--gfs-title:clamp(18px,calc(17px + .12vw),21px);--gfs-menu:13px;--gfs-metric:clamp(21px,calc(20px + .16vw),26px);--gfs-icon:18px;--gfs-row:clamp(36px,calc(35px + .12vw),42px);--gfs-control:clamp(32px,calc(31px + .12vw),36px);--gfs-card-pad:clamp(9px,.55vw,13px);--gfs-gap:clamp(7px,.42vw,11px)}
+#mainContainer{font-size:var(--gfs-font)}
+#mainContainer>:is(#viewDefect,#viewCalc,#viewReplace,#viewInventory,#viewIssue,#viewShipment,#viewIssueCalendar){min-width:0}
+#mainContainer>:is(#viewDefect,#viewCalc,#viewReplace,#viewInventory,#viewIssue,#viewShipment,#viewIssueCalendar)>*+*{margin-top:10px!important}
+#mainContainer :is(#viewDefect,#viewCalc,#viewReplace,#viewInventory,#viewIssue,#viewShipment,#viewIssueCalendar) .readable-ledger thead th{font-size:13px!important;line-height:1.25!important;padding:8px 6px!important;white-space:nowrap}
+#mainContainer :is(#viewDefect,#viewCalc,#viewReplace,#viewInventory,#viewIssue,#viewShipment,#viewIssueCalendar) .readable-ledger tbody td{font-size:13px!important;line-height:1.35!important;padding:6px!important}
+#mainContainer :is(#viewDefect,#viewCalc,#viewReplace,#viewInventory,#viewIssue,#viewShipment,#viewIssueCalendar) .gfs-filter-meta :is(input,select,button){min-height:32px!important;height:36px!important;padding-block:5px!important}
+#mainContainer :is(#viewDefect,#viewReplace,#viewInventory,#viewIssue) [data-top3]{min-height:80px;padding:12px!important}
+#mainContainer .gfs-table-scroll{max-width:100%;overscroll-behavior:contain}
+#mainContainer table.gfs-column-layout{width:100%!important;min-width:0!important;table-layout:fixed}
+#mainContainer table.gfs-column-layout :is(th,td){overflow-wrap:break-word;word-break:keep-all}
+#mainContainer table.gfs-column-layout td:last-child>div{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:nowrap}
+#mainContainer table.gfs-column-layout td:last-child button{width:28px;height:28px;min-width:28px;min-height:28px;padding:2px!important}
+#mainContainer #viewInventory table.gfs-column-layout :is(th,td){padding:5px 7px!important}
+#mainContainer #viewInventory textarea,#mainContainer #viewInventory input[type=text]{min-height:30px!important;height:30px!important;padding:4px 7px!important}
+#mainContainer #viewDefect table.gfs-column-layout td img{max-width:44px!important;max-height:44px!important}
+#mainContainer #viewReplace table.gfs-column-layout :is(th,td):nth-child(5){white-space:nowrap!important}
+#mainContainer #viewReplace table.gfs-column-layout :is(th,td):nth-child(7){white-space:nowrap!important}
+#mainContainer #viewReplace table.gfs-column-layout :is(th,td):nth-child(8),#mainContainer #viewReplace table.gfs-column-layout :is(th,td):nth-child(9){white-space:nowrap!important}
+#mainContainer #viewIssue table.gfs-column-layout :is(th,td):is(:nth-child(1),:nth-child(3),:nth-child(5),:nth-child(6)){white-space:nowrap!important}
+#mainContainer #viewIssue table.gfs-column-layout :is(th,td):nth-child(2){width:22%!important}
+#mainContainer #viewIssue table.gfs-column-layout :is(th,td):nth-child(4){width:20%!important}
+#mainContainer #viewShipment .shipment-stats>div{min-height:80px;padding:12px!important}
+#mainContainer #viewShipment .shipment-stats strong{font-size:var(--gfs-metric)}
+.gfs-sidebar{width:clamp(190px,13vw,220px)}
+}
+@media screen and (min-width:1600px){
+:root{--gfs-font:14px;--gfs-title:21px;--gfs-row:46px;--gfs-control:36px;--gfs-gap:12px}
+#mainContainer :is(#viewDefect,#viewCalc,#viewReplace,#viewInventory,#viewIssue,#viewShipment,#viewIssueCalendar) .readable-ledger :is(th,td){font-size:14px!important}
+#mainContainer :is(#viewDefect,#viewReplace,#viewInventory,#viewIssue) [data-top3]{min-height:95px}
+#mainContainer table.gfs-column-layout td:last-child button{width:32px;height:32px;min-width:32px;min-height:32px}
+}
+@media screen and (min-width:768px) and (max-width:1450px){
+#mainContainer{padding-inline:clamp(10px,1.2vw,18px)!important}
+#mainContainer table.gfs-column-layout :is(th,td){padding-inline:5px!important}
+}
+#viewIssueCalendar .issue-cal-heading{font-size:inherit}
 </style></head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
