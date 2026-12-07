@@ -443,5 +443,5 @@
         }
     };
     setCalendar(selectedYear);
-    setActive(!panel.classList.contains('hidden'));
+    window.gfsIssueCalendar.setActive(!panel.classList.contains('hidden'));
 })();
