@@ -272,3 +272,9 @@ body.gfs-layout-admin .gd-admin{display:block}
  .gd-stock-metrics{grid-template-columns:1.2fr .8fr}
  .gd-stock-total{grid-column:auto}
 }
+
+@media screen and (min-width:1100px) and (min-height:860px){
+ .gd-top-section{display:flex;flex:1;flex-direction:column;min-height:0}
+ .gd-top3{grid-auto-rows:minmax(44px,1fr);align-content:stretch}
+ .gd-top3-row{align-self:stretch}
+}
