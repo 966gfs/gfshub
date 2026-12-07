@@ -335,7 +335,7 @@
             <nav id="gfsSidebarNav" aria-label="업무 사이드바"></nav>
         </aside>
         <section class="gfs-workspace-content">
-            <div class="gfs-breadcrumb"><button id="gfsBackHome" type="button"></button><span aria-hidden="true">/</span><span id="gfsBreadcrumb" aria-current="page"></span></div>
+            <div class="gfs-breadcrumb"><button id="gfsBackArrow" class="gfs-mobile-back" type="button" aria-label="이전 화면" title="이전 화면">←</button><button id="gfsBackHome" type="button"></button><span aria-hidden="true">/</span><span id="gfsBreadcrumb" aria-current="page"></span></div>
     <main id="mainContainer" class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 transition-all duration-300">
         
         <!-- Print Header -->
@@ -2961,6 +2961,19 @@
         function markInventoryModalDirty() {
             isInventoryModalDirty = true;
         }
+
+        window.gfsPortalNavigationGuard = {
+            hasUnsaved() {
+                return Boolean(document.getElementById('globalSaveButton')?.disabled || globalSaveResult === 'error' ||
+                    isDefectListDirty || isModalDirty || isCalcDirty || isReplacementListDirty ||
+                    isReplacementModalDirty || isInventoryListDirty || isInventoryModalDirty || issueDirty ||
+                    window.gfsShipment?.dirty());
+            },
+            confirm() {
+                if (!this.hasUnsaved()) return true;
+                return window.confirm('저장되지 않은 변경사항이 있습니다. 화면을 이동할까요? 입력 내용은 전체 저장 전까지 반영되지 않습니다.');
+            }
+        };
 
         // 창 닫기/새로고침 시 저장하지 않은 변경사항이 있으면 경고 알림창 띄우기
         window.addEventListener('beforeunload', function (e) {
@@ -5802,11 +5815,86 @@ let attempts=0;const start=()=>{if(r38Cloud()){load();return;}if(++attempts<30)s
  const activeKey=()=>Object.keys(ids).find(k=>source(k)&&source(k).getAttribute('aria-pressed')==='true')||'defect';
  function makeCard(key,isSide){const original=source(key);if(!original||original.hidden)return null;const copy=copyOf(original);if(!copy)return null;const button=document.createElement('button');button.type='button';button.className=isSide?'gfs-sidebar-link':'gfs-portal-tile';const style=getComputedStyle(original);button.style.setProperty('--accent',style.getPropertyValue('--accent'));button.style.setProperty('--tint',style.getPropertyValue('--tint'));const icon=original.querySelector('.module-icon');if(icon)button.append(icon.cloneNode(true));button.append(copy.cloneNode(true));if(isSide){button.title=copy.querySelector('strong')?.textContent?.trim()||'';button.setAttribute('aria-label',button.title);const mark=document.createElement('span');mark.className='gfs-sidebar-check';mark.setAttribute('aria-hidden','true');mark.textContent='✓';button.append(mark)}button.addEventListener('click',()=>window.switchTab&&window.switchTab(key));return button}
  function render(){const selected=activeKey();home.replaceChildren();side.replaceChildren();const heading=document.createElement('div');heading.className='gfs-portal-heading';const title=document.createElement('h2');title.textContent='\uC720\uB3C4\uB4F1 \uC81C\uC870 \uC885\uD569 \uAD00\uB9AC \uC2DC\uC2A4\uD15C';const hint=document.createElement('p');hint.textContent='\uC5C5\uBB34\uB97C \uC120\uD0DD\uD574 \uC2DC\uC791\uD558\uC138\uC694.';heading.append(title,hint);home.append(heading);const homeGroups=document.createElement('div');homeGroups.className='gfs-portal-groups';groups.forEach(group=>{const section=document.createElement('section');section.className='gfs-portal-group';const h=document.createElement('h3');h.textContent=group.name;section.append(h);const cards=document.createElement('div');cards.className='gfs-portal-cards';const sideGroup=document.createElement('section');sideGroup.className='gfs-sidebar-group';const sideHeading=document.createElement('h3');sideHeading.textContent=group.name;sideGroup.append(sideHeading);group.items.forEach(key=>{const card=makeCard(key,false),link=makeCard(key,true);if(card){card.classList.toggle('is-current',selected===key);cards.append(card)}if(link){link.classList.toggle('is-current',selected===key);sideGroup.append(link)}});if(cards.childElementCount){section.append(cards);homeGroups.append(section)}if(sideGroup.querySelector('.gfs-sidebar-link'))side.append(sideGroup)});const shortcuts=document.createElement('nav');shortcuts.className='gfs-home-shortcuts';shortcuts.setAttribute('aria-label','업무 바로가기');groups.flatMap(group=>group.items).forEach(key=>{const card=makeCard(key,false);if(card)shortcuts.append(card)});const shortcutTitle=document.createElement('h3');shortcutTitle.className='gfs-home-shortcuts-title';shortcutTitle.textContent='업무 바로가기';home.append(shortcutTitle,shortcuts);window.gfsHomeDashboard?.mount();const current=source(selected),label=copyOf(current)?.querySelector('strong')?.textContent||'';const parent=groups.find(g=>g.items.includes(selected));document.getElementById('gfsBreadcrumb').textContent=(parent?parent.name+' / ':'')+label}
- function showHome(){home.hidden=false;workspace.hidden=true;window.gfsHomeDashboard?.setHome(true)}
+ function showHome(){home.hidden=false;workspace.hidden=true;currentRoute='home';window.gfsHomeDashboard?.setHome(true)}
  function showWorkspace(key){if(!ids[key])return;home.hidden=true;workspace.hidden=false;window.gfsHomeDashboard?.setHome(false);render();requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')))}
- window.gfsShowMainHome=showHome;
- const oldSwitch=window.switchTab;if(typeof oldSwitch==='function')window.switchTab=function(key){const result=oldSwitch.apply(this,arguments);if(ids[key])showWorkspace(key);return result};
- document.getElementById('gfsBackHome').textContent='\u2302 \uBA54\uC778 \uD648';document.getElementById('gfsBackHome').addEventListener('click',showHome);
+ const isMobile=()=>matchMedia('(max-width:767px)').matches;
+ const oldSwitch=window.switchTab;
+ let currentRoute='home',routeSerial=0;
+ const scrollByRoute=new Map();
+ const routeState=key=>({gfsMobilePortal:true,key,id:++routeSerial});
+ function rememberScroll(){scrollByRoute.set(currentRoute,window.scrollY||0)}
+ function applyRoute(key,restoreScroll=true){
+     currentRoute=key;
+     if(key==='home')showHome();
+     else {if(typeof oldSwitch==='function')oldSwitch.call(window,key);showWorkspace(key)}
+     if(restoreScroll)requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo(0,scrollByRoute.get(key)||0)));
+ }
+ function navigateRoute(key,push=true){
+     if(key!=='home'&&!ids[key])return false;
+     if(key===currentRoute)return true;
+     if(isMobile()&&!window.gfsPortalNavigationGuard?.confirm())return false;
+     rememberScroll();
+     if(push&&isMobile())history.pushState(routeState(key),'',location.href);
+     applyRoute(key,true);
+     return true;
+ }
+ function closeTransientLayer(){
+     const dialog=[...document.querySelectorAll('dialog[open]')].at(-1);
+     if(dialog){
+         if(dialog.id==='shipmentEditor'&&window.gfsPortalNavigationGuard?.hasUnsaved()&&!window.gfsPortalNavigationGuard.confirm())return true;
+         dialog.close();
+         return true;
+     }
+     const modals=[
+         ['#defectModal','closeModal'],['#replacementModal','closeReplacementModal'],
+         ['#inventoryModal','closeInventoryModal'],['#settingsModal','closeSettingsModal'],
+         ['#dbConfigModal','closeDbConfigModal']
+     ];
+     for(const [selector,closeName] of modals){
+         const modal=document.querySelector(selector);
+         if(modal&&!modal.classList.contains('hidden')&&getComputedStyle(modal).display!=='none'){
+             window[closeName]?.();
+             return true;
+         }
+     }
+     const details=document.querySelector('details[open]');
+     if(details){details.open=false;return true}
+     const menu=document.getElementById('moduleVisibilityPanel');
+     if(menu&&!menu.hidden){menu.hidden=true;return true}
+     return false;
+ }
+ function restoreCurrentRouteEntry(){history.pushState(routeState(currentRoute),'',location.href)}
+ function handlePortalPop(event){
+     if(closeTransientLayer()){restoreCurrentRouteEntry();return}
+     const next=event.state?.gfsMobilePortal&&((event.state.key==='home')||ids[event.state.key])?event.state.key:'home';
+     if(next===currentRoute)return;
+     if(isMobile()&&!window.gfsPortalNavigationGuard?.confirm()){restoreCurrentRouteEntry();return}
+     rememberScroll();
+     applyRoute(next,true);
+ }
+ window.addEventListener('popstate',handlePortalPop);
+ window.gfsShowMainHome=()=>isMobile()?navigateRoute('home',true):showHome();
+ window.switchTab=function(key){
+     if(!ids[key])return typeof oldSwitch==='function'?oldSwitch.apply(this,arguments):undefined;
+     if(!isMobile()){
+         currentRoute=key;
+         const result=typeof oldSwitch==='function'?oldSwitch.apply(this,arguments):undefined;
+         showWorkspace(key);
+         return result;
+     }
+     return navigateRoute(key,true);
+ };
+ const backButton=document.getElementById('gfsBackArrow');
+ backButton?.addEventListener('click',()=>{
+     if(closeTransientLayer())return;
+     if(currentRoute==='home')return;
+     if(history.state?.gfsMobilePortal)history.back();
+     else navigateRoute('home',true);
+ });
+ const homeButton=document.getElementById('gfsBackHome');
+ homeButton.textContent='\u2302 \uBA54\uC778 \uD648';
+ homeButton.addEventListener('click',()=>isMobile()?navigateRoute('home',true):showHome());
+ if(isMobile())history.replaceState({gfsMobilePortal:true,key:'home',id:0},'',location.href);
  const collapsedKey='gfs.portal.sidebar.collapsed.v1',manualKey='gfs.portal.sidebar.manual.v1',toggle=document.getElementById('gfsSidebarToggle');let manual=null;try{manual=localStorage.getItem(manualKey);if(manual===null&&localStorage.getItem(collapsedKey)==='1'){manual='1';localStorage.setItem(manualKey,manual)}}catch(_){}
  function setToggleText(collapsed){toggle.setAttribute('aria-expanded',String(!collapsed));toggle.querySelector('.gfs-toggle-icon').textContent=collapsed?'›':'‹';toggle.querySelector('.gfs-toggle-label').textContent=collapsed?'\uC0AC\uC774\uB4DC\uBC14 \uD3BC\uCE58\uAE30':'\uC0AC\uC774\uB4DC\uBC14 \uC811\uAE30'}
  function applySidebar(){const width=workspace.getBoundingClientRect().width;if(width>0){const collapsed=manual==='1'?true:manual==='0'?false:width<1440,wasCollapsed=workspace.classList.contains('gfs-sidebar-collapsed');workspace.classList.toggle('gfs-sidebar-collapsed',collapsed);setToggleText(collapsed);if(wasCollapsed!==collapsed)window.dispatchEvent(new Event('resize'))}}
@@ -5991,4 +6079,70 @@ new MutationObserver(attach).observe(document.body,{childList:true,subtree:true}
 </style>
 <link rel="stylesheet" href="./home-dashboard.css?v=20261207-annual2">
 <script src="./home-dashboard.js?v=20261207-annual2"></script>
+<style id="gfs-mobile-density-navigation">
+@media screen and (max-width:767px){
+ .gfs-mobile-back{display:inline-grid;place-items:center;width:44px;min-width:44px;height:44px;padding:0;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#17385e;font-size:25px;font-weight:700;line-height:1}
+ .gfs-breadcrumb{position:sticky;top:0;z-index:38;display:flex;align-items:center;flex-wrap:nowrap;gap:7px;min-height:50px;margin:0 0 6px;padding:4px 6px;background:#f8fafc;border-bottom:1px solid #dbe4ee}
+ #gfsBackHome{min-height:44px;padding:6px 10px;white-space:nowrap}
+ #gfsBreadcrumb{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .gfs-workspace{padding:4px 6px calc(78px + env(safe-area-inset-bottom))!important;gap:6px!important}
+ .gfs-workspace-content{min-width:0}
+ #mainContainer{padding:8px 8px calc(86px + env(safe-area-inset-bottom))!important}
+ #mainContainer > :is(div,section)[id^="view"] > * + *{margin-top:8px!important}
+ .gfs-home-shortcuts{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important}
+ .gfs-home-shortcuts .gfs-portal-tile{min-height:68px;padding:5px 3px;gap:3px}
+ .gfs-home-shortcuts .module-icon{width:26px;height:26px;flex-basis:26px;font-size:14px}
+ .gfs-home-shortcuts .module-copy{display:block!important;min-width:0}
+ .gfs-home-shortcuts .module-copy strong{display:block;font-size:11px;line-height:1.22;word-break:keep-all;overflow-wrap:anywhere}
+ .gd-dashboard{margin-top:6px}
+ .gd-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px}
+ .gd-panel{padding:9px;border-radius:11px}
+ .gd-dashboard h3{font-size:17px}
+ .gd-dashboard h4{font-size:15px;line-height:1.3}
+ .gd-toolbar{gap:6px;padding:8px}
+ .gd-toolbar .gd-controls{gap:5px}
+ .gd-button{min-height:44px;padding:6px 8px;font-size:13px}
+ .gd-kpi{gap:4px}
+ .gd-kpi-name{font-size:12px}
+ .gd-value{font-size:clamp(18px,5vw,23px)}
+ .gd-kpi small,.gd-week,.gd-empty{font-size:11px;line-height:1.35}
+ .gd-plan,.gd-trend,.gd-use,.gd-annual-toolbar{grid-column:span 2}
+ .gd-plan-header{align-items:flex-start;gap:6px}
+ .gd-plan-header .gd-controls{width:100%;display:grid;grid-template-columns:44px minmax(0,1fr) 44px 76px;gap:4px}
+ .gd-plan-header .gd-controls .gd-button{min-width:0;min-height:44px;padding:4px;font-size:12px}
+ .gd-plan-header .gd-week{text-align:center;align-self:center}
+ .gd-days{grid-template-columns:minmax(0,1fr);gap:5px;margin-top:7px}
+ .gd-day{display:grid;grid-template-columns:78px minmax(0,1fr);align-items:start;gap:4px 7px;padding:6px}
+ .gd-day h5{grid-column:1;grid-row:auto;margin:0;font-size:12px;line-height:1.4}
+ .gd-day>.gd-empty,.gd-day>.gd-plan-item{grid-column:2;margin:0}
+ .gd-plan-item{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 6px;padding:5px 6px;font-size:12px;line-height:1.3}
+ .gd-plan-item strong{min-width:0;overflow-wrap:anywhere}
+ .gd-plan-item span{text-align:right;white-space:nowrap}
+ .gd-plan-item small{grid-column:1/-1}
+ .gd-plan-note{align-self:start}
+ .gd-annual-toolbar{align-items:flex-start;gap:6px;padding:8px}
+ .gd-annual-toolbar .gd-controls{gap:5px}
+ .gd-chart-labels{grid-template-columns:repeat(12,minmax(0,1fr));font-size:9px}
+ .gd-trend svg{max-height:135px}
+ .gd-usage-body{gap:10px}
+ .gd-ring{width:104px;height:104px}
+ .gd-ring strong{width:82px;height:82px;font-size:13px}
+ .gd-usage-body dl{min-width:150px}
+ #mainContainer .gfs-filter-panel{gap:6px!important;padding:8px!important}
+ #mainContainer .gfs-filter-panel :is(input,select){min-height:44px!important;max-width:100%;font-size:16px!important}
+ #mainContainer :is(#viewDefect,#viewReplace,#viewInventory,#viewIssue,#viewCalc,#viewShipment,#viewIssueCalendar) .gfs-filter-meta{gap:6px!important}
+ #mainContainer :is(#viewDefect,#viewReplace,#viewInventory,#viewIssue,#viewCalc,#viewShipment,#viewIssueCalendar) .gfs-filter-meta>*{min-width:0;max-width:100%}
+ #mainContainer table.gfs-mobile-cards tbody tr{gap:5px!important;margin-bottom:6px!important;padding:8px!important;border-radius:10px!important}
+ #mainContainer table.gfs-mobile-cards tbody tr td{padding:2px!important;font-size:13px!important;line-height:1.35!important}
+ #mainContainer table.gfs-mobile-cards tbody td::before{margin-bottom:2px;font-size:10px}
+ #mainContainer table.gfs-mobile-cards tbody td.gfs-mobile-primary{font-size:14px!important}
+ #mainContainer .gfs-mobile-toggle button{min-height:44px}
+ #mainContainer .gfs-table-scroll{max-height:none!important;overflow-x:auto!important;overflow-y:visible!important}
+ #mainContainer .gfs-sticky-table-wrap{max-height:none!important}
+ #mainContainer :is(#viewIssueCalendar,#viewShipment) :is(.issue-cal-mobile-mode,.shipment-filters){max-width:100%;min-width:0}
+ #mainContainer :is(#viewIssueCalendar,#viewShipment) table{max-width:100%}
+ #mainContainer :is(#viewIssueCalendar,#viewShipment) :is(button,input,select){min-height:44px}
+}
+@media screen and (min-width:768px){.gfs-mobile-back{display:none!important}}
+</style>
 </body></html>
