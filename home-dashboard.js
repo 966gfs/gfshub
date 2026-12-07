@@ -313,7 +313,7 @@
                 content.push(annualToolbar());
                 annualHeadingAdded=true;
             }
-            if(builders[key])content.push(...(builders[key]()??[]));
+            if(builders[key]){const built=builders[key]();if(built)content.push(built);}
             else if(allowed(key==='stock'?'replace':key))content.push(kpi(key,current,previous));
         }
         panels.replaceChildren(...content);
