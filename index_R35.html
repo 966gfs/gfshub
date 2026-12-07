@@ -5033,7 +5033,7 @@ async function r35Open(type){if(!window.gfsAuditActor?.()){alert('로그인 후 
 <style id="issue-batch-entry-style">
 #issueBatchDialog{position:fixed;z-index:50;top:50%;left:50%;width:min(1280px,calc(100vw - 32px));max-height:94dvh;transform:translate(-50%,-50%);box-sizing:border-box;border:1px solid #dbe4ee;border-radius:16px;background:#fff;box-shadow:0 24px 60px #0f172a40;color:#17385e}
 #issueBatchDialog.hidden{display:none!important}#issueBatchDialog:not(.hidden){display:flex!important;flex-direction:column}
-#issueBatchForm{display:flex;flex-direction:column;min-height:0;max-height:94dvh}
+#issueBatchForm{display:flex;flex-direction:column;min-height:0;height:auto;max-height:94dvh}
 #issueBatchForm :is(button,input,select){font:inherit}
 .issue-batch-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 20px 12px;border-bottom:1px solid #e2e8f0}
 .issue-batch-head h2{margin:0;font-size:20px;font-weight:800;color:#17385e}
@@ -5042,15 +5042,16 @@ async function r35Open(type){if(!window.gfsAuditActor?.()){alert('로그인 후 
 .issue-batch-common label,.issue-batch-field{display:grid;gap:5px;min-width:0;font-size:13px;font-weight:700;color:#334155}
 .issue-batch-common input,.issue-batch-field :is(input,select){width:100%;min-width:0;height:42px;box-sizing:border-box;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;font-size:14px}
 .issue-batch-common input:focus,.issue-batch-field :is(input,select):focus{outline:2px solid #93c5fd;outline-offset:1px}
-.issue-batch-list{display:flex;flex:1;flex-direction:column;min-height:0;padding:0 20px 12px}
+.issue-batch-list{display:flex;flex:0 1 auto;flex-direction:column;min-height:0;padding:0 20px 12px}
 .issue-batch-list-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0 9px}
 .issue-batch-list-head h3{margin:0;font-size:15px;font-weight:800}
 #issueBatchCount{font-size:13px;font-weight:750;color:#1d4ed8}
 #issueBatchRows{display:grid;gap:8px;min-height:0;max-height:calc(94dvh - 315px);overflow:auto;padding:1px 4px 4px 1px}
 .issue-batch-row{display:grid;grid-template-columns:minmax(130px,.72fr) minmax(240px,1.45fr) minmax(130px,.72fr) minmax(180px,1.05fr) 46px;align-items:end;gap:10px;padding:11px;border:1px solid #dbe4ee;border-radius:11px;background:#f8fafc}
-.issue-batch-field small{min-height:16px;font-size:11px;font-weight:600;color:#64748b}
-.issue-batch-row[data-status="saved"] .issue-batch-field small{color:#047857}
-.issue-batch-row[data-status="failed"] .issue-batch-field small{color:#b91c1c}
+.issue-batch-field-label{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;min-height:18px;line-height:1.2}
+.issue-batch-row-status{font-size:10px;font-weight:750;white-space:nowrap;color:#64748b}
+.issue-batch-row[data-status="saved"] .issue-batch-row-status{color:#047857}
+.issue-batch-row[data-status="failed"] .issue-batch-row-status{color:#b91c1c}
 .issue-batch-remove{display:flex;align-items:end}
 .issue-batch-remove button{width:42px;height:42px;border:1px solid #fecaca;border-radius:8px;background:#fff;color:#b91c1c;font-size:20px}
 #issueBatchAdd{align-self:flex-start;margin-top:8px;padding:8px 12px;border:1px solid #bfdbfe;border-radius:8px;background:#eff6ff;color:#1d4ed8;font-weight:750}
@@ -5072,7 +5073,8 @@ async function r35Open(type){if(!window.gfsAuditActor?.()){alert('로그인 후 
  #issueBatchRows{max-height:calc(100dvh - 330px)}
  .issue-batch-row{grid-template-columns:minmax(0,1fr);gap:7px;padding:9px}
  .issue-batch-field{grid-template-columns:minmax(84px,26%) minmax(0,1fr);align-items:center;gap:8px;font-size:12px}
- .issue-batch-field small{grid-column:2;min-height:0}
+ .issue-batch-field-label{align-items:flex-start;flex-direction:column;gap:2px}
+ .issue-batch-row-status{font-size:10px;white-space:normal}
  .issue-batch-remove{justify-content:flex-end}
  .issue-batch-remove button{width:44px;height:40px}
  .issue-batch-footer{padding:9px 12px calc(9px + env(safe-area-inset-bottom))}
@@ -5109,18 +5111,17 @@ function issueBatchRender(focusId){
  for(const entry of session.items){
   const failed=locked&&session.failedIds.includes(entry.id),row=document.createElement('div');row.className='issue-batch-row';row.dataset.id=entry.id;row.dataset.status=locked?(failed?'failed':'saved'):'draft';
   const category=document.createElement('select');category.dataset.field='category';category.setAttribute('aria-label','품목 구분');category.add(new Option('유도등','light'));category.add(new Option('소모품','supply'));category.value=entry.category||'light';category.disabled=locked;
-  const categoryField=document.createElement('label');categoryField.className='issue-batch-field';categoryField.append(document.createTextNode('품목 구분'),category);
-  const status=document.createElement('small');status.textContent=locked?(failed?'저장 실패 · 재시도 대기':'저장 완료'):'';
-  categoryField.append(status);
+  const fieldLabel=(text,statusText='')=>{const label=document.createElement('span');label.className='issue-batch-field-label';label.append(document.createTextNode(text));if(statusText){const badge=document.createElement('small');badge.className='issue-batch-row-status';badge.textContent=statusText;label.append(badge)}return label};
+  const categoryField=document.createElement('label');categoryField.className='issue-batch-field';categoryField.append(fieldLabel('품목 구분',locked?(failed?'실패':'저장 완료'):''),category);
   const item=document.createElement('input');item.dataset.field='item';item.required=true;item.placeholder='품목 선택 또는 직접 입력';item.value=entry.item||'';item.disabled=locked;item.setAttribute('aria-label','품목명');
   const list=document.createElement('datalist');list.id='issueBatchSuggest-'+entry.id;
   for(const name of issueBatchNames(category.value)){const option=document.createElement('option');option.value=name;list.append(option)}
   item.setAttribute('list',list.id);
-  const itemField=document.createElement('label');itemField.className='issue-batch-field';itemField.append(document.createTextNode('품목명 *'),item,list);
+  const itemField=document.createElement('label');itemField.className='issue-batch-field';itemField.append(fieldLabel('품목명 *'),item,list);
   const erp=document.createElement('input');erp.dataset.field='erp';erp.readOnly=true;erp.value=issueBatchCode(category.value,item.value);erp.placeholder='자동 입력';erp.setAttribute('aria-label','ERP 코드');
-  const erpField=document.createElement('label');erpField.className='issue-batch-field';erpField.append(document.createTextNode('ERP 코드'),erp);
+  const erpField=document.createElement('label');erpField.className='issue-batch-field';erpField.append(fieldLabel('ERP 코드'),erp);
   const note=document.createElement('input');note.dataset.field='note';note.value=entry.note||'';note.placeholder='개별 비고';note.disabled=locked;note.setAttribute('aria-label','개별 비고');
-  const noteField=document.createElement('label');noteField.className='issue-batch-field';noteField.append(document.createTextNode('비고'),note);
+  const noteField=document.createElement('label');noteField.className='issue-batch-field';noteField.append(fieldLabel('비고'),note);
   const removeWrap=document.createElement('div');removeWrap.className='issue-batch-remove';
   const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='품목 삭제';remove.setAttribute('aria-label','품목 삭제');remove.dataset.remove=entry.id;remove.disabled=locked;removeWrap.append(remove);
   row.append(categoryField,itemField,erpField,noteField,removeWrap);host.append(row);
