@@ -1,6 +1,6 @@
 .gd-dashboard,.gd-dialog{color:#17385e;overflow-wrap:anywhere}
 .gd-dashboard{margin-top:20px}
-.gd-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}
+.gd-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:0}
 .gd-panel{min-width:0;background:#fff;border:1px solid #dbe4ee;border-radius:14px;padding:16px;box-shadow:0 3px 12px #0f172a08}
 .gd-toolbar,.gd-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .gd-toolbar{justify-content:space-between}
@@ -14,11 +14,8 @@
 .gd-button:hover:not(:disabled){background:#f1f7ff;border-color:#84a8d1}
 .gd-admin{display:none}
 body.gfs-layout-admin .gd-admin{display:block}
-.gd-kpi{display:grid;align-content:start;gap:5px;text-align:left}
-.gd-kpi-name{font-weight:700}
-.gd-value{font-size:clamp(18px,2.3vw,30px);line-height:1.2;font-weight:800;color:#1d4ed8}
-.gd-stock .gd-value,.gd-use dd{color:#047857}
-.gd-defect .gd-value,.gd-trend .gd-emphasis{color:#be123c}
+.gd-use dd{color:#047857}
+.gd-trend .gd-emphasis{color:#be123c}
 .gd-plan{grid-column:span 4}
 .gd-trend,.gd-use{grid-column:span 2}
 .gd-days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}

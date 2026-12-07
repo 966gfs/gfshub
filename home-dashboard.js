@@ -14,19 +14,12 @@
         return year+'년 '+(1+Math.round((start-monday(year+'-01-04'))/week))+'주차';
     }
     const range = start => iso(start)+' ~ '+iso(start+6*day);
-    const monthStart = date => {const value=new Date(typeof date==='number'?date:date+'T00:00:00Z');return Date.UTC(value.getUTCFullYear(),value.getUTCMonth(),1);};
     const shiftMonth = (start,offset) => {const value=new Date(start);return Date.UTC(value.getUTCFullYear(),value.getUTCMonth()+offset,1);};
-    const monthRange = start => iso(start)+' ~ '+iso(shiftMonth(start,1)-day);
-    const monthLabel = start => {const value=new Date(start);return value.getUTCFullYear()+'년 '+(value.getUTCMonth()+1)+'월';};
-    const monthKey = start => {const value=new Date(start);return String(value.getUTCFullYear()).slice(-2)+'/'+String(value.getUTCMonth()+1).padStart(2,'0');};
-    const inMonth = (date,start) => Boolean(date && date >= iso(start) && date < iso(shiftMonth(start,1)));
     const qty = n => Number(n) || 0;
-    const sum = (rows,key) => rows.reduce((total,row) => total+qty(row[key]),0);
     const ratio = (a,b) => b>0 ? 100*a/b : null;
     const percent = n => n===null ? '집계 대상 없음' : fmt.format(n)+'%';
     const layoutKey = 'gfs_dashboard_layout_v1';
     const sections = {
-        issue:'불출 요청', replace:'표시면 교체', stock:'잔여재고 활용률', defect:'불량률',
         plan:'주간 불출 계획', trend:'연간 불량 현황', use:'표시면 재사용 가능 재고 현황'
     };
     const defaults = Object.keys(sections);
@@ -60,22 +53,12 @@
         replace:{tab:'tabReplaceBtn',view:'viewReplace'},
         defect:{tab:'tabDefectBtn',view:'viewDefect'}
     };
-    let selected=monday(today()), selectedMonth=monthStart(today()), selectedAnnualYear=Number(today().slice(0,4)), pending=false;
+    let selected=monday(today()), selectedAnnualYear=Number(today().slice(0,4)), pending=false;
     const root=el('section','','gd-dashboard no-print');
-    root.setAttribute('aria-label','월간 제조 업무 현황');
+    root.setAttribute('aria-label','주간 불출 계획 및 연간 제조 실적');
     root.setAttribute('aria-live','off');
-    const toolbar=el('div','','gd-panel gd-toolbar');
-    const heading=el('div');
-    const periodText=el('p','','gd-week');
-    periodText.setAttribute('aria-live','polite');
-    heading.append(el('h3','월간 제조 업무 현황'),periodText);
-    const controls=el('div','','gd-controls');
     const panels=el('div','','gd-grid');
-    root.append(toolbar,panels);
-    toolbar.append(heading,controls);
-    controls.append(button('이전 달',()=>changeMonth(shiftMonth(selectedMonth,-1))),
-        button('이번 달',()=>changeMonth(monthStart(today()))),
-        button('다음 달',()=>changeMonth(shiftMonth(selectedMonth,1))));
+    root.append(panels);
 
     function mount() {
         $('gfsPortalHome').append(root);
@@ -90,10 +73,6 @@
     }
     function changeWeek(start) {
         selected=start;
-        render();
-    }
-    function changeMonth(start) {
-        selectedMonth=start;
         render();
     }
     function changeAnnualYear(year) {
@@ -116,34 +95,7 @@
     function allowed(key) {
         return !$(ledger[key].tab).hidden;
     }
-    function aggregate(start) {
-        const issues=allowed('issue') && dataState.issue==='ready' ? issueRows.filter(row=>inMonth(row.date,start)) : null;
-        const changes=allowed('replace') && dataState.replace==='ready' ? replacements.filter(row=>inMonth(row.requestDate,start)) : null;
-        const quality=allowed('defect') && dataState.defect==='ready' ? defects.filter(row=>inMonth(row.date,start)) : null;
-        const total=changes ? sum(changes,'qty') : null;
-        const used=changes ? sum(changes.filter(row=>normalizeStockText(row.useRemainingStock)==='사용'),'qty') : null;
-        const produced=quality ? sum(quality,'prodQty') : null;
-        const rejected=quality ? sum(quality,'defectQty') : null;
-        return {issues,changes,total,used,produced,rejected,
-            issue:issues?.length??null, replace:changes?.length??null, stock:ratio(used,total), defect:ratio(rejected,produced)};
-    }
     const statusText = key => dataState[key]==='error' ? '조회 실패' : '조회 중';
-    function delta(value,previous,rate) {
-        if (value===null || previous===null) return '전월 비교 없음';
-        const diff=Number((value-previous).toFixed(2));
-        return '전월 대비 '+(diff>0?'+':'')+fmt.format(diff)+(rate?' %p':'건');
-    }
-    function kpi(key,current,previous) {
-        const target=key==='stock'?'replace':key;
-        const rate=key==='stock'||key==='defect';
-        const value=current[key];
-        const state=dataState[target];
-        const card=el('article','','gd-panel gd-kpi gd-'+key);
-        card.append(el('span',sections[key],'gd-kpi-name'),
-            el('strong',state==='ready'?(rate?percent(value):fmt.format(value)+'건'):statusText(target),'gd-value'),
-            el('small',delta(value,previous[key],rate)));
-        return card;
-    }
     function panel(key) {
         const node=el('section','','gd-panel gd-'+key);
         node.append(el('h4',sections[key]));
@@ -344,8 +296,6 @@
     function render() {
         if ($('gfsPortalHome').hidden) return;
         syncCalendar();
-        periodText.textContent=monthLabel(selectedMonth)+' · '+monthRange(selectedMonth);
-        const current=aggregate(selectedMonth), previous=aggregate(shiftMonth(selectedMonth,-1));
         const yearDefects=annualDefects(selectedAnnualYear);
         refreshShortcutMetrics(yearDefects);
         const {order,hidden}=readLayout();
@@ -355,12 +305,11 @@
         let annualHeadingAdded=false;
         for(const key of order){
             if(hidden.includes(key))continue;
-            if(!annualHeadingAdded&&key==='trend'&&allowed('defect')){
+            if(!annualHeadingAdded&&((key==='trend'&&allowed('defect'))||(key==='use'&&allowed('replace')))){
                 content.push(annualToolbar());
                 annualHeadingAdded=true;
             }
             if(builders[key]){const built=builders[key]();if(built)content.push(built);}
-            else if(allowed(key==='stock'?'replace':key))content.push(kpi(key,current,previous));
         }
         panels.replaceChildren(...content);
     }
