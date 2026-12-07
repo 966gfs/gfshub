@@ -263,6 +263,9 @@
  .gfs-shortcut-value{font-size:16px}
  .gfs-shortcut-action{font-size:11px}
 }
+@media(min-width:1200px){.gfs-portal-home .gfs-home-shortcuts{grid-template-columns:repeat(7,minmax(0,1fr))!important}}
+@media(min-width:641px) and (max-width:1199px){.gfs-portal-home .gfs-home-shortcuts{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+@media(max-width:640px){.gfs-portal-home .gfs-home-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 </style></head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
@@ -5758,7 +5761,7 @@ let attempts=0;const start=()=>{if(r38Cloud()){load();return;}if(++attempts<30)s
 <link rel="stylesheet" href="./shipment-management.css">
 <script src="./vendor/pdfjs-4.10.38/pdf.min.js"></script>
 <script src="./shipment-pdf.js"></script>
-<script src="./shipment-management.js?v=20261207-shortcut-metrics1"></script>
+<script src="./shipment-management.js?v=20261207-shortcut-metrics2"></script>
 <link rel="stylesheet" href="./issue-calendar.css?v=20261207-print">
 <script src="./issue-calendar.js?v=20261207-multiyear4"></script>
 <style id="gfs-module-menu-responsive">
