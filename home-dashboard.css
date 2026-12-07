@@ -80,3 +80,67 @@ body.gfs-layout-admin .gd-admin{display:block}
 .gd-annual-toolbar{grid-column:span 4}
 .gd-year-label{min-width:58px;text-align:center;font-size:16px}
 @media(max-width:900px){.gd-annual-toolbar{grid-column:span 2}}
+
+
+/* Desktop home dashboard: fit the overview without changing data layout. */
+@media screen and (min-width:1100px){
+ #headerContainer{padding-block:7px!important}
+ .gfs-portal-home{padding-top:6px!important;padding-bottom:16px!important}
+ .gfs-portal-heading{margin-bottom:5px}
+ .gfs-portal-heading h2{font-size:29px;line-height:1.18}
+ .gfs-home-shortcuts-title{margin:0 0 4px;font-size:16px;line-height:1.25}
+ .gfs-home-shortcuts{gap:6px}
+ .gfs-home-shortcuts .gfs-portal-tile{min-height:58px;padding:5px;gap:3px}
+ .gfs-home-shortcuts .module-icon{width:25px;height:25px;flex-basis:25px;font-size:14px}
+ .gfs-home-shortcuts .module-copy strong{font-size:12px;line-height:1.2}
+ .gd-dashboard{margin-top:6px}
+ .gd-panel{padding:11px}
+ .gd-grid{gap:8px;margin-top:8px}
+ .gd-toolbar{padding:7px 10px}
+ .gd-dashboard h3{font-size:18px;line-height:1.2}
+ .gd-dashboard h4{font-size:15px;line-height:1.2}
+ .gd-dashboard :is(h3,h4,h5){margin-bottom:3px}
+ .gd-week,.gd-kpi small,.gd-empty{font-size:12px}
+ .gd-kpi{gap:3px}
+ .gd-kpi-name{font-size:14px}
+ .gd-value{font-size:clamp(18px,1.65vw,24px);line-height:1.15}
+ .gd-plan-header{gap:5px}
+ .gd-days{gap:5px;margin-top:6px}
+ .gd-day{padding:6px}
+ .gd-day h5{font-size:14px;line-height:1.2}
+ .gd-plan-item{gap:2px;padding:5px;margin-top:4px;font-size:12px;line-height:1.3}
+ .gd-annual-toolbar{padding:7px 10px}
+ .gd-year-label{font-size:14px}
+ .gd-trend svg{max-height:150px;margin-top:4px}
+ .gd-chart-labels{font-size:11px}
+ .gd-usage-body{gap:10px;padding-top:4px}
+ .gd-ring{width:104px;height:104px}
+ .gd-ring strong{width:82px;height:82px;font-size:13px}
+ .gd-usage-body dl div{padding:4px 0}
+}
+@media screen and (min-width:1100px) and (max-height:950px){
+ #headerContainer{padding-block:4px!important}
+ .gfs-portal-home{padding-top:3px!important;padding-bottom:8px!important}
+ .gfs-portal-heading{margin-bottom:3px}
+ .gfs-portal-heading h2{font-size:27px;line-height:1.12}
+ .gfs-home-shortcuts-title{margin-bottom:3px}
+ .gfs-home-shortcuts .gfs-portal-tile{min-height:50px;padding:4px;gap:2px}
+ .gfs-home-shortcuts .module-icon{width:22px;height:22px;flex-basis:22px;font-size:12px}
+ .gd-dashboard{margin-top:3px}
+ .gd-grid{gap:6px;margin-top:6px}
+ .gd-panel{padding:9px}
+ .gd-toolbar,.gd-annual-toolbar{padding:5px 8px}
+ .gd-kpi-name{font-size:13px}
+ .gd-value{font-size:21px;line-height:1.12}
+ .gd-kpi small,.gd-week,.gd-empty{font-size:11px}
+ .gd-days{gap:4px;margin-top:4px}
+ .gd-day{padding:5px}
+ .gd-day h5{font-size:13px}
+ .gd-plan-item{padding:4px;font-size:11.5px;line-height:1.25}
+ .gd-trend svg{max-height:112px;margin-top:3px}
+ .gd-chart-labels{font-size:10px}
+ .gd-usage-body{gap:8px;padding-top:2px}
+ .gd-ring{width:86px;height:86px}
+ .gd-ring strong{width:68px;height:68px;padding:5px;font-size:12px}
+ .gd-usage-body dl div{padding:3px 0}
+}

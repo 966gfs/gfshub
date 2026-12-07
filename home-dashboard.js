@@ -163,13 +163,7 @@
         node.prepend(planHeader);
         const calendar=window.gfsIssueCalendar;
         const grid=el('div','','gd-days');
-        const link=button('불출 달력 바로가기',()=>{
-            const date=Array.from({length:5},(_,i)=>iso(selected+i*day)).find(date=>calendar?.getPlan(Number(date.slice(0,4))).entries);
-            window.switchTab('issueCalendar');
-            if(date)requestAnimationFrame(()=>calendar.showDate(date));
-        });
-        link.disabled=$('tabIssueCalendarBtn').hidden;
-        node.append(link,grid);
+        node.append(grid);
         for (const [i,label] of ['월','화','수','목','금'].entries()) {
             const date=iso(selected+i*day);
             const feed=calendar?.getPlan(Number(date.slice(0,4)));
