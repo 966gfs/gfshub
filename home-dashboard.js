@@ -162,6 +162,7 @@
         planHeader.append(planControls);
         node.prepend(planHeader);
         const calendar=window.gfsIssueCalendar;
+        const calendarAvailable=!$('tabIssueCalendarBtn').hidden;
         const grid=el('div','','gd-days');
         node.append(grid);
         for (const [i,label] of ['월','화','수','목','금'].entries()) {
@@ -173,7 +174,7 @@
             const items=feed?.entries?.filter(item=>item.date===date)??[];
             const notes=feed?.notes?.filter(item=>item.date===date).map(item=>item.text)??[];
             let message='';
-            if (link.disabled || !feed) message='연동 대상 기간 아님';
+            if (!calendarAvailable || !feed) message='연동 대상 기간 아님';
             else if (feed.failed) message='조회 실패';
             else if (!feed.entries) message='조회 중';
             else if (!items.length&&!notes.length) message='등록된 일정 없음';
