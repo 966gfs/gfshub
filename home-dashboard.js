@@ -27,7 +27,7 @@
     const layoutKey = 'gfs_dashboard_layout_v1';
     const sections = {
         issue:'불출 요청', replace:'표시면 교체', stock:'잔여재고 활용률', defect:'불량률',
-        plan:'주간 불출 계획', trend:'연간 불량률 추이', use:'표시면 잔여재고 활용 현황'
+        plan:'주간 불출 계획', trend:'연간 불량 현황', use:'표시면 재사용 가능 재고 현황'
     };
     const defaults = Object.keys(sections);
     function readLayout() {
@@ -200,7 +200,7 @@
     function annualToolbar() {
         const node=el('section','','gd-panel gd-toolbar gd-annual-toolbar');
         const heading=el('div');
-        heading.append(el('h3','연간 제조 실적 현황'),el('p',annualRange(selectedAnnualYear)+' 누적','gd-week'));
+        heading.append(el('h3','연간 제조 실적 현황'),el('p','연도 선택은 불량 현황에만 적용 · '+annualRange(selectedAnnualYear),'gd-week'));
         const controls=el('div','','gd-controls');
         controls.append(button('이전 해',()=>changeAnnualYear(selectedAnnualYear-1)),
             el('strong',selectedAnnualYear+'년','gd-year-label'),
@@ -225,70 +225,81 @@
         });
         let last={produced:0,rejected:0,value:null};
         for(const item of months) if(item.produced!==null) last=item;
-        return {months,...last};
+        const byItem=new Map();
+        for(const row of rows){
+            const item=String(row.itemType||'').trim(),amount=qty(row.defectQty);
+            if(!item||amount<=0)continue;
+            byItem.set(item,(byItem.get(item)||0)+amount);
+        }
+        const top=[...byItem].map(([item,quantity])=>({item,quantity})).sort((a,b)=>b.quantity-a.quantity||a.item.localeCompare(b.item,'ko')).slice(0,3);
+        return {months,...last,top};
     }
-    function annualReplacements(year) {
-        if(dataState.replace!=='ready') return null;
-        const currentYear=Number(today().slice(0,4));
-        const end=year<currentYear?year+'-12-31':year===currentYear?today():null;
-        const rows=end?replacements.filter(row=>row.requestDate>=year+'-01-01'&&row.requestDate<=end):[];
-        const total=sum(rows,'qty');
-        const used=sum(rows.filter(row=>normalizeStockText(row.useRemainingStock)==='사용'),'qty');
-        return {total,used,stock:ratio(used,total)};
+    function addTopRows(container,items,{tone='red',empty='등록 품목 없음'}={}) {
+        const list=el('div','','gd-top3');
+        if(!items.length){list.append(el('p',empty,'gd-empty'));container.append(list);return;}
+        const max=Math.max(1,...items.map(item=>item.quantity));
+        for(const [i,item] of items.entries()){
+            const row=el('div','','gd-top3-row');
+            const rank=el('span',String(i+1),'gd-top3-rank');
+            const label=el('strong',item.item,'gd-top3-name');
+            const amount=el('span',fmt.format(item.quantity)+' EA','gd-top3-amount');
+            const track=el('span','','gd-top3-track');
+            const bar=el('span','','gd-top3-bar gd-top3-'+tone);
+            bar.style.width=(100*item.quantity/max)+'%';
+            track.append(bar);
+            row.append(rank,label,amount,track);
+            list.append(row);
+        }
+        container.append(list);
     }
     function trend(data) {
         const node=panel('trend');
-        if(!data) {node.append(el('p',statusText('defect')));return node;}
-        node.append(el('p',percent(data.value)+' · 누적 불량 '+fmt.format(data.rejected)+' / 생산 '+fmt.format(data.produced),'gd-emphasis'));
-        const samples=data.months;
-        const max=Math.max(1,...samples.map(item=>item.value??0));
-        const svg=(tag,attrs)=>{
-            const item=document.createElementNS('http://www.w3.org/2000/svg',tag);
-            for(const [name,value] of Object.entries(attrs)) item.setAttribute(name,value);
-            return item;
-        };
-        const chart=svg('svg',{viewBox:'0 0 400 116',role:'img','aria-label':'선택 연도 월별 누적 불량률, 각 점에 누적 분자와 분모 표시'});
-        const labels=el('div','','gd-chart-labels');
-        let prior;
-        for (const [i,data] of samples.entries()) {
-            const xx=25+i*(350/11);
-            chart.append(svg('line',{x1:xx,y1:10,x2:xx,y2:105,stroke:'#e2e8f0'}));
-            const detail=selectedAnnualYear+'년 '+data.month+'월 누적 · '+(data.value===null?'집계 기간 아님':percent(data.value)+' · 불량 '+fmt.format(data.rejected)+' / 생산 '+fmt.format(data.produced));
-            const label=el('span',data.month+'월');
-            label.title=detail;
-            labels.append(label);
-            if(data.value===null){prior=null;continue;}
-            const yy=105-data.value/max*88;
-            if(prior)chart.append(svg('line',{x1:prior.x,y1:prior.y,x2:xx,y2:yy,stroke:'#be123c','stroke-width':3}));
-            const dot=svg('circle',{cx:xx,cy:yy,r:i===11?7:5,fill:'#be123c',tabindex:0,'aria-label':detail});
-            const title=svg('title',{});
-            title.textContent=detail;
-            dot.append(title);
-            chart.append(dot);
-            prior={x:xx,y:yy};
+        node.classList.add('gd-summary-card','gd-defect-summary');
+        if(!data){node.append(el('p',statusText('defect'),'gd-empty'));return node;}
+        const metrics=el('div','','gd-summary-metrics gd-defect-metrics');
+        const rate=data.value===null?null:Math.max(0,Math.min(100,data.value));
+        const ring=el('div','','gd-summary-ring gd-defect-ring');
+        ring.style.setProperty('--share',(rate??0)+'%');
+        ring.setAttribute('role','img');
+        ring.setAttribute('aria-label','연간 누적 불량률 '+percent(data.value));
+        ring.append(el('strong',percent(data.value),'gd-summary-ring-label'));
+        const stats=el('dl','','gd-summary-stats');
+        const values=[['총 생산 수량',data.produced]];
+        if(data.produced>=data.rejected)values.push(['정상 수량',data.produced-data.rejected]);
+        values.push(['불량 수량',data.rejected]);
+        for(const [label,value] of values){
+            const row=el('div');
+            row.append(el('dt',label),el('dd',fmt.format(value)+' EA'));
+            stats.append(row);
         }
-        node.append(chart,labels);
+        metrics.append(ring,stats);
+        const top=el('section','','gd-top-section');
+        top.append(el('h5','불량 발생 품목 TOP 3','gd-top-title'));
+        addTopRows(top,data.top||[],{tone:'red',empty:'불량 등록 내역 없음'});
+        node.append(metrics,top);
         return node;
     }
-    function usage(data) {
+    function usage() {
         const node=panel('use');
-        if(!data) {node.append(el('p',statusText('replace')));return node;}
-        const total=data.total??0;
-        const used=data.used??0;
-        const stock=data.stock;
-        node.append(el('p',selectedAnnualYear+'년 누적 기준','gd-week'));
-        const body=el('div','','gd-usage-body');
-        const ring=el('div','','gd-ring');
-        ring.style.setProperty('--used',(stock??0)+'%');
-        ring.append(el('strong',percent(stock)));
-        const totals=el('dl');
-        for (const [label,amount] of [['총 교체 요청 수량',total],['잔여재고 사용 수량',used],['잔여재고 미사용 수량',total-used]]) {
-            const row=el('div');
-            row.append(el('dt',label),el('dd',fmt.format(amount)+' EA'));
-            totals.append(row);
-        }
-        body.append(ring,totals);
-        node.append(body);
+        node.classList.add('gd-summary-card','gd-stock-summary');
+        if(dataState.replace!=='ready'){node.append(el('p',statusText('replace'),'gd-empty'));return node;}
+        const rows=aggregateRemainingStock(replacements).filter(row=>Number(row.currentQty)>0)
+            .sort((a,b)=>Number(b.currentQty)-Number(a.currentQty)||a.item.localeCompare(b.item,'ko')||a.type.localeCompare(b.type,'ko'));
+        const total=rows.reduce((value,row)=>value+Number(row.currentQty||0),0);
+        const metrics=el('div','','gd-stock-metrics');
+        const totalStat=el('div','','gd-stock-total');
+        totalStat.append(el('span','총 재사용 가능 재고'),el('strong',fmt.format(total)+' EA'));
+        const countStat=el('div','','gd-stock-stat');
+        countStat.append(el('span','보유 품목 수'),el('strong',fmt.format(rows.length)+' 종'));
+        const leader=rows[0];
+        const leadStat=el('div','','gd-stock-stat gd-stock-leader');
+        leadStat.append(el('span','최다 보유 품목'),el('strong',leader?leader.item+' · '+leader.type:'없음'));
+        metrics.append(totalStat,countStat,leadStat);
+        const top=el('section','','gd-top-section');
+        top.append(el('h5','보유 재고 품목 TOP 3','gd-top-title'));
+        const topRows=rows.slice(0,3).map(row=>({item:row.item+' · '+row.type,quantity:Number(row.currentQty)}));
+        addTopRows(top,topRows,{tone:'green',empty:'보유 재고 없음'});
+        node.append(metrics,top);
         return node;
     }
     function render() {
@@ -296,15 +307,15 @@
         syncCalendar();
         periodText.textContent=monthLabel(selectedMonth)+' · '+monthRange(selectedMonth);
         const current=aggregate(selectedMonth), previous=aggregate(shiftMonth(selectedMonth,-1));
-        const yearDefects=annualDefects(selectedAnnualYear), yearReplacements=annualReplacements(selectedAnnualYear);
+        const yearDefects=annualDefects(selectedAnnualYear);
         const {order,hidden}=readLayout();
         const builders={plan,trend:()=>allowed('defect')?trend(yearDefects):null,
-            use:()=>allowed('replace')?usage(yearReplacements):null};
+            use:()=>allowed('replace')?usage():null};
         const content=[];
         let annualHeadingAdded=false;
         for(const key of order){
             if(hidden.includes(key))continue;
-            if(!annualHeadingAdded&&((key==='trend'&&allowed('defect'))||(key==='use'&&allowed('replace')))){
+            if(!annualHeadingAdded&&key==='trend'&&allowed('defect')){
                 content.push(annualToolbar());
                 annualHeadingAdded=true;
             }

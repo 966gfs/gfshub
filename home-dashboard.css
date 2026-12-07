@@ -144,3 +144,43 @@ body.gfs-layout-admin .gd-admin{display:block}
  .gd-ring strong{width:68px;height:68px;padding:5px;font-size:12px}
  .gd-usage-body dl div{padding:3px 0}
 }
+
+/* Annual defect and current faceplate stock summaries. */
+.gd-summary-card{display:flex;flex-direction:column;gap:8px}
+.gd-summary-metrics{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;gap:12px;min-width:0}
+.gd-summary-ring{--share:0%;width:104px;height:104px;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(#be123c var(--share),#fee2e2 0)}
+.gd-summary-ring::before{content:"";position:absolute;inset:11px;border-radius:50%;background:white}
+.gd-summary-ring-label{z-index:1;max-width:86px;text-align:center;font-size:16px;line-height:1.15;font-weight:800;color:#9f1239;overflow-wrap:normal}
+.gd-summary-stats{margin:0;min-width:0}
+.gd-summary-stats>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #e2e8f0}
+.gd-summary-stats dt,.gd-stock-stat>span,.gd-stock-total>span{font-size:12px;color:#475569}
+.gd-summary-stats dd{margin:0;font-size:14px;font-weight:750;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gd-top-section{min-width:0}
+.gd-top-title{font-size:12px!important;font-weight:750;margin:0 0 4px!important}
+.gd-top3{display:grid;gap:4px}
+.gd-top3-row{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:2px 7px;min-width:0}
+.gd-top3-rank{font-size:11px;font-weight:800;color:#64748b;text-align:center}
+.gd-top3-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.gd-top3-amount{white-space:nowrap;font-size:11px;font-weight:750;font-variant-numeric:tabular-nums}
+.gd-top3-track{grid-column:2/4;display:block;height:4px;overflow:hidden;border-radius:4px;background:#f1f5f9}
+.gd-top3-bar{display:block;height:100%;border-radius:inherit}
+.gd-top3-red{background:#be123c}
+.gd-top3-green{background:#059669}
+.gd-stock-metrics{display:grid;grid-template-columns:1.05fr .75fr 1.2fr;align-items:center;gap:8px;min-width:0}
+.gd-stock-metrics>div{display:grid;align-content:center;gap:3px;min-width:0}
+.gd-stock-metrics>div+div{padding-left:9px;border-left:1px solid #e2e8f0}
+.gd-stock-total strong{font-size:22px;line-height:1.1;font-weight:850;color:#047857;white-space:nowrap}
+.gd-stock-stat strong{font-size:14px;line-height:1.2;font-weight:750;color:#047857;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gd-stock-leader strong{color:#17385e}
+@media(max-width:640px){
+ .gd-summary-card{gap:6px}
+ .gd-summary-metrics{grid-template-columns:88px minmax(0,1fr);gap:8px}
+ .gd-summary-ring{width:82px;height:82px}
+ .gd-summary-ring::before{inset:9px}
+ .gd-summary-ring-label{font-size:13px}
+ .gd-stock-metrics{grid-template-columns:1fr 1fr;gap:7px}
+ .gd-stock-total{grid-column:1/-1}
+ .gd-stock-metrics>div+div{padding-left:0;border-left:0}
+ .gd-stock-leader{grid-column:1/-1;padding-top:4px!important;border-top:1px solid #e2e8f0}
+ .gd-top3-name{font-size:11px}
+}
