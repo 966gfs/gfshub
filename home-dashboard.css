@@ -60,3 +60,18 @@ body.gfs-layout-admin .gd-admin{display:block}
     .gd-bars li{grid-template-columns:minmax(0,1fr) auto}
     .gd-bars .gd-track{grid-column:1/-1;grid-row:2}
 }
+
+.gfs-home-shortcuts{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.gfs-home-shortcuts .gfs-portal-tile{display:flex;flex-direction:column;justify-content:center;text-align:center;gap:5px;min-height:86px;padding:8px}
+.gfs-home-shortcuts .module-copy small{display:none}
+.gfs-home-shortcuts .module-copy strong{font-size:13px}
+.gfs-portal-heading{margin-bottom:12px}
+.gfs-portal-heading p{display:none}
+.gfs-portal-home{padding-top:12px!important}
+.gd-dashboard{margin-top:10px}
+.gd-toolbar{padding:10px 14px}
+.gd-toolbar h3,.gd-plan-header h4{margin:0}
+.gd-plan-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.gd-chart-labels{grid-template-columns:repeat(12,minmax(0,1fr))}
+@media(max-width:900px){.gfs-home-shortcuts{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:480px){.gfs-home-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}}
