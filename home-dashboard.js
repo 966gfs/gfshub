@@ -303,12 +303,51 @@
         node.append(metrics,top);
         return node;
     }
+    function shortcutFilterPeriod(yearId,monthId) {const year=$(yearId)?.value,month=$(monthId)?.value;return [year?year+'년':'전체 기간',month?Number(month)+'월':'', '현재 조회 조건'].filter(Boolean).join(' · ');}
+    function refreshShortcutMetrics(yearDefects) {
+        const shortcutHost=document.querySelector('.gfs-home-shortcuts');
+        if(!shortcutHost)return;
+        const readyValue=(state,value)=>state==='ready'?value:state==='error'?'조회 실패':'불러오는 중';
+        const summaries={
+            issue:{label:'총 불출 요청 건수',period:shortcutFilterPeriod('issueYear','issueMonth'),state:dataState.issue,value:()=>fmt.format(issueFiltered().length)+'건',action:'품목별 TOP 3 보기 ↗',top3:'issue'},
+            replace:{label:'총 교체 요청 건수',period:shortcutFilterPeriod('replaceFilterYear','replaceFilterMonth'),state:dataState.replace,value:()=>fmt.format(getFilteredReplacements().length)+'건',action:'품목별 TOP 3 보기 ↗',top3:'replace'},
+            inventory:{label:'재사용 가능 재고 수량',period:'현재 보유 기준',state:dataState.replace,value:()=>{const rows=aggregateRemainingStock(replacements).filter(row=>Number(row.currentQty)>0);return fmt.format(rows.reduce((n,row)=>n+Number(row.currentQty||0),0))+' EA';},action:'품목별 TOP 3 보기 ↗',top3:'inventory'},
+            defect:{label:'연간 누적 불량률',period:selectedAnnualYear+'년 누적',state:dataState.defect,value:()=>percent(yearDefects?.value??null),action:'품목별 TOP 3 보기 ↗',top3:'defect'},
+            shipment:{label:'총 출하 요청 수량',period:'',state:'loading',value:()=>{const data=window.gfsShipment?.summary?.();return data?.ready?data.total:data?.permission?'권한 필요':data?.error?'조회 실패':'불러오는 중';},periodValue:()=>window.gfsShipment?.summary?.()?.period||'현재 출하 조회 조건',action:'품목별 TOP 3 보기 ↗',top3:'shipment'},
+            issueCalendar:{label:'주간 생산 일정',period:weekLabel(selected)+' · '+range(selected),state:'ready',value:()=>{const calendar=window.gfsIssueCalendar;let count=0,ready=true;for(let i=0;i<5;i++){const date=iso(selected+i*day),feed=calendar?.getPlan(Number(date.slice(0,4)));if(!feed||feed.failed||!feed.entries){ready=false;continue;}count+=feed.entries.filter(item=>item.date===date).length+(feed.notes?.filter(item=>item.date===date).length||0);}return ready?fmt.format(count)+'건':calendar?'조회 중':'연동 대기';},action:'달력 보기 ↗',route:'issueCalendar'},
+            calc:{label:'생산·인원 계산',period:'계산기에서 조건 입력',state:'ready',value:()=> '입력 후 계산',action:'계산기 실행 ↗',route:'calc'}
+        };
+        for(const card of shortcutHost.querySelectorAll('[data-module-key]')){
+            const key=card.dataset.moduleKey,config=summaries[key];
+            if(!config)continue;
+            card.querySelector('.gfs-shortcut-summary')?.remove();
+            const summary=el('div','','gfs-shortcut-summary');
+            summary.append(el('span',config.label,'gfs-shortcut-label'));
+            let value;
+            try{value=config.value();}catch{value='조회 실패';}
+            summary.append(el('strong',value,'gfs-shortcut-value'));
+            const period=typeof config.periodValue==='function'?config.periodValue():config.period;
+            summary.append(el('small',period||'','gfs-shortcut-period'));
+            const action=button(config.action,ev=>{
+                ev.stopPropagation();
+                if(config.top3)window.gfsOpenTop3?.(config.top3);
+                else if(config.route)window.switchTab?.(config.route);
+            },'gfs-shortcut-action');
+            action.setAttribute('aria-label',config.action);
+            if(key==='shipment'&&window.gfsShipment?.summary?.()?.permission)action.disabled=true;
+            action.addEventListener('keydown',ev=>ev.stopPropagation());
+            summary.append(action);
+            card.append(summary);
+            card.setAttribute('aria-label',(card.querySelector('.module-copy strong')?.textContent||'')+' · '+config.label+' '+value+' · '+(period||''));
+        }
+    }
     function render() {
         if ($('gfsPortalHome').hidden) return;
         syncCalendar();
         periodText.textContent=monthLabel(selectedMonth)+' · '+monthRange(selectedMonth);
         const current=aggregate(selectedMonth), previous=aggregate(shiftMonth(selectedMonth,-1));
         const yearDefects=annualDefects(selectedAnnualYear);
+        refreshShortcutMetrics(yearDefects);
         const {order,hidden}=readLayout();
         const builders={plan,trend:()=>allowed('defect')?trend(yearDefects):null,
             use:()=>allowed('replace')?usage():null};

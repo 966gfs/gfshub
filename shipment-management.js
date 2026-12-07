@@ -115,6 +115,19 @@
         }
         return {units,products:[...products.values()].sort((a,b)=>b.qty-a.qty||a.code.localeCompare(b.code)),months};
     }
+    function homeSummary(){
+        const periodParts=[$('shipmentYear').value?$('shipmentYear').value+'년':'전체 연도',$('shipmentMonth').value?Number($('shipmentMonth').value)+'월':''];
+        const period=periodParts.filter(Boolean).join(' ')+' · 화면 조회 조건';
+        if(!allowed())return {ready:false,permission:true,period};
+        if(serverError)return {ready:false,error:true,period};
+        if(!loaded)return {ready:false,period};
+        const items=visibleRows(),{units,products}=aggregates(items),top=products.slice(0,3);
+        const total=[...units].map(([unit,qty])=>format(qty)+' '+unit).join(' / ')||'0 EA';
+        const topUnits=new Map();
+        for(const product of top)topUnits.set(product.unit,(topUnits.get(product.unit)||0)+product.qty);
+        const topTotal=[...topUnits].map(([unit,qty])=>format(qty)+' '+unit).join(' / ')||'집계 대상 없음';
+        return {ready:true,period,total,count:new Set(items.map(row=>row.requestNo)).size,top,topTotal};
+    }
     function showAggregates(items){
         const {units,products}=aggregates(items);
         $('shipmentTotal').textContent=[...units].map(([unit,qty])=>format(qty)+' '+unit).join(' / ')||'0 EA';
@@ -174,6 +187,7 @@
             table.insertRow().append(cell);
         }
         showAggregates(records);
+        window.gfsHomeDashboard?.queue();
     }
     function closeEditor(){
         $('shipmentEditor').close();
@@ -380,7 +394,7 @@
     $('shipmentEditForm').addEventListener('submit',e=>void submit(e));
     $('shipmentExcel').onclick=()=>excel().catch(()=>showToast('엑셀 파일을 만들 수 없습니다.',true));
     $('shipmentPrint').onclick=()=>{if(allowed()&&loaded)window.print()};
-    window.gfsShipment={connect,restore,save,dirty:()=>dirty};
+    window.gfsShipment={connect,restore,save,dirty:()=>dirty,summary:homeSummary};
     new MutationObserver(connect).observe($('gfsLoginBtn'),{childList:true,subtree:true});
     window.addEventListener('beforeunload',e=>{if(dirty||queuedByUser.size||$('shipmentEditor').open||preview.length&&$('shipmentPreview').open){e.preventDefault();e.returnValue=''}});
     render();
