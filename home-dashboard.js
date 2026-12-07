@@ -177,7 +177,7 @@
             if (link.disabled || !feed) message='연동 대상 기간 아님';
             else if (feed.failed) message='조회 실패';
             else if (!feed.entries) message='조회 중';
-            else if (!items.length) message='등록된 일정 없음';
+            else if (!items.length&&!notes.length) message='등록된 일정 없음';
             if (message) column.append(el('p',message,'gd-empty'));
             else {
                 if(notes.length)column.append(el('p',notes.join(' · '),'gd-plan-note gd-empty'));
