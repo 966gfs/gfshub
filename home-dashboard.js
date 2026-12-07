@@ -172,17 +172,22 @@
             column.append(el('h5',label+'요일 · '+date.slice(5)));
             grid.append(column);
             const items=feed?.entries?.filter(item=>item.date===date)??[];
+            const notes=feed?.notes?.filter(item=>item.date===date).map(item=>item.text)??[];
             let message='';
             if (link.disabled || !feed) message='연동 대상 기간 아님';
             else if (feed.failed) message='조회 실패';
             else if (!feed.entries) message='조회 중';
             else if (!items.length) message='등록된 일정 없음';
             if (message) column.append(el('p',message,'gd-empty'));
-            else for (const item of items) {
-                const card=el('div','','gd-plan-item'+(item.done?' gd-done':''));
-                card.append(el('strong',item.name),el('span',item.quantityLabel),
-                    el('small',item.done?'✓ 제작 완료':'제작 예정'));
-                column.append(card);
+            else {
+                if(notes.length)column.append(el('p',notes.join(' · '),'gd-plan-note gd-empty'));
+                if(!items.length&&!notes.length)column.append(el('p','등록된 일정 없음','gd-empty'));
+                for (const item of items) {
+                    const card=el('div','','gd-plan-item'+(item.done?' gd-done':''));
+                    card.append(el('strong',item.name),el('span',item.quantityLabel),
+                        el('small',item.done?'✓ 제작 완료':'제작 예정'));
+                    column.append(card);
+                }
             }
         }
         return node;

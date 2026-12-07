@@ -419,16 +419,21 @@
             updatePolling();
         },
         getPlan(year=selectedYear) {
-            const selected=new Map();
+            const selected=new Map(), scheduleNotes=new Map();
             for(const [sourceYear,data] of calendars){
                 for(const entry of data.allEntries.filter(item=>item.date.startsWith(year+'-'))){
                     const key=entry.date+'#'+entry.slot, old=selected.get(key);
                     if(!old||sourceYear===year)selected.set(key,entry);
                 }
+                for(const month of data.months)for(const week of month.weeks)for(const day of week.days){
+                    if(!day.iso.startsWith(year+'-'))continue;
+                    const key=day.iso,old=scheduleNotes.get(key);
+                    if(!old||sourceYear===year)scheduleNotes.set(key,{sourceYear,notes:day.notes});
+                }
             }
             const relevant=[year,year-1].filter(candidate=>SHEETS[candidate]);
             const ready=relevant.some(candidate=>calendars.has(candidate));
-            return {year,entries:ready?[...selected.values()]:undefined,failed:relevant.every(candidate=>errors.has(candidate)),loading:relevant.some(candidate=>loads.has(candidate))};
+            return {year,entries:ready?[...selected.values()]:undefined,notes:ready?[...scheduleNotes].flatMap(([date,value])=>value.notes.map(text=>({date,text}))).filter(note=>note.text):undefined,failed:relevant.every(candidate=>errors.has(candidate)),loading:relevant.some(candidate=>loads.has(candidate))};
         },
         showDate(date) {
             const year=Number(date.slice(0,4));if(SHEETS[year]&&selectedYear!==year){setCalendar(year);void refresh(year);}
