@@ -1,9 +1,7 @@
 (function shopIssueCalendar() {
     'use strict';
-    const YEAR = 2027;
     const SHEET = 'https://docs.google.com/spreadsheets/d/193kBTV5n6CM28u28eZoh28LiV0UVqNcJCKLrnsoH2Gk';
-    const GID = '1203846817';
-    const DATE_COLUMNS = [0, 2, 5, 8, 11, 14, 17];
+    const SHEETS = {2026:'1157736244',2027:'1203846817'};
     const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
     const DAY = 86400000;
 
@@ -31,28 +29,49 @@
         return match ? {quantity:Number(match[1]),unit:match[2]} : {quantity:null,unit:''};
     }
 
-    function parseCalendar(source) {
+    function parseCalendar(source, year) {
         const rows = readCsv(source);
         const months = [], entriesBySlot = new Map();
         const get = (row,c) => (row?.[c] || '').trim();
-        if (!rows[0]?.join(' ').includes(`${YEAR}년 유도등 자재불출`)) throw Error('2027년 원본 시트를 확인할 수 없습니다.');
+        const heading = rows[0]?.join(' ') || '';
+        if (!heading.includes(`${year}년 유도등 자재불출`)) throw Error(`${year}년 원본 시트를 확인할 수 없습니다.`);
         let month;
         for (const [index,row] of rows.entries()) {
-            const newMonth = get(row,1) === YEAR+'년' && get(row,2).match(/^(\d{1,2})월$/);
+            const newMonth = get(row,1) === year+'년' && get(row,2).match(/^(\d{1,2})월$/);
             if (newMonth) {
                 const number = Number(newMonth[1]);
-                const first = new Date(Date.UTC(YEAR,number-1,1));
+                const first = new Date(Date.UTC(year,number-1,1));
                 const labelColumn = row.findIndex(cell => cell.trim().includes('최종 수정일자'));
                 const nextLabel = row.findIndex((cell,i) => i>labelColumn && /제작 완료/.test(cell));
                 const modified = labelColumn<0 ? '' : row.slice(labelColumn+1,nextLabel<0?9:nextLabel)
                     .map(cell=>cell.trim()).filter(Boolean).join(' ');
                 const delivery = row.find(cell => /출고 예정일/.test(cell))?.trim() || '';
-                month = {number, start:first.getTime()-first.getUTCDay()*DAY, modified, delivery, weeks:[]};
+                month = {year, number, start:first.getTime()-first.getUTCDay()*DAY, modified, delivery, weeks:[]};
                 months.push(month);
                 continue;
             }
             if (!month || !/^W\s*\d+$/i.test(get(row,1))) continue;
-            const days = DATE_COLUMNS.map((column,weekday) => {
+            const compact = year===2026;
+            const dateColumns = compact ? [0,2,4,6,8,10,12] : [0,2,5,8,11,14,17];
+            const observedDay=Number(get(row,dateColumns[0]).match(/^(\d{1,2})/)?.[1]);
+            const expectedStart=month.start+month.weeks.length*7*DAY;
+            if(observedDay){
+                const expected=new Date(expectedStart), candidate=new Date(Date.UTC(expected.getUTCFullYear(),expected.getUTCMonth(),observedDay));
+                const distance=candidate.getTime()-expectedStart;
+                if(distance>14*DAY)candidate.setUTCMonth(candidate.getUTCMonth()-1);
+                else if(distance< -14*DAY)candidate.setUTCMonth(candidate.getUTCMonth()+1);
+                const gap=Math.round((candidate.getTime()-expectedStart)/(7*DAY));
+                const sourceWeek=Number(get(row,1).match(/\d+/)?.[0]);
+                for(let missing=0;missing<gap;missing++){
+                    const offset=month.weeks.length;
+                    const days=dateColumns.map((_,weekday)=>{
+                        const date=new Date(month.start+(offset*7+weekday)*DAY),iso=date.toISOString().slice(0,10);
+                        return {iso,number:date.getUTCDate(),weekday,weekend:weekday===0||weekday===6,outside:date.getUTCMonth()+1!==month.number,notes:[],slots:Array(4).fill(null)};
+                    });
+                    month.weeks.push({label:'W'+String(sourceWeek-gap+missing).padStart(2,'0'),days});
+                }
+            }
+            const days = dateColumns.map((column,weekday) => {
                 const date = new Date(month.start+(month.weeks.length*7+weekday)*DAY);
                 const iso = date.toISOString().slice(0,10);
                 const written = get(row,column).match(/^(\d{1,2})(?:\s+(.*))?$/s);
@@ -61,11 +80,15 @@
                 }
                 const weekend = weekday===0 || weekday===6;
                 const outside = date.getUTCMonth()+1!==month.number;
-                const notes = [written[2],...(!weekend?[get(row,column+1),get(row,column+2)]:[])].filter(Boolean);
+                const notes = [written[2],...(!weekend?(compact?[get(row,column+1)]:[get(row,column+1),get(row,column+2)]):[])].filter(Boolean);
                 const slots = Array.from({length:4},(_,slot) => {
                     if (weekend) return null;
                     const sourceRow = rows[index+1+slot];
-                    const name = get(sourceRow,column+1), quantityLabel = get(sourceRow,column+2);
+                    let name = get(sourceRow,column+1), quantityLabel = compact ? '' : get(sourceRow,column+2);
+                    if (compact) {
+                        const quantity = name.match(/\s*(\d[\d,]*(?:\.\d+)?\s*(?:EA|개|SET|세트|대|조)?\s*)$/i);
+                        if (quantity && (name.match(/EA/gi)||[]).length<=1) { quantityLabel=quantity[1].trim(); name=name.slice(0,quantity.index).trim(); }
+                    }
                     if (!name && !quantityLabel) return null;
                     const entry = {date:iso,slot:slot+1,name,quantityLabel,
                         ...parseQuantity(quantityLabel),done:/^TRUE$/i.test(get(sourceRow,column))};
@@ -78,10 +101,10 @@
             });
             month.weeks.push({label:get(row,1),days});
         }
-        if (months.length!==12 || months.some((m,i)=>m.number!==i+1||!m.weeks.length)) throw Error('원본의 1월~12월 달력 구조를 확인할 수 없습니다.');
-        const entries = [...entriesBySlot.values()].map(({entry})=>entry)
-            .filter(entry=>entry.date.startsWith(YEAR+'-'));
-        return {months,entries};
+        if (!months.length || months.some((m,i)=>!m.weeks.length || (i&&m.number<=months[i-1].number))) throw Error('원본의 월별 달력 구조를 확인할 수 없습니다.');
+        const allEntries=[...entriesBySlot.values()].map(({entry})=>entry);
+        const entries=allEntries.filter(entry=>entry.date.startsWith(year+'-'));
+        return {year,months,entries,allEntries};
     }
 
     if (typeof module==='object' && module.exports) {
@@ -98,8 +121,33 @@
         return el;
     };
     const time = new Intl.DateTimeFormat('ko-KR',{dateStyle:'medium',timeStyle:'medium',timeZone:'Asia/Seoul'});
-    $('issueCalSheet').href = SHEET+'/edit?gid='+GID+'#gid='+GID;
-    let calendar, lastSync, timer, active=false, dashboardActive=false, failed=false, loading=false, mobileView='month', mobileMonth=1, mobileWeek=0;
+    const currentParts = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'numeric'}).formatToParts(new Date());
+    let selectedYear=Number(currentParts.find(p=>p.type==='year').value), selectedMonth=Number(currentParts.find(p=>p.type==='month').value);
+    if (!SHEETS[selectedYear]) selectedYear=2027;
+    const calendars=new Map(), syncTimes=new Map(), errors=new Map(), loads=new Map();
+    let calendar, timer, active=false, dashboardActive=false, dashboardYears=new Set(), mobileView='month', mobileMonth=selectedMonth, mobileWeek=0;
+    const yearSelect=document.createElement('select');yearSelect.id='issueCalYear';yearSelect.setAttribute('aria-label','달력 연도 선택');
+    yearSelect.replaceChildren(...Object.keys(SHEETS).map(year=>new Option(year+'년',year)));
+    yearSelect.value=String(selectedYear);
+    const filterBar=$('issueCalSearch').parentElement;
+    filterBar.insertBefore(yearSelect,$('issueCalSearch'));
+    const desktopMonthSelect=document.createElement('select');desktopMonthSelect.id='issueCalMonth';desktopMonthSelect.setAttribute('aria-label','달력 월 선택');
+    filterBar.insertBefore(desktopMonthSelect,$('issueCalSearch'));
+    yearSelect.addEventListener('change',()=>{selectedYear=Number(yearSelect.value);setCalendar(selectedYear);void refresh(selectedYear,true);});
+    desktopMonthSelect.addEventListener('change',()=>{selectedMonth=Number(desktopMonthSelect.value);$('issue-calendar-month-'+selectedMonth)?.scrollIntoView({block:'start'});});
+    function setCalendar(year) {
+        selectedYear=year; yearSelect.value=String(year); calendar=calendars.get(year);
+        $('issueCalSheet').href=SHEET+'/edit?gid='+SHEETS[year]+'#gid='+SHEETS[year];
+        const title=panel.querySelector('h2'); if(title) title.textContent=year+'년 유도등 자재불출 관리 월간 계획표';
+        $('issueCalStatus').textContent=errors.get(year)||'';
+        if(calendar) {
+            if(!calendar.months.some(m=>m.number===selectedMonth))selectedMonth=calendar.months[0].number;
+            mobileMonth=selectedMonth;
+            desktopMonthSelect.replaceChildren(...calendar.months.map(m=>new Option(m.number+'월',String(m.number))));
+            desktopMonthSelect.value=String(selectedMonth);
+            render();
+        } else $('issueCalMonths').replaceChildren();
+    }
     const mobileControls=node('div','','issue-cal-mobile-mode');
     const monthSelect=document.createElement('select');monthSelect.setAttribute('aria-label','달력 월 선택');
     const weekSelect=document.createElement('select');weekSelect.setAttribute('aria-label','달력 주차 선택');
@@ -151,7 +199,7 @@
     let printReady = false;
 
     function openPrintSettings(month) {
-        printMonth.replaceChildren(...calendar.months.map(m => new Option(YEAR+'년 '+m.number+'월', m.number)));
+        printMonth.replaceChildren(...calendar.months.map(m => new Option(m.year+'년 '+m.number+'월', m.number)));
         printMonth.value = String(month.number);
         printPaper.value = 'a4';
         printScope.value = 'month';
@@ -161,7 +209,7 @@
     }
 
     function updatePrintWeeks() {
-        const month = calendar.months[Number(printMonth.value)-1];
+        const month = calendar.months.find(m=>m.number===Number(printMonth.value));
         printWeek.replaceChildren(...month.weeks.map((week, index) => {
             const dates = [week.days[0], week.days.at(-1)].map(day => day.iso.slice(5).replace('-', '/'));
             return new Option(week.label+' · '+dates.join(' ~ '), index);
@@ -171,11 +219,11 @@
 
     function updatePrintPreview() {
         if (!printReady || !printDialog.open) return;
-        const month = calendar.months[Number(printMonth.value)-1];
+        const month = calendar.months.find(m=>m.number===Number(printMonth.value));
         const doc = printFrame.contentDocument;
         const stage = doc.querySelector('main');
         doc.body.dataset.paper = printPaper.value;
-        doc.title = YEAR+'년 '+month.number+'월 유도등 자재불출 관리 월간 계획표';
+        doc.title = month.year+'년 '+month.number+'월 유도등 자재불출 관리 월간 계획표';
         stage.parentElement.style.setProperty('--preview-scale', 1);
         stage.replaceChildren();
 
@@ -251,7 +299,7 @@
     function renderMonth(month, matches, showEmpty = false) {
         const section = node('section','','issue-cal-month');
         const header = node('header','','issue-cal-month-head');
-        const title = YEAR+'년 '+month.number+'월';
+        const title = month.year+'년 '+month.number+'월';
         header.append(node('h3', title+(matches ? '' : ' 유도등 자재불출 관리 월간 계획표')));
         if (matches) {
             section.id = 'issue-calendar-month-'+month.number;
@@ -316,68 +364,76 @@
             && (!filter || entry.done===(filter==='done'));
         $('issueCalMonths').replaceChildren(...calendar.months.map(month => renderMonth(month, matches, !query && !filter)));
         syncMobileControls();
-        $('issueCalCount').textContent='2027년 조회 품목 '+calendar.entries.filter(matches).length.toLocaleString('ko-KR')+'행';
+        renderShortcuts();
+        $('issueCalCount').textContent=calendar.year+'년 조회 품목 '+calendar.entries.filter(matches).length.toLocaleString('ko-KR')+'행';
     }
 
-    async function refresh() {
-        if (loading) return;
-        loading=true;
-        failed=false;
-        $('issueCalRefresh').disabled=true;
-        $('issueCalStatus').textContent='원본 시트 확인 중…';
-        try {
-            const result = await fetch(SHEET+'/export?format=csv&gid='+GID,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(20000)});
-            if (!result.ok) throw Error('구글 시트 조회에 실패했습니다 ('+result.status+').');
-            const source = await result.text();
-            const next = parseCalendar(source);
-            calendar=next;
-            lastSync=Date.now();
-            $('issueCalSynced').textContent='마지막 동기화 '+time.format(lastSync);
-            $('issueCalStatus').textContent='';
-            render();
-        } catch (err) {
-            failed=true;
-            $('issueCalStatus').textContent=(calendar?'마지막으로 읽은 내용입니다. ':'')+err.message;
-        } finally {
-            loading=false;
-            $('issueCalRefresh').disabled=false;
-            window.gfsHomeDashboard?.queue();
-        }
+    async function refresh(year=selectedYear,force=false) {
+        if(!SHEETS[year])return;
+        if(loads.has(year))return loads.get(year);
+        if(!force&&calendars.has(year)&&Date.now()-(syncTimes.get(year)||0)<60000)return;
+        const task=(async()=>{
+            if(year===selectedYear){$('issueCalRefresh').disabled=true;$('issueCalStatus').textContent='원본 시트 확인 중…';}
+            try {
+                const result=await fetch(SHEET+'/export?format=csv&gid='+SHEETS[year],{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(20000)});
+                if(!result.ok)throw Error('구글 시트 조회에 실패했습니다 ('+result.status+').');
+                calendars.set(year,parseCalendar(await result.text(),year));syncTimes.set(year,Date.now());errors.delete(year);
+                if(year===selectedYear){setCalendar(year);$('issueCalSynced').textContent='마지막 동기화 '+time.format(syncTimes.get(year));$('issueCalStatus').textContent='';}
+            } catch(err) {
+                errors.set(year,err.message);
+                if(year===selectedYear)$('issueCalStatus').textContent=(calendar?'마지막으로 읽은 내용입니다. ':'')+err.message;
+            } finally {
+                loads.delete(year);if(year===selectedYear)$('issueCalRefresh').disabled=false;window.gfsHomeDashboard?.queue();
+            }
+        })();
+        loads.set(year,task);return task;
     }
 
     function updatePolling() {
         clearInterval(timer);
         if (!active && !dashboardActive) return;
-        if (!lastSync || Date.now()-lastSync>=60000) void refresh();
-        timer=setInterval(()=>{if(!document.hidden)void refresh()},60000);
+        const needed=new Set(dashboardActive?dashboardYears:[]);if(active)needed.add(selectedYear);
+        for(const year of needed)void refresh(year);
+        timer=setInterval(()=>{if(!document.hidden){const years=new Set(dashboardActive?dashboardYears:[]);if(active)years.add(selectedYear);for(const year of years)void refresh(year)}},60000);
     }
-    document.addEventListener('visibilitychange',()=>{if((active||dashboardActive)&&!document.hidden&&(!lastSync||Date.now()-lastSync>=60000))void refresh()});
-    $('issueCalRefresh').addEventListener('click',refresh);
+    document.addEventListener('visibilitychange',()=>{if((active||dashboardActive)&&!document.hidden)updatePolling()});
+    $('issueCalRefresh').addEventListener('click',()=>refresh(selectedYear,true));
     $('issueCalSearch').addEventListener('input',render);
     $('issueCalFilter').addEventListener('change',render);
-    for (let m=1;m<=12;m++) {
-        const shortcut=node('button',m+'월');
-        shortcut.type='button';
-        shortcut.addEventListener('click',()=>$('issue-calendar-month-'+m)?.scrollIntoView({block:'start'}));
-        $('issueCalShortcuts').append(shortcut);
+    function renderShortcuts(){
+        $('issueCalShortcuts').replaceChildren(...(calendar?.months||[]).map(month=>{
+            const shortcut=node('button',month.number+'월');shortcut.type='button';
+            shortcut.addEventListener('click',()=>$('issue-calendar-month-'+month.number)?.scrollIntoView({block:'start'}));return shortcut;
+        }));
     }
     window.gfsIssueCalendar={
-        year: YEAR,
+        get year(){return selectedYear;},
         setActive(enabled) {
-            if (active===enabled) return;
             active=enabled;
+            if(enabled)void refresh(selectedYear);
             updatePolling();
         },
-        setDashboardActive(enabled) {
-            if (dashboardActive===enabled) return;
+        setDashboardActive(enabled,years=[]) {
             dashboardActive=enabled;
+            dashboardYears=new Set(years.filter(year=>SHEETS[year]));
             updatePolling();
         },
-        getPlan() {
-            return {entries:calendar?.entries, failed, loading};
+        getPlan(year=selectedYear) {
+            const selected=new Map();
+            for(const [sourceYear,data] of calendars){
+                for(const entry of data.allEntries.filter(item=>item.date.startsWith(year+'-'))){
+                    const key=entry.date+'#'+entry.slot, old=selected.get(key);
+                    if(!old||sourceYear===year)selected.set(key,entry);
+                }
+            }
+            const relevant=[year,year-1].filter(candidate=>SHEETS[candidate]);
+            const ready=relevant.some(candidate=>calendars.has(candidate));
+            return {year,entries:ready?[...selected.values()]:undefined,failed:relevant.every(candidate=>errors.has(candidate)),loading:relevant.some(candidate=>loads.has(candidate))};
         },
         showDate(date) {
+            const year=Number(date.slice(0,4));if(SHEETS[year]&&selectedYear!==year){setCalendar(year);void refresh(year);}
             const month = Number(date.slice(5,7));
+            selectedMonth=month;desktopMonthSelect.value=String(month);
             mobileView='month';
             mobileMonth=month;
             mobileWeek=0;
@@ -386,5 +442,6 @@
             if (target) target.scrollIntoView({block:'start'});
         }
     };
+    setCalendar(selectedYear);
     setActive(!panel.classList.contains('hidden'));
 })();

@@ -79,8 +79,9 @@
     function syncCalendar() {
         const calendar=window.gfsIssueCalendar;
         const visible=!$('gfsPortalHome').hidden && !readLayout().hidden.includes('plan') && !$('tabIssueCalendarBtn').hidden;
-        const relevant=Array.from({length:5},(_,i)=>iso(selected+i*day)).some(date=>Number(date.slice(0,4))===calendar?.year);
-        calendar?.setDashboardActive(visible && relevant);
+        const dates=Array.from({length:5},(_,i)=>iso(selected+i*day));
+        const years=[...new Set(dates.flatMap(date=>{const year=Number(date.slice(0,4));return date.slice(5,7)==='01'?[year,year-1]:[year];}))];
+        calendar?.setDashboardActive(visible,years);
     }
     function changeWeek(start) {
         selected=start;
@@ -156,10 +157,9 @@
     function plan() {
         const node=panel('plan');
         const calendar=window.gfsIssueCalendar;
-        const feed=calendar?.getPlan();
         const grid=el('div','','gd-days');
         const link=button('불출 달력 바로가기',()=>{
-            const date=Array.from({length:5},(_,i)=>iso(selected+i*day)).find(date=>Number(date.slice(0,4))===calendar?.year);
+            const date=Array.from({length:5},(_,i)=>iso(selected+i*day)).find(date=>calendar?.getPlan(Number(date.slice(0,4))).entries);
             window.switchTab('issueCalendar');
             if(date)requestAnimationFrame(()=>calendar.showDate(date));
         });
@@ -167,13 +167,14 @@
         node.append(link,grid);
         for (const [i,label] of ['월','화','수','목','금'].entries()) {
             const date=iso(selected+i*day);
+            const feed=calendar?.getPlan(Number(date.slice(0,4)));
             const column=el('div','','gd-day'+(date===today()?' gd-today':''));
             column.append(el('h5',label+'요일 · '+date.slice(5)));
             grid.append(column);
             const items=feed?.entries?.filter(item=>item.date===date)??[];
             let message='';
-            if (link.disabled || (calendar && Number(date.slice(0,4))!==calendar.year)) message='연동 대상 기간 아님';
-            else if (!calendar || feed.failed) message='조회 실패';
+            if (link.disabled || !feed) message='연동 대상 기간 아님';
+            else if (feed.failed) message='조회 실패';
             else if (!feed.entries) message='조회 중';
             else if (!items.length) message='등록된 일정 없음';
             if (message) column.append(el('p',message,'gd-empty'));
@@ -347,3 +348,4 @@
         allows(key,date){return filters[key]===undefined || inWeek(date,filters[key]);}};
     mount();
 })();
+
