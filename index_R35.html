@@ -394,7 +394,7 @@
                         <div class="font-bold text-sm mb-1">메뉴 표시 설정</div>
                         <p class="text-xs text-slate-500 mb-3">필요한 업무 메뉴만 선택하세요. 이 브라우저에 저장됩니다.</p>
                         <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="defect" checked class="w-4 h-4 accent-blue-600"> 불량 관리 대장</label>
-                        <!-- 계산기 메뉴 비활성화 -->
+                        <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="calc" checked class="w-4 h-4 accent-blue-600"> 생산성 분석 및 인원 산정</label>
                         <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="replace" checked class="w-4 h-4 accent-blue-600"> 표시면 교체 리스트</label>
                         <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="inventory" checked class="w-4 h-4 accent-blue-600"> 표시면 재고관리</label><label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="issue" checked class="w-4 h-4 accent-blue-600"> 불출 내역 관리</label>
                         <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="shipment" checked class="w-4 h-4 accent-blue-600"> 일신비츠온 출하관리</label>
@@ -3407,7 +3407,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
         }
 
         // Browser-local menu visibility; never changes business data.
-        const moduleVisibilityIds = {defect:'tabDefectBtn',replace:'tabReplaceBtn',inventory:'tabInventoryBtn',issue:'tabIssueBtn',shipment:'tabShipmentBtn',issueCalendar:'tabIssueCalendarBtn'};
+        const moduleVisibilityIds = {defect:'tabDefectBtn',calc:'tabCalcBtn',replace:'tabReplaceBtn',inventory:'tabInventoryBtn',issue:'tabIssueBtn',shipment:'tabShipmentBtn',issueCalendar:'tabIssueCalendarBtn'};
         const moduleVisibilityKey = 'exitSign.moduleVisibility.v2';
         let visibleModules = Object.keys(moduleVisibilityIds);
         function applyModuleVisibility(persist = false) {
@@ -3421,7 +3421,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
             nav.style.setProperty('--visible-modules', visibleModules.length);
             nav.style.setProperty('--visible-mobile', Math.min(2,visibleModules.length));
             if (persist) {
-                try { localStorage.setItem(moduleVisibilityKey, JSON.stringify([...visibleModules, 'shipment-v1', 'issue-calendar-v1'])); }
+                try { localStorage.setItem(moduleVisibilityKey, JSON.stringify([...visibleModules, 'shipment-v1', 'issue-calendar-v1', 'production-analysis-v1'])); }
                 catch(e) { document.getElementById('moduleVisibilityNotice').textContent = '브라우저 설정 저장 불가: 이번 화면에만 적용됩니다.'; }
             }
             if (!visibleModules.includes(active)) switchTab(visibleModules[0]);
@@ -3432,7 +3432,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
                 if (Array.isArray(saved)) {
                     const valid = Object.keys(moduleVisibilityIds).filter(k => saved.includes(k));
                     if (valid.length) {
-                        for (const [module, marker] of [['shipment','shipment-v1'],['issueCalendar','issue-calendar-v1']]) {
+                        for (const [module, marker] of [['shipment','shipment-v1'],['issueCalendar','issue-calendar-v1'],['calc','production-analysis-v1']]) {
                             if (!saved.includes(module) && !saved.includes(marker)) valid.push(module);
                         }
                         visibleModules = valid;
@@ -3456,7 +3456,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
         function switchTab(tab) {
             if (!visibleModules.includes(tab)) tab = visibleModules[0];
             document.getElementById('viewDefect').classList.toggle('hidden', tab !== 'defect');
-            document.getElementById('viewCalc').classList.add('hidden');
+            document.getElementById('viewCalc').classList.toggle('hidden', tab !== 'calc');
             document.getElementById('viewReplace').classList.toggle('hidden', tab !== 'replace');
             document.getElementById('viewInventory').classList.toggle('hidden', tab !== 'inventory');
 
