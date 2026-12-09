@@ -671,15 +671,15 @@
                             <div class="grid grid-cols-3 gap-2">
                                 <div>
                                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">조립</label>
-                                    <input type="number" id="calcSecAssembly" value="30" min="0" onfocus="handleNumberInputFocus(this)" onblur="handleNumberInputBlur(this, 0)" oninput="onCalcInputChange()" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-sm bg-white text-right">
+                                    <input type="number" id="calcSecAssembly" value="30" min="0" step="0.01" onfocus="handleNumberInputFocus(this)" onblur="handleNumberInputBlur(this, 0)" oninput="onCalcInputChange()" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-sm bg-white text-right">
                                 </div>
                                 <div>
                                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">검사</label>
-                                    <input type="number" id="calcSecInspection" value="10" min="0" onfocus="handleNumberInputFocus(this)" onblur="handleNumberInputBlur(this, 0)" oninput="onCalcInputChange()" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-sm bg-white text-right">
+                                    <input type="number" id="calcSecInspection" value="10" min="0" step="0.01" onfocus="handleNumberInputFocus(this)" onblur="handleNumberInputBlur(this, 0)" oninput="onCalcInputChange()" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-sm bg-white text-right">
                                 </div>
                                 <div>
                                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">포장</label>
-                                    <input type="number" id="calcSecPacking" value="5" min="0" onfocus="handleNumberInputFocus(this)" onblur="handleNumberInputBlur(this, 0)" oninput="onCalcInputChange()" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-sm bg-white text-right">
+                                    <input type="number" id="calcSecPacking" value="5" min="0" step="0.01" onfocus="handleNumberInputFocus(this)" onblur="handleNumberInputBlur(this, 0)" oninput="onCalcInputChange()" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-sm bg-white text-right">
                                 </div>
                             </div>
                             <div class="flex justify-between items-center text-xs pt-1 border-t border-blue-200">
@@ -731,6 +731,7 @@
                                 <h4 id="resTactTime" class="text-xl font-bold text-purple-600 mt-1">0 초</h4>
                             </div>
                         </div>
+                        <section id="calcStopwatchMount" class="no-print"></section>
                     </div>
                 </div>
 
@@ -6336,4 +6337,5 @@ new MutationObserver(attach).observe(document.body,{childList:true,subtree:true}
 }
 @media screen and (min-width:768px){.gfs-mobile-back{display:none!important}}
 </style>
+<script defer src="./calc-stopwatch.js?v=20261209-1"></script>
 </body></html>
