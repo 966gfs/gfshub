@@ -18,20 +18,11 @@
     const qty = n => Number(n) || 0;
     const ratio = (a,b) => b>0 ? 100*a/b : null;
     const percent = n => n===null ? '집계 대상 없음' : fmt.format(n)+'%';
-    const layoutKey = 'gfs_dashboard_layout_v1';
     const sections = {
         plan:'주간 불출 계획', trend:'연간 불량 현황', use:'표시면 재사용 가능 재고 현황'
     };
     const defaults = Object.keys(sections);
-    function readLayout() {
-        try {
-            const data = JSON.parse(localStorage.getItem(layoutKey));
-            const order = Array.isArray(data?.order) ? data.order.filter(key => defaults.includes(key)) : [];
-            return {order:[...new Set([...order,...defaults])],hidden:Array.isArray(data?.hidden) ? data.hidden : []};
-        } catch {
-            return {order:defaults,hidden:[]};
-        }
-    }
+    function readLayout() { return {order:defaults.slice(),hidden:[]}; }
 
     const $ = id => document.getElementById(id);
     const el = (tag, text='', cls='') => {
@@ -311,62 +302,6 @@
         panels.replaceChildren(...content);
     }
 
-    function editLayout() {
-        if (!window.gfsLayoutAdmin?.()) return;
-        const dialog=el('dialog','','gd-dialog');
-        const {order,hidden}=readLayout();
-        const list=el('div','','gd-layout-list');
-        const message=el('p');
-        message.setAttribute('role','status');
-        function renderList() {
-            list.replaceChildren(...order.map((key,index)=>{
-                const row=el('div');
-                const label=el('label');
-                const check=el('input');
-                check.type='checkbox';
-                check.checked=!hidden.includes(key);
-                check.onchange=()=>{if(check.checked)hidden.splice(hidden.indexOf(key),1);else hidden.push(key);};
-                label.append(check,document.createTextNode(sections[key]));
-                const move=direction=>{
-                    const target=index+direction;
-                    [order[index],order[target]]=[order[target],order[index]];
-                    renderList();
-                    list.children[target].querySelectorAll('button')[direction<0?0:1].focus();
-                };
-                const up=button('위로',()=>move(-1)), down=button('아래로',()=>move(1));
-                up.disabled=index===0;
-                down.disabled=index===order.length-1;
-                row.append(label,up,down);
-                return row;
-            }));
-        }
-        renderList();
-        const close=button('닫기',()=>dialog.close());
-        const save=button('공통 설정 저장',async()=>{
-            if(!window.gfsLayoutAdmin?.())return;
-            const previous=localStorage.getItem(layoutKey);
-            save.disabled=close.disabled=true;
-            try {
-                localStorage.setItem(layoutKey,JSON.stringify({order,hidden}));
-                await window.gfsSaveSharedLayout();
-                render();
-                dialog.close();
-            } catch(e) {
-                if(previous===null)localStorage.removeItem(layoutKey);
-                else localStorage.setItem(layoutKey,previous);
-                message.textContent='저장 실패 · '+e.message;
-            } finally {save.disabled=close.disabled=false;}
-        });
-        dialog.addEventListener('cancel',e=>{if(save.disabled)e.preventDefault();});
-        dialog.addEventListener('close',()=>dialog.remove(),{once:true});
-        const actions=el('div','','gd-controls');
-        actions.append(close,save);
-        dialog.append(el('h3','대시보드 공통 설정'),list,message,actions);
-        document.body.append(dialog);
-        dialog.showModal();
-    }
-    const settings=button('대시보드 공통 설정',editLayout,'gd-button gd-admin');
-    document.querySelector('.gfs-settings-custom')?.append(settings);
     window.gfsHomeDashboard={mount,queue,source,connection,
         setHome(show){if(show)queue();else window.gfsIssueCalendar?.setDashboardActive(false);}};
     mount();
