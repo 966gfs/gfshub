@@ -345,7 +345,7 @@
 #mainContainer table.gfs-column-layout :is(th,td){padding-inline:5px!important}
 }
 #viewIssueCalendar .issue-cal-heading{font-size:inherit}
-</style><link rel="stylesheet" href="./production-calculator.css?v=20261209-4">
+</style><link rel="stylesheet" href="./production-calculator.css?v=20261210-1">
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
@@ -3083,62 +3083,77 @@
         // CALCULATION & SIMULATION PRESETS
         // ==========================================
         async function saveCurrentCalcPreset() {
-            const itemName = document.getElementById('calcItemName').value.trim() || '미지정 시뮬레이션';
-            const presets = JSON.parse(localStorage.getItem('calc_presets') || '[]');
-            
-            const targetQty = parseFloat(document.getElementById('calcTargetQty').value) || 0;
-            const secAssembly = parseFloat(document.getElementById('calcSecAssembly').value) || 0;
-            const secInspection = parseFloat(document.getElementById('calcSecInspection').value) || 0;
-            const secPacking = parseFloat(document.getElementById('calcSecPacking').value) || 0;
-            const secPerItem = secAssembly + secInspection + secPacking;
-            const workers = parseFloat(document.getElementById('calcWorkers').value) || 0;
-            const workHours = parseFloat(document.getElementById('calcWorkHours').value) || 0;
-            const efficiency = (parseFloat(document.getElementById('calcEfficiency').value) || 0) / 100;
-
-            const totalSec = (targetQty * secPerItem) / (efficiency > 0 ? efficiency : 1);
-            const totalHours = (totalSec / (3600 * (workers || 1))).toFixed(1);
-            const uph = window.productionCalcSnapshot?.ok ? Math.round(window.productionCalcSnapshot.uph) : 0;
-
-            const now = new Date();
-            const timeStr = `${now.getMonth()+1}/${now.getDate()} ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
-
-            const newPreset = {
-                id: 'preset_' + Date.now(),
-                name: itemName,
-                createdAt: timeStr,
-                totalHours: window.productionCalcSnapshot?.ok ? window.productionCalcSnapshot.hours.toFixed(2) : totalHours,
-                uph: uph,
-                data: {
-                    itemName: itemName,
-                    targetQty: document.getElementById('calcTargetQty').value,
-                    secAssembly: document.getElementById('calcSecAssembly').value,
-                    secInspection: document.getElementById('calcSecInspection').value,
-                    secPacking: document.getElementById('calcSecPacking').value,
-                    workers: document.getElementById('calcWorkers').value,
-                    workHours: document.getElementById('calcWorkHours').value,
-                    efficiency: document.getElementById('calcEfficiency').value,
-                    calcMode: window.productionCalcSnapshot?.mode || 'combined',
-                    lineWorkers: window.productionCalcSnapshot?.lineWorkers || null
+            if (window.__gfsCalcPresetSaving) return;
+            const productName = document.getElementById('calcItemName').value.trim();
+            if (window.productionCalcProductRequired && !productName) { showToast("제품을 선택한 뒤 저장해주세요.", true); return; }
+            window.__gfsCalcPresetSaving = true;
+            const saveButton = document.getElementById('pcUnifiedSave') || document.querySelector('button[onclick="saveCurrentCalcPreset()"]');
+            if (saveButton) saveButton.disabled = true;
+            try {
+                const itemName = productName || '미지정 시뮬레이션';
+                const presets = JSON.parse(localStorage.getItem('calc_presets') || '[]');
+                const targetQty = parseFloat(document.getElementById('calcTargetQty').value) || 0;
+                const secAssembly = parseFloat(document.getElementById('calcSecAssembly').value) || 0;
+                const secInspection = parseFloat(document.getElementById('calcSecInspection').value) || 0;
+                const secPacking = parseFloat(document.getElementById('calcSecPacking').value) || 0;
+                const secPerItem = secAssembly + secInspection + secPacking;
+                const workers = parseFloat(document.getElementById('calcWorkers').value) || 0;
+                const workHours = parseFloat(document.getElementById('calcWorkHours').value) || 0;
+                const efficiency = (parseFloat(document.getElementById('calcEfficiency').value) || 0) / 100;
+                const totalSec = (targetQty * secPerItem) / (efficiency > 0 ? efficiency : 1);
+                const totalHours = (totalSec / (3600 * (workers || 1))).toFixed(1);
+                const snapshot = window.productionCalcSnapshot || {};
+                const measurement = typeof window.getProductionMeasurementSnapshot === 'function' ? window.getProductionMeasurementSnapshot() : {};
+                const uph = snapshot.ok ? Math.round(snapshot.uph) : 0;
+                const now = new Date();
+                const timeStr = `${now.getMonth()+1}/${now.getDate()} ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+                const newPreset = {
+                    id: 'preset_' + Date.now(),
+                    name: itemName,
+                    createdAt: timeStr,
+                    totalHours: snapshot.ok ? snapshot.hours.toFixed(2) : totalHours,
+                    uph: uph,
+                    data: {
+                        itemName: itemName,
+                        productName: itemName,
+                        productId: itemName,
+                        productErpCode: measurement.erpCode || '',
+                        targetQty: document.getElementById('calcTargetQty').value,
+                        secAssembly: document.getElementById('calcSecAssembly').value,
+                        secInspection: document.getElementById('calcSecInspection').value,
+                        secPacking: document.getElementById('calcSecPacking').value,
+                        workers: document.getElementById('calcWorkers').value,
+                        workHours: document.getElementById('calcWorkHours').value,
+                        efficiency: document.getElementById('calcEfficiency').value,
+                        calcMode: snapshot.mode || 'combined',
+                        lineWorkers: snapshot.lineWorkers || null,
+                        measurementRecords: Array.isArray(measurement.runs) ? measurement.runs : [],
+                        measurementAverageSecondsPerEa: measurement.averageSecondsPerEa || null,
+                        measurementValidRunCount: measurement.validRunCount || 0,
+                        measurementTotalQty: measurement.totalMeasuredQty || 0,
+                        analysisResult: {
+                            ok: !!snapshot.ok, uph: Number(snapshot.uph) || 0, daily: Number(snapshot.daily) || 0,
+                            hours: Number(snapshot.hours) || 0, minWorkers: Number(snapshot.minWorkers) || 0
+                        }
+                    }
+                };
+                presets.unshift(newPreset);
+                await r35Log("생산·인원 계산기","등록",newPreset.name+" · 목표 수량 "+targetQty+" EA / 인원 "+workers+"명 / 예상 "+totalHours+"시간");
+                localStorage.setItem('calc_presets', JSON.stringify(presets));
+                renderCalcPresetsTable();
+                if (isFirebaseReady && firestoreDb) {
+                    try {
+                        await firestoreDb.collection('calc_presets').doc(newPreset.id).set(newPreset);
+                    } catch (e) { console.error("Firestore preset save error:", e); }
                 }
-            };
-
-            presets.unshift(newPreset);
-            await r35Log("생산·인원 계산기","등록",newPreset.name+" · 목표 수량 "+targetQty+" EA / 인원 "+workers+"명 / 예상 "+totalHours+"시간");
-            localStorage.setItem('calc_presets', JSON.stringify(presets));
-            renderCalcPresetsTable();
-
-            if (isFirebaseReady && firestoreDb) {
-                try {
-                    await firestoreDb.collection('calc_presets').doc(newPreset.id).set(newPreset);
-                } catch (e) {
-                    console.error("Firestore preset save error:", e);
-                }
+                showToast("측정 원본과 분석 결과가 제품별 이력에 저장되었습니다.");
+            } finally {
+                window.__gfsCalcPresetSaving = false;
+                if (saveButton) saveButton.disabled = false;
             }
-
-            showToast("시뮬레이션 결과가 리스트에 저장되었습니다.");
         }
 
-function gfsRegistrationTime(r){const m=/^(?:(?:item|rep|inv|preset)_)?(\d{13})(?:[_-]|$)/.exec(String(r.id||''));if(m)return Number(m[1]);const v=r.createdAt;return typeof v==='number'?v:typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(v)?Date.parse(v)||0:0;}
+        function gfsRegistrationTime(r){const m=/^(?:(?:item|rep|inv|preset)_)?(\d{13})(?:[_-]|$)/.exec(String(r.id||''));if(m)return Number(m[1]);const v=r.createdAt;return typeof v==='number'?v:typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(v)?Date.parse(v)||0:0;}
 function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a[field]||''))||gfsRegistrationTime(b)-gfsRegistrationTime(a);}
         function calcPresetDate(p) {
             if (/^\d{4}-\d{2}-\d{2}/.test(p.createdDate || '')) return p.createdDate.slice(0,10);
@@ -3153,7 +3168,8 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
             const years = [...new Set([String(new Date().getFullYear()), ...all.map(p=>calcPresetDate(p).slice(0,4)).filter(Boolean)])].sort().reverse();
             el.replaceChildren(new Option('전체 연도',''), ...years.map(y=>new Option(y+'년',y))); el.value=years.includes(year)?year:'';
             const q = document.getElementById('calcSearchInput').value.trim().toLowerCase();
-            return all.filter(p=>{const d=calcPresetDate(p);return (!el.value||d.slice(0,4)===el.value)&&(!month||d.slice(5,7)===month)&&(!q||[p.name,p.data?.itemName].some(v=>String(v||'').toLowerCase().includes(q)));}).sort((a,b)=>calcPresetDate(b).localeCompare(calcPresetDate(a))||gfsRegistrationTime(b)-gfsRegistrationTime(a));
+            const product = document.getElementById('pcHistoryProduct')?.value || '';
+            return all.filter(p=>{const d=calcPresetDate(p),productName=String(d.productName||d.productId||d.itemName||p.name||'');return (!el.value||d.slice(0,4)===el.value)&&(!month||d.slice(5,7)===month)&&(!product||productName===product)&&(!q||[p.name,d.itemName,d.productName].some(v=>String(v||'').toLowerCase().includes(q)));}).sort((a,b)=>calcPresetDate(b).localeCompare(calcPresetDate(a))||gfsRegistrationTime(b)-gfsRegistrationTime(a));
         }
         function resetCalcFilter(){for(const id of ['calcFilterYear','calcFilterMonth','calcSearchInput'])document.getElementById(id).value='';renderCalcPresetsTable();}
         function renderCalcPresetsTable() {
@@ -3204,7 +3220,10 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
             const found = presets.find(p => p.id === presetId);
             if (found && found.data) {
                 const d = found.data;
-                document.getElementById('calcItemName').value = d.itemName || '';
+                const productName = d.productName || d.itemName || found.name || '';
+                if (typeof window.setProductionProduct === 'function') window.setProductionProduct(productName, d.productErpCode || '');
+                else document.getElementById('calcItemName').value = productName;
+                if (typeof window.loadProductionMeasurementSnapshot === 'function') window.loadProductionMeasurementSnapshot(Array.isArray(d.measurementRecords) ? d.measurementRecords : []);
                 document.getElementById('calcTargetQty').value = d.targetQty;
                 document.getElementById('calcSecAssembly').value = d.secAssembly;
                 document.getElementById('calcSecInspection').value = d.secInspection;
@@ -6346,5 +6365,5 @@ new MutationObserver(attach).observe(document.body,{childList:true,subtree:true}
 @media screen and (min-width:768px){.gfs-mobile-back{display:none!important}}
 </style>
 
-<script defer src="./production-calculator.js?v=20261209-5"></script>
+<script defer src="./production-calculator.js?v=20261210-1"></script>
 </body></html>
