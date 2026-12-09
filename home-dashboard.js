@@ -96,6 +96,7 @@
         const node=panel('plan');
         const title=node.querySelector('h4');
         const planHeader=el('div','','gd-plan-header');
+        title.append(el('span','표시면 교체','gd-replacement-legend'));
         planHeader.append(title);
         const planControls=el('div','','gd-controls');
         planControls.append(button('이전 주',()=>changeWeek(selected-week)),
@@ -116,6 +117,7 @@
             grid.append(column);
             const items=feed?.entries?.filter(item=>item.date===date)??[];
             const notes=feed?.notes?.filter(item=>item.date===date).map(item=>item.text)??[];
+            const replacementItems=dataState.replace==='ready'?replacements.filter(item=>{const due=Date.parse(String(item.dueDate||'').slice(0,10)+'T00:00:00');return Number.isFinite(due)&&monday(iso(due))===selected+i*day;}).sort((a,b)=>String(a.dueDate).localeCompare(String(b.dueDate))):[];
             let message='';
             if (!calendarAvailable || !feed) message='연동 대상 기간 아님';
             else if (feed.failed) message='조회 실패';
@@ -131,6 +133,15 @@
                         el('small',item.done?'✓ 제작 완료':'제작 예정'));
                     column.append(card);
                 }
+            }
+            for(const item of replacementItems){
+                const card=el('div','','gd-plan-item gd-replacement-item');
+                const model=String(item.item||'').trim();
+                const name=model.replace(/\b[A-Z]{2,}[A-Z0-9-]*\b/g,'').replace(/[_,-]+/g,' ').trim()||model;
+                const due=String(item.dueDate).slice(5,10).replace('-','/');
+                card.append(el('strong',name),el('span',(item.direction||'')+' · '+(item.quantity||item.qty||0)+' EA'),
+                    el('small',due+' 납기 · '+(item.useInventory?'사용':'미사용')));
+                column.append(card);
             }
         }
         return node;
