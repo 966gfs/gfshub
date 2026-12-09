@@ -257,9 +257,30 @@
         return node;
     }
     function shortcutFilterPeriod(yearId,monthId) {const year=$(yearId)?.value,month=$(monthId)?.value;return [year?year+'년':'전체 기간',month?Number(month)+'월':'', '현재 조회 조건'].filter(Boolean).join(' · ');}
+    function enableShortcutOrdering(host){
+        if(host.dataset.gfsOrderReady)return;
+        host.dataset.gfsOrderReady='true';
+        const key='gfs.moduleOrder.v1',tiles=()=>[...host.querySelectorAll('.gfs-portal-tile')];
+        let drag=null,suppressClick=false;
+        const admin=()=>!!window.gfsLayoutAdmin?.();
+        const apply=()=>{
+            let saved=[];try{saved=JSON.parse(localStorage.getItem(key)||'[]')}catch(_){}
+            const all=tiles(),byId=new Map(all.map(tile=>[tile.dataset.moduleKey,tile]));
+            for(const id of saved){const tile=byId.get(id);if(tile)host.append(tile)}
+        };
+        apply();
+        host.addEventListener('dragstart',e=>{const tile=e.target.closest('.gfs-portal-tile');if(!tile||!admin()){e.preventDefault();return}drag=tile;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',tile.dataset.moduleKey);tile.classList.add('gfs-shortcut-dragging')});
+        host.addEventListener('dragover',e=>{if(!drag)return;const tile=e.target.closest('.gfs-portal-tile');if(!tile||tile===drag)return;e.preventDefault();host.querySelectorAll('.gfs-shortcut-drop').forEach(n=>n.classList.remove('gfs-shortcut-drop'));tile.classList.add('gfs-shortcut-drop')});
+        host.addEventListener('drop',e=>{const tile=e.target.closest('.gfs-portal-tile');if(!drag||!tile||tile===drag)return;e.preventDefault();const rect=tile.getBoundingClientRect(),after=e.clientX>rect.left+rect.width/2;host.insertBefore(drag,after?tile.nextSibling:tile);const previous=JSON.parse(localStorage.getItem(key)||'[]'),visible=tiles().map(n=>n.dataset.moduleKey),merged=[...previous.filter(id=>!visible.includes(id))];let at=0;for(const id of previous){if(visible.includes(id)){merged.splice(Math.min(at++,merged.length),0,visible.shift())}}for(const id of visible)merged.push(id);localStorage.setItem(key,JSON.stringify(tiles().map(n=>n.dataset.moduleKey)));drag.classList.remove('gfs-shortcut-dragging');host.querySelectorAll('.gfs-shortcut-drop').forEach(n=>n.classList.remove('gfs-shortcut-drop'));suppressClick=true;setTimeout(()=>suppressClick=false,0);drag=null});
+        host.addEventListener('dragend',()=>{drag?.classList.remove('gfs-shortcut-dragging');host.querySelectorAll('.gfs-shortcut-drop').forEach(n=>n.classList.remove('gfs-shortcut-drop'));drag=null});
+        host.addEventListener('click',e=>{if(suppressClick){e.preventDefault();e.stopImmediatePropagation()}},true);
+        const sync=()=>tiles().forEach(tile=>{tile.draggable=admin();tile.title=admin()?'드래그하여 메뉴 순서 변경':''});
+        sync();setInterval(sync,1500);
+    }
     function refreshShortcutMetrics(yearDefects) {
         const shortcutHost=document.querySelector('.gfs-home-shortcuts');
         if(!shortcutHost)return;
+        enableShortcutOrdering(shortcutHost);
         const readyValue=(state,value)=>state==='ready'?value:state==='error'?'조회 실패':'불러오는 중';
         const summaries={
             issue:{label:'총 불출 요청 건수',period:shortcutFilterPeriod('issueYear','issueMonth'),state:dataState.issue,value:()=>fmt.format(issueFiltered().length)+'건',action:'품목별 TOP 3 보기 ↗',top3:'issue'},
