@@ -6104,8 +6104,10 @@ html[data-gfs-width-mode=auto]{--gfs-fit-text:clamp(13px,calc(12.6px + .06vw),14
 @media(max-width:1100px){
  .gfs-workspace,.gfs-workspace.gfs-sidebar-collapsed{grid-template-columns:minmax(0,1fr)!important}
  .gfs-sidebar,.gfs-sidebar-collapsed .gfs-sidebar{position:fixed!important;left:8px!important;top:88px!important;width:220px!important;max-height:calc(100dvh - 100px)!important;z-index:1001!important;box-shadow:0 12px 34px #0f172a30!important}
- .gfs-sidebar-collapsed .gfs-sidebar{width:52px!important;padding:4px!important}
- .gfs-sidebar-collapsed #gfsSidebarNav{display:none!important}
+ #gfsWorkspace.gfs-sidebar-collapsed #gfsSidebar{width:52px!important;min-width:52px!important;max-width:52px!important;box-sizing:border-box!important;padding:4px!important;overflow:hidden!important}
+ #gfsWorkspace.gfs-sidebar-collapsed #gfsSidebarNav{display:block!important;width:100%!important}
+ #gfsWorkspace.gfs-sidebar-collapsed .gfs-sidebar-link{justify-content:center!important;padding:3px!important}
+ #gfsWorkspace.gfs-sidebar-collapsed .gfs-sidebar-link .module-copy,#gfsWorkspace.gfs-sidebar-collapsed .gfs-sidebar-check{display:none!important}
 }
 @media(max-width:600px){
  .gfs-sidebar,.gfs-sidebar-collapsed .gfs-sidebar{top:72px!important;max-height:calc(100dvh - 82px)!important}
