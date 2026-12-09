@@ -1,0 +1,14 @@
+#viewCalc .calc-stopwatch{margin-top:16px;padding:14px;border:1px solid #cbd5e1;border-radius:14px;background:#fff}
+#viewCalc .cs-head,#viewCalc .cs-total,#viewCalc .cs-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#viewCalc .cs-head{font-size:14px;color:#1e293b}
+#viewCalc .cs-head input{width:76px;padding:5px;border:1px solid #cbd5e1;border-radius:7px;text-align:right}
+#viewCalc .cs-current{margin:10px 0;font-weight:700;color:#1d4ed8}
+#viewCalc .cs-total{font-size:12px;color:#475569}
+#viewCalc .cs-total strong,#viewCalc .cs-total b{font-variant-numeric:tabular-nums}
+#viewCalc .cs-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+#viewCalc .cs-step{display:grid;gap:5px;padding:8px;border:1px solid #e2e8f0;border-radius:8px;font-size:12px}
+#viewCalc .cs-step button{grid-column:1/-1;padding:6px;border-radius:7px;background:#eff6ff;color:#1d4ed8;font-weight:700}
+#viewCalc .cs-actions button{padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px}
+#viewCalc #csApply{background:#1d4ed8;color:white}
+#viewCalc #csApply:disabled{opacity:.45}
+@media(max-width:640px){#viewCalc .cs-steps{grid-template-columns:1fr}#viewCalc .cs-total{flex-wrap:wrap}}
