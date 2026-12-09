@@ -2913,7 +2913,9 @@
                 secPacking: document.getElementById('calcSecPacking').value,
                 workers: document.getElementById('calcWorkers').value,
                 workHours: document.getElementById('calcWorkHours').value,
-                efficiency: document.getElementById('calcEfficiency').value
+                efficiency: document.getElementById('calcEfficiency').value,
+                    calcMode: window.productionCalcSnapshot?.mode || 'combined',
+                    lineWorkers: window.productionCalcSnapshot?.lineWorkers || null
             };
             localStorage.setItem('calc_manual_saved_state', JSON.stringify(state));
             isCalcDirty = false;
@@ -3095,7 +3097,7 @@
 
             const totalSec = (targetQty * secPerItem) / (efficiency > 0 ? efficiency : 1);
             const totalHours = (totalSec / (3600 * (workers || 1))).toFixed(1);
-            const uph = Math.round((3600 / (secPerItem || 1)) * workers * efficiency);
+            const uph = window.productionCalcSnapshot?.ok ? Math.round(window.productionCalcSnapshot.uph) : 0;
 
             const now = new Date();
             const timeStr = `${now.getMonth()+1}/${now.getDate()} ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
@@ -3104,7 +3106,7 @@
                 id: 'preset_' + Date.now(),
                 name: itemName,
                 createdAt: timeStr,
-                totalHours: totalHours,
+                totalHours: window.productionCalcSnapshot?.ok ? window.productionCalcSnapshot.hours.toFixed(2) : totalHours,
                 uph: uph,
                 data: {
                     itemName: itemName,
@@ -3207,6 +3209,8 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
                 document.getElementById('calcWorkers').value = d.workers;
                 document.getElementById('calcWorkHours').value = d.workHours;
                 document.getElementById('calcEfficiency').value = d.efficiency;
+                if (document.getElementById('pcMode')) { document.getElementById('pcMode').value = d.calcMode || 'combined'; document.getElementById('pcMode').dispatchEvent(new Event('change')); }
+                if (Array.isArray(d.lineWorkers)) d.lineWorkers.forEach((n,i)=>{const input=document.querySelector('#pcLineWorkers [data-line="'+i+'"]');if(input){input.value=n;input.dispatchEvent(new Event('input'));}});
                 runAdvancedCalculation();
                 markCalcDirty();
                 showToast(`'${found.name}' 시뮬레이션을 불러왔습니다. (저장하려면 파라미터 저장을 누르세요)`);
