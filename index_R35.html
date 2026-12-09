@@ -3116,7 +3116,9 @@
                     secPacking: document.getElementById('calcSecPacking').value,
                     workers: document.getElementById('calcWorkers').value,
                     workHours: document.getElementById('calcWorkHours').value,
-                    efficiency: document.getElementById('calcEfficiency').value
+                    efficiency: document.getElementById('calcEfficiency').value,
+                    calcMode: window.productionCalcSnapshot?.mode || 'combined',
+                    lineWorkers: window.productionCalcSnapshot?.lineWorkers || null
                 }
             };
 
@@ -3173,6 +3175,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
                 const d = p.data;
                 const tr = document.createElement('tr');
                 tr.className = "hover:bg-slate-50 transition";
+                tr.dataset.presetId = p.id;
                 tr.innerHTML = `
                     <td class="px-4 py-3">
                         <div class="font-bold text-slate-800 text-xs">${p.name}</div>
