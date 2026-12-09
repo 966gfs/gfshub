@@ -184,7 +184,9 @@
         for(const [i,item] of items.entries()){
             const row=el('div','','gd-top3-row');
             const rank=el('span',String(i+1),'gd-top3-rank');
-            const label=el('strong',item.item,'gd-top3-name');
+            const label=el('div','','gd-top3-name');
+            if(item.detail){label.append(el('strong',item.item,'gd-top3-model'),el('small',item.detail,'gd-top3-detail'));}
+            else label.append(el('strong',item.item,'gd-top3-model'));
             const amount=el('span',fmt.format(item.quantity)+' EA','gd-top3-amount');
             const track=el('span','','gd-top3-track');
             const bar=el('span','','gd-top3-bar gd-top3-'+tone);
@@ -238,7 +240,7 @@
         metrics.append(totalStat,countStat);
         const top=el('section','','gd-top-section');
         top.append(el('h5','보유 재고 품목 TOP 3','gd-top-title'));
-        const topRows=rows.slice(0,3).map(row=>({item:inventoryLabel(row),quantity:Number(row.currentQty)}));
+        const topRows=rows.slice(0,3).map(row=>({item:row.item,detail:normalizeStockText(row.item).includes(normalizeStockText(row.type))?'':row.type,quantity:Number(row.currentQty)}));
         addTopRows(top,topRows,{tone:'green',empty:'보유 재고 없음'});
         node.append(metrics,top);
         return node;
