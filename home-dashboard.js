@@ -99,9 +99,9 @@
         title.append(el('span','표시면 교체','gd-replacement-legend'));
         planHeader.append(title);
         const planControls=el('div','','gd-controls');
-        planControls.append(button('←',()=>changeWeek(selected-week),'gd-button gd-week-nav').setAttribute('aria-label','이전 주'),
+        planControls.append((()=>{const b=button('←',()=>changeWeek(selected-week),'gd-button gd-week-nav');b.setAttribute('aria-label','이전 주');return b;})(),
             el('span',weekLabel(selected)+' · '+range(selected),'gd-week'),
-            button('→',()=>changeWeek(selected+week),'gd-button gd-week-nav').setAttribute('aria-label','다음 주'),
+            (()=>{const b=button('→',()=>changeWeek(selected+week),'gd-button gd-week-nav');b.setAttribute('aria-label','다음 주');return b;})(),
             button('이번 주',()=>changeWeek(monday(today())),'gd-button gd-this-week'));
         planHeader.append(planControls);
         node.prepend(planHeader);
