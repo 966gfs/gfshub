@@ -137,7 +137,7 @@
             for(const item of replacementItems){
                 const card=el('div','','gd-plan-item gd-replacement-item');
                 const model=String(item.item||'').trim();
-                const name=model.replace(/\b[A-Z]{2,}[A-Z0-9-]*\b/g,'').replace(/[_,-]+/g,' ').trim()||model;
+                const name=model.replace(/^\s*[A-Z][A-Z0-9-]*\s*/i,'').replace(/^\s*\d+\s*/,'').replace(/^[_,-]+\s*/,'').trim()||model;
                 const due=String(item.dueDate).slice(5,10).replace('-','/');
                 card.append(el('strong',name),el('span',(item.direction||'')+' · '+(item.quantity||item.qty||0)+' EA'),
                     el('small',due+' 납기 · '+(item.useInventory?'사용':'미사용')));
