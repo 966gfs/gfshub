@@ -99,10 +99,10 @@
         title.append(el('span','표시면 교체','gd-replacement-legend'));
         planHeader.append(title);
         const planControls=el('div','','gd-controls');
-        planControls.append(button('이전 주',()=>changeWeek(selected-week)),
+        planControls.append(button('←',()=>changeWeek(selected-week),'gd-button gd-week-nav').setAttribute('aria-label','이전 주'),
             el('span',weekLabel(selected)+' · '+range(selected),'gd-week'),
-            button('다음 주',()=>changeWeek(selected+week)),
-            button('이번 주',()=>changeWeek(monday(today()))));
+            button('→',()=>changeWeek(selected+week),'gd-button gd-week-nav').setAttribute('aria-label','다음 주'),
+            button('이번 주',()=>changeWeek(monday(today())),'gd-button gd-this-week'));
         planHeader.append(planControls);
         node.prepend(planHeader);
         const calendar=window.gfsIssueCalendar;
