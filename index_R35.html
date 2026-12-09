@@ -364,7 +364,7 @@
                 <button type="button" onclick="switchTab('defect')" id="tabDefectBtn" class="module-tab module-defect" aria-pressed="true" aria-controls="viewDefect">
                     <span class="module-icon"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i></span><span class="module-copy"><strong>불량 관리 대장</strong><small>불량 등록 · 조회 · 현황 분석</small></span><span class="module-indicator" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
                 </button>
-                <button type="button" onclick="switchTab('calc')" id="tabCalcBtn" class="module-tab module-calc" aria-pressed="false" aria-controls="viewCalc">
+                <button type="button" hidden onclick="switchTab('calc')" id="tabCalcBtn" class="module-tab module-calc" aria-pressed="false" aria-controls="viewCalc">
                     <span class="module-icon"><i class="fa-solid fa-calculator" aria-hidden="true"></i></span><span class="module-copy"><strong>생산·인원 계산기</strong><small>생산능력 · 필요 인원 산출</small></span><span class="module-indicator" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
                 </button>
                 <button type="button" onclick="switchTab('replace')" id="tabReplaceBtn" class="module-tab module-replace" aria-pressed="false" aria-controls="viewReplace">
@@ -393,7 +393,7 @@
                         <div class="font-bold text-sm mb-1">메뉴 표시 설정</div>
                         <p class="text-xs text-slate-500 mb-3">필요한 업무 메뉴만 선택하세요. 이 브라우저에 저장됩니다.</p>
                         <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="defect" checked class="w-4 h-4 accent-blue-600"> 불량 관리 대장</label>
-                        <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="calc" checked class="w-4 h-4 accent-blue-600"> 생산·인원 계산기</label>
+                        <!-- 계산기 메뉴 비활성화 -->
                         <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="replace" checked class="w-4 h-4 accent-blue-600"> 표시면 교체 리스트</label>
                         <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="inventory" checked class="w-4 h-4 accent-blue-600"> 표시면 재고관리</label><label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="issue" checked class="w-4 h-4 accent-blue-600"> 불출 내역 관리</label>
                         <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="shipment" checked class="w-4 h-4 accent-blue-600"> 일신비츠온 출하관리</label>
@@ -3406,7 +3406,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
         }
 
         // Browser-local menu visibility; never changes business data.
-        const moduleVisibilityIds = {defect:'tabDefectBtn',calc:'tabCalcBtn',replace:'tabReplaceBtn',inventory:'tabInventoryBtn',issue:'tabIssueBtn',shipment:'tabShipmentBtn',issueCalendar:'tabIssueCalendarBtn'};
+        const moduleVisibilityIds = {defect:'tabDefectBtn',replace:'tabReplaceBtn',inventory:'tabInventoryBtn',issue:'tabIssueBtn',shipment:'tabShipmentBtn',issueCalendar:'tabIssueCalendarBtn'};
         const moduleVisibilityKey = 'exitSign.moduleVisibility.v2';
         let visibleModules = Object.keys(moduleVisibilityIds);
         function applyModuleVisibility(persist = false) {
@@ -3455,7 +3455,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
         function switchTab(tab) {
             if (!visibleModules.includes(tab)) tab = visibleModules[0];
             document.getElementById('viewDefect').classList.toggle('hidden', tab !== 'defect');
-            document.getElementById('viewCalc').classList.toggle('hidden', tab !== 'calc');
+            document.getElementById('viewCalc').classList.add('hidden');
             document.getElementById('viewReplace').classList.toggle('hidden', tab !== 'replace');
             document.getElementById('viewInventory').classList.toggle('hidden', tab !== 'inventory');
 
