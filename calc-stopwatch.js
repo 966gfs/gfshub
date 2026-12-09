@@ -1,0 +1,18 @@
+(()=>{'use strict';if(window.__gfsCalcStopwatch)return;window.__gfsCalcStopwatch=true;
+const init=()=>{const view=document.getElementById('viewCalc'),result=view?.querySelector('.xl\\:col-span-8');if(!view||!result||document.getElementById('calcStopwatch'))return;
+const box=document.createElement('section');box.id='calcStopwatch';box.className='calc-stopwatch no-print';box.innerHTML='<div class="cs-head"><strong>공정별 작업시간 측정</strong><label>측정 수량 <input id="csQty" type="number" min="1" step="1" value="1"> EA</label></div><div class="cs-current" id="csCurrent">측정 대기</div><div class="cs-total">현재 경과 <strong id="csElapsed">00:00.00</strong><span>총 작업시간 <b id="csTotal">00:00.00</b></span></div><div class="cs-steps" id="csSteps"></div><div class="cs-actions"><button type="button" id="csApply" disabled>측정값 계산기에 반영</button><button type="button" id="csReset">초기화</button></div>';
+result.append(box);
+const names=['조립','검사','포장'], keys=['calcSecAssembly','calcSecInspection','calcSecPacking'], steps=document.getElementById('csSteps'), current=document.getElementById('csCurrent'), elapsed=document.getElementById('csElapsed'), total=document.getElementById('csTotal'), apply=document.getElementById('csApply');
+let index=0,startAt=0,values=[null,null,null],timer=0;
+const fmt=n=>{n=Math.max(0,n)/1000;const m=Math.floor(n/60),s=n-m*60;return String(m).padStart(2,'0')+':'+s.toFixed(2).padStart(5,'0')};
+const qty=()=>{const q=document.getElementById('csQty');const n=Math.floor(Number(q.value));if(!Number.isFinite(n)||n<1){q.value='1';return 1}q.value=String(n);return n};
+function render(){steps.replaceChildren(...names.map((name,i)=>{const row=document.createElement('div');row.className='cs-step';row.innerHTML='<span>'+name+'</span><b>'+(values[i]===null?'—':fmt(values[i])+' · '+(values[i]/1000/qty()).toFixed(2)+'초/EA')+'</b>';return row}));apply.disabled=index<6;current.textContent=index<6?names[Math.floor(index/2)]+' '+(index%2?'측정 중':'준비'):'측정 완료';}
+function tick(){if(index<6&&index%2===1){const e=performance.now()-startAt;elapsed.textContent=fmt(e);total.textContent=fmt(values.reduce((a,v)=>a+(v||0),0)+e)}}
+function action(){if(index>=6)return;if(index%2===0){startAt=performance.now();current.textContent=names[index/2]+' 측정 중';timer=timer||setInterval(tick,50);index++;tick()}else{const end=performance.now();values[Math.floor(index/2)]=end-startAt;index++;elapsed.textContent='00:00.00';if(index>=6){clearInterval(timer);timer=0;total.textContent=fmt(values.reduce((a,v)=>a+v,0))}render()}}
+names.forEach((name,i)=>{const b=document.createElement('button');b.type='button';b.dataset.index=i;b.textContent=name+' 시작';steps.append(b);b.addEventListener('click',()=>{if(i*2===index){b.textContent=name+' 종료';action()}else if(i*2+1===index){action();b.textContent=name+' 완료'}})});
+document.getElementById('csReset').addEventListener('click',()=>{if(index%2===1&&!confirm('측정 중입니다. 초기화할까요?'))return;clearInterval(timer);timer=0;index=0;startAt=0;values=[null,null,null];elapsed.textContent=total.textContent='00:00.00';steps.querySelectorAll('button').forEach((b,i)=>b.textContent=names[i]+' 시작');apply.disabled=true;render()});
+apply.addEventListener('click',()=>{if(index<6)return;if(!confirm('기존 공정별 입력값을 측정값으로 덮어쓸까요?'))return;const q=qty();keys.forEach((id,i)=>{const input=document.getElementById(id);if(input)input.value=(values[i]/1000/q).toFixed(2)});if(typeof window.onCalcInputChange==='function')window.onCalcInputChange()});
+document.getElementById('csQty').addEventListener('input',render);render();
+};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
