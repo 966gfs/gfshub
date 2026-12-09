@@ -171,7 +171,8 @@ body.gfs-layout-admin .gd-admin{display:block}
 .gd-stock-leader strong{color:#17385e}
 .gd-defect-summary .gd-summary-metrics,.gd-stock-summary .gd-stock-metrics{height:116px;min-height:116px;box-sizing:border-box}
 .gd-defect-summary .gd-summary-metrics{grid-template-columns:112px minmax(0,1fr)}
-.gd-defect-summary .gd-summary-ring{width:min(110px,100%);max-width:110px;justify-self:center;align-self:center}
+.gd-defect-summary .gd-summary-ring{width:104px!important;height:104px!important;min-width:104px!important;min-height:104px!important;max-width:104px!important;max-height:104px!important;aspect-ratio:1/1;justify-self:center;align-self:center}
+@media(max-width:640px){.gd-defect-summary .gd-summary-ring{width:82px!important;height:82px!important;min-width:82px!important;min-height:82px!important;max-width:82px!important;max-height:82px!important}}
 .gd-defect-summary .gd-top-title,.gd-stock-summary .gd-top-title{height:18px;line-height:18px;margin:0 0 4px!important}
 .gd-defect-summary .gd-top3,.gd-stock-summary .gd-top3{grid-template-rows:repeat(3,30px);gap:4px}
 .gd-defect-summary .gd-top3-row,.gd-stock-summary .gd-top3-row{height:30px;grid-template-rows:16px 6px;align-content:center}
