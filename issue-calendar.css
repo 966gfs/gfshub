@@ -71,10 +71,14 @@ html[data-gfs-width-mode=auto] .issue-cal-week{min-width:1200px}
 #viewIssueCalendar .issue-cal-week{grid-auto-rows:minmax(24px,auto)}
 #viewIssueCalendar .issue-cal-day{grid-template-rows:minmax(24px,auto) repeat(4,minmax(24px,auto))}
 #viewIssueCalendar .issue-cal-day-head{height:auto;min-height:24px;padding:2px;font-size:13px}
-#viewIssueCalendar .issue-cal-slot{min-height:24px;padding:2px!important;grid-template-columns:14% 56% 30%;align-items:start}
-#viewIssueCalendar .issue-cal-slot :is(input,.issue-cal-check){width:14px!important;height:14px!important;min-width:14px!important;min-height:14px!important;max-width:14px!important;max-height:14px!important;box-sizing:border-box!important;align-self:start}
-#viewIssueCalendar .issue-cal-item{font-size:13px;line-height:1.2;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:normal}
-#viewIssueCalendar .issue-cal-qty{font-size:13px;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+#viewIssueCalendar .issue-cal-slot{min-height:24px;padding:0!important;grid-template-columns:14% 56% 30%;align-items:stretch}
+#viewIssueCalendar .issue-cal-check{width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;display:grid;place-items:center}
+#viewIssueCalendar .issue-cal-check input{width:14px!important;height:14px!important;min-width:14px!important;min-height:14px!important;max-width:14px!important;max-height:14px!important;aspect-ratio:1/1;box-sizing:border-box!important;margin:0!important}
+#viewIssueCalendar .issue-cal-item,#viewIssueCalendar .issue-cal-qty{font-size:13px;line-height:1.2;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:normal;display:flex;align-items:center}
+#viewIssueCalendar .issue-cal-item{justify-content:center;text-align:center}
+#viewIssueCalendar .issue-cal-qty{justify-content:center;text-align:center}
+#viewIssueCalendar .issue-cal-slot.is-complete .issue-cal-check,#viewIssueCalendar .issue-cal-slot.is-complete .issue-cal-item,#viewIssueCalendar .issue-cal-slot.is-complete .issue-cal-qty{background:#fff3c8}
+#viewIssueCalendar .issue-cal-day.is-today .issue-cal-day-head{background:#dcfce7!important;color:#166534!important}
 #viewIssueCalendar .issue-cal-day.is-weekend{min-height:96px}
 #viewIssueCalendar .issue-cal-weekno{min-height:96px;font-size:14px}
 }
