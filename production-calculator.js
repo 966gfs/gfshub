@@ -75,7 +75,7 @@ function init(){
     const S=Sn.reduce((a,b)=>a+b,0);if(!errors.length)uph=3600*N*(En/100)/S;
     minWorkers=errors.length?0:Math.ceil(Qn*S/(3600*Hn*(En/100)));
   }
-  const ok=!errors.length&&Number.isFinite(uph)&&uph>0,Nsafe=N||0,S=Sn.reduce((a,b)=>a+b,0);
+  const ok=!errors.length&&Number.isFinite(uph)&&uph>0,Nsafe=N||0,S=Sn.reduce((a,b)=>a+b,0);const totalTime=by('calcTotalSecPerItem');if(totalTime)totalTime.textContent=fmt(S)+' 초/EA';
   const daily=ok?Math.floor(uph*Hn):0,hours=ok?Qn/uph:NaN,capacity=ok?daily/Qn*100:NaN,gap=ok?3600/uph:NaN,perPerson=ok&&N>0?uph/N/60:NaN;
   window.productionCalcSnapshot={ok,mode,Q:Qn,S:Sn.slice(),workers:N,workHours:Hn,efficiency:En,uph,daily,hours,minWorkers,lineWorkers:lineNs.slice()};
   const cards=[['일일 생산 가능 수량',ok?daily.toLocaleString()+' EA':'계산 불가'],['목표 달성 최소 인원',ok?minWorkers+' 명':'—'],['예상 생산 소요시간',ok?fmt(hours)+' 시간':'—'],['목표 대비 생산능력',ok?fmt(capacity,1)+'%':'—'],['UPH',ok?fmt(uph)+' EA/시간':'—'],['1인당 분당 생산량',ok?fmt(perPerson)+' EA/분':'—'],['생산 간격',ok?fmt(gap)+' 초/EA':'—'],['예상 소요일',ok?fmt(hours/Hn)+' 일':'—'],['부족·초과 수량',ok?(daily-Qn>=0?'초과 ':'부족 ')+Math.abs(daily-Qn)+' EA':'—'],['순수공수',ok?fmt(Qn*S/3600)+' MH':'—'],['효율 반영 예상공수',ok?fmt(hours*N)+' MH':'—']];
