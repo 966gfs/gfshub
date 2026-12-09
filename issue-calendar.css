@@ -61,6 +61,23 @@
 html[data-gfs-width-mode=default] .issue-cal-week{min-width:1200px}
 html[data-gfs-width-mode=wide] .issue-cal-week{min-width:1600px}
 html[data-gfs-width-mode=auto] .issue-cal-week{min-width:1200px}
+@media screen and (min-width:768px) {
+#viewIssueCalendar .issue-cal-controls{gap:6px}
+#viewIssueCalendar .issue-cal-months-nav{gap:4px}
+#viewIssueCalendar .issue-cal-month-head{padding:6px 10px}
+#viewIssueCalendar .issue-cal-month-head h3{font-size:18px}
+#viewIssueCalendar .issue-cal-months-nav button[aria-pressed=true]{background:#18365a!important;border-color:#18365a!important;color:#fff!important;font-weight:700}
+#viewIssueCalendar .issue-cal-labels>div{height:30px;min-height:30px;padding:2px;font-size:14px}
+#viewIssueCalendar .issue-cal-week{grid-auto-rows:minmax(24px,auto)}
+#viewIssueCalendar .issue-cal-day{grid-template-rows:minmax(24px,auto) repeat(4,minmax(24px,auto))}
+#viewIssueCalendar .issue-cal-day-head{height:auto;min-height:24px;padding:2px;font-size:13px}
+#viewIssueCalendar .issue-cal-slot{min-height:24px;padding:2px!important;grid-template-columns:14% 56% 30%;align-items:start}
+#viewIssueCalendar .issue-cal-slot :is(input,.issue-cal-check){width:14px!important;height:14px!important;min-width:14px!important;min-height:14px!important;max-width:14px!important;max-height:14px!important;box-sizing:border-box!important;align-self:start}
+#viewIssueCalendar .issue-cal-item{font-size:13px;line-height:1.2;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:normal}
+#viewIssueCalendar .issue-cal-qty{font-size:13px;line-height:1.2;white-space:normal;overflow-wrap:anywhere}
+#viewIssueCalendar .issue-cal-day.is-weekend{min-height:96px}
+#viewIssueCalendar .issue-cal-weekno{min-height:96px;font-size:14px}
+}
 @media screen and (max-width:767px) {
     .issue-cal-month{scroll-margin-top:90px}
     .issue-cal-controls :is(input,select,button,a){min-height:44px}
