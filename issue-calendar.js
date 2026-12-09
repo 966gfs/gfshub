@@ -123,7 +123,7 @@
     const time = new Intl.DateTimeFormat('ko-KR',{dateStyle:'medium',timeStyle:'medium',timeZone:'Asia/Seoul'});
     const currentParts = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'numeric'}).formatToParts(new Date());
     let selectedYear=Number(currentParts.find(p=>p.type==='year').value), selectedMonth=Number(currentParts.find(p=>p.type==='month').value);
-    if (!SHEETS[selectedYear]) selectedYear=2027;
+    if (!SHEETS[selectedYear]) selectedYear=Object.keys(SHEETS).map(Number).sort((a,b)=>a-b)[0];
     const calendars=new Map(), syncTimes=new Map(), errors=new Map(), loads=new Map();
     let calendar, timer, active=false, dashboardActive=false, dashboardYears=new Set(), mobileView='month', mobileMonth=selectedMonth, mobileWeek=0;
     const yearSelect=document.createElement('select');yearSelect.id='issueCalYear';yearSelect.setAttribute('aria-label','달력 연도 선택');
@@ -134,19 +134,19 @@
     const desktopMonthSelect=document.createElement('select');desktopMonthSelect.id='issueCalMonth';desktopMonthSelect.setAttribute('aria-label','달력 월 선택');
     filterBar.insertBefore(desktopMonthSelect,$('issueCalSearch'));
     yearSelect.addEventListener('change',()=>{selectedYear=Number(yearSelect.value);setCalendar(selectedYear);void refresh(selectedYear,true);});
-    desktopMonthSelect.addEventListener('change',()=>{selectedMonth=Number(desktopMonthSelect.value);$('issue-calendar-month-'+selectedMonth)?.scrollIntoView({block:'start'});});
+    desktopMonthSelect.addEventListener('change',()=>{selectedMonth=Number(desktopMonthSelect.value);render();});
     function setCalendar(year) {
         selectedYear=year; yearSelect.value=String(year); calendar=calendars.get(year);
         $('issueCalSheet').href=SHEET+'/edit?gid='+SHEETS[year]+'#gid='+SHEETS[year];
         const title=panel.querySelector('h2'); if(title) title.textContent=year+'년 유도등 자재불출 관리 월간 계획표';
         $('issueCalStatus').textContent=errors.get(year)||'';
         if(calendar) {
-            if(!calendar.months.some(m=>m.number===selectedMonth))selectedMonth=calendar.months[0].number;
+            if(!calendar.months.some(m=>m.number===selectedMonth)){const current=Number(currentParts.find(p=>p.type==='month').value);selectedMonth=calendar.months.some(m=>m.number===current)?current:calendar.months[0].number;}
             mobileMonth=selectedMonth;
             desktopMonthSelect.replaceChildren(...calendar.months.map(m=>new Option(m.number+'월',String(m.number))));
             desktopMonthSelect.value=String(selectedMonth);
             render();
-        } else $('issueCalMonths').replaceChildren();
+        } else $('issueCalMonths').replaceChildren(node('p','선택한 연도 자료가 없습니다.','issue-cal-empty'));
     }
     const mobileControls=node('div','','issue-cal-mobile-mode');
     const monthSelect=document.createElement('select');monthSelect.setAttribute('aria-label','달력 월 선택');
@@ -182,7 +182,7 @@
     }
     monthButton.addEventListener('click',()=>{mobileView='month';updateMobileView()});
     weekButton.addEventListener('click',()=>{mobileView='week';updateMobileView()});
-    monthSelect.addEventListener('change',()=>{mobileMonth=Number(monthSelect.value);mobileWeek=0;syncMobileControls();if(mobileView==='month')$('issue-calendar-month-'+mobileMonth)?.scrollIntoView({block:'start'})});
+    monthSelect.addEventListener('change',()=>{mobileMonth=Number(monthSelect.value);selectedMonth=mobileMonth;desktopMonthSelect.value=String(selectedMonth);mobileWeek=0;render()});
     weekSelect.addEventListener('change',()=>{mobileWeek=Number(weekSelect.value);updateMobileView()});
     prevWeek.addEventListener('click',()=>{mobileWeek=Math.max(0,mobileWeek-1);weekSelect.value=String(mobileWeek);updateMobileView()});
     nextWeek.addEventListener('click',()=>{const selected=calendar?.months.find(m=>m.number===mobileMonth);if(selected)mobileWeek=Math.min(selected.weeks.length-1,mobileWeek+1);weekSelect.value=String(mobileWeek);updateMobileView()});
@@ -362,7 +362,8 @@
         const filter = $('issueCalFilter').value;
         const matches = entry => entry && (!query||entry.name.toLocaleLowerCase('ko-KR').includes(query))
             && (!filter || entry.done===(filter==='done'));
-        $('issueCalMonths').replaceChildren(...calendar.months.map(month => renderMonth(month, matches, !query && !filter)));
+        $('issueCalMonths').replaceChildren(...calendar.months.filter(month=>month.number===selectedMonth).map(month => renderMonth(month, matches, !query && !filter)));
+        if(!calendar.months.some(month=>month.number===selectedMonth))$('issueCalMonths').append(node('p','선택한 월 자료가 없습니다.','issue-cal-empty'));
         syncMobileControls();
         renderShortcuts();
         $('issueCalCount').textContent=calendar.year+'년 조회 품목 '+calendar.entries.filter(matches).length.toLocaleString('ko-KR')+'행';
@@ -402,8 +403,8 @@
     $('issueCalFilter').addEventListener('change',render);
     function renderShortcuts(){
         $('issueCalShortcuts').replaceChildren(...(calendar?.months||[]).map(month=>{
-            const shortcut=node('button',month.number+'월');shortcut.type='button';
-            shortcut.addEventListener('click',()=>$('issue-calendar-month-'+month.number)?.scrollIntoView({block:'start'}));return shortcut;
+            const shortcut=node('button',month.number+'월');shortcut.type='button';shortcut.classList.toggle('is-selected',month.number===selectedMonth);shortcut.setAttribute('aria-pressed',String(month.number===selectedMonth));
+            shortcut.addEventListener('click',()=>{selectedMonth=month.number;desktopMonthSelect.value=String(selectedMonth);mobileMonth=selectedMonth;mobileWeek=0;render()});return shortcut;
         }));
     }
     window.gfsIssueCalendar={
@@ -443,8 +444,7 @@
             mobileMonth=month;
             mobileWeek=0;
             syncMobileControls();
-            const target = $('issue-calendar-month-'+month);
-            if (target) target.scrollIntoView({block:'start'});
+            render();
         }
     };
     setCalendar(selectedYear);
