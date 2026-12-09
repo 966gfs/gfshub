@@ -6129,6 +6129,11 @@ html[data-gfs-width-mode=auto]{--gfs-fit-text:clamp(13px,calc(11px + .22vw),15px
  body.gfs-layout-admin #mainContainer .gfs-column-controls{display:flex!important}
  body.gfs-layout-admin #mainContainer .gfs-col-resize{display:block!important}
 }
+@media screen and (min-width:768px){
+ html[data-gfs-width-mode=auto] body.gfs-layout-admin #mainContainer :is(#viewDefect,#viewReplace,#viewInventory,#viewIssue,#viewCalc) .gfs-column-controls{display:flex!important}
+ html[data-gfs-width-mode=auto] body.gfs-layout-admin #mainContainer :is(#viewDefect,#viewReplace,#viewInventory,#viewIssue,#viewCalc) .gfs-column-reset{display:inline-block!important}
+ html[data-gfs-width-mode=auto] body.gfs-layout-admin #mainContainer :is(#viewDefect,#viewReplace,#viewInventory,#viewIssue,#viewCalc) .gfs-col-resize{display:block!important;pointer-events:auto!important;cursor:col-resize!important;touch-action:none!important;z-index:30!important}
+}
 </style>
 <script id="gfs-responsive-layout-final-script">
 (()=>{const adminSync=()=>{try{document.body.classList.toggle('gfs-layout-admin',!!window.gfsLayoutAdmin?.())}catch(_){document.body.classList.remove('gfs-layout-admin')}};adminSync();setInterval(adminSync,1500);
