@@ -286,3 +286,11 @@ body.gfs-layout-admin .gd-admin{display:block}
  .gd-top3{grid-auto-rows:minmax(44px,1fr);align-content:stretch}
  .gd-top3-row{align-self:stretch}
 }
+
+.gd-plan-header h4{display:flex;align-items:center;gap:10px}
+.gd-replacement-legend{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:#475569}
+.gd-replacement-legend:before{content:"";width:10px;height:10px;border-radius:2px;background:#ede9fe;border:1px solid #c4b5fd}
+.gd-day{min-height:0}
+.gd-replacement-item{background:#f5f3ff!important;border-left:3px solid #c4b5fd}
+.gd-replacement-item strong,.gd-replacement-item span,.gd-replacement-item small{font-size:inherit}
+.gd-replacement-item small{color:#64748b}
