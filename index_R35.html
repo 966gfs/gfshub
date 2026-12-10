@@ -6489,4 +6489,35 @@ html body #mainContainer #viewIssueCalendar table :is(th,td){font-size:10pt!impo
 html body #mainContainer #viewIssueCalendar table thead th{font-size:11pt!important}
 html body #mainContainer #viewIssueCalendar table tbody tr{height:8mm!important;break-inside:avoid!important}
 }
-</style></body></html>
+</style><style>
+#gfsPrintCopy{display:none}
+@media print{
+body.gfs-clean-print>*:not(#gfsPrintCopy){display:none!important}
+body.gfs-clean-print #gfsPrintCopy{display:block!important;width:100%!important;margin:0!important;padding:0!important;color:#000;font-family:Arial,sans-serif}
+#gfsPrintCopy h1{font-size:18pt;margin:0 0 3mm}
+#gfsPrintCopy p{font-size:10pt;margin:0 0 5mm}
+#gfsPrintCopy table{width:100%;table-layout:fixed;border-collapse:collapse;margin-bottom:5mm}
+#gfsPrintCopy th,#gfsPrintCopy td{border:1px solid #aaa;padding:2mm 1mm;font-size:10pt;line-height:1.4;vertical-align:middle;overflow-wrap:anywhere;white-space:normal;box-sizing:border-box;text-align:center}
+#gfsPrintCopy th{font-size:11pt;background:#eee}
+#gfsPrintCopy tr{height:9mm;break-inside:avoid}
+#gfsPrintCopy thead{display:table-header-group}
+#gfsPrintCopy img{max-width:100%;max-height:15mm;object-fit:contain}
+@page{size:A4 landscape;margin:12mm}
+}
+</style><script>
+(()=>{
+const widths={viewIssue:[12,30,13,20,12,13],viewDefect:[10,23,8,8,8,8,13,8,14],viewCalc:[30,12,20,16,11,11],viewReplace:[9,7,20,6,8,9,5,12,11,7,6],viewInventory:[48,16,14,22],viewShipment:[9,10,11,10,19,12,5,7,8,9]};
+function clean(){document.getElementById('gfsPrintCopy')?.remove();document.body.classList.remove('gfs-clean-print')}
+window.addEventListener('beforeprint',()=>{
+clean();const id=document.body.dataset.printView;if(!widths[id])return;
+const view=document.getElementById(id),src=view?.querySelector('table.readable-ledger');if(!src?.tHead||!src.tBodies.length)return;
+const heads=Array.from(src.tHead.rows[0].cells);const keep=heads.map((c,i)=>({c,i})).filter(({c})=>!c.classList.contains('no-print')&&!/^관리$/.test(c.textContent.trim()));
+if(!keep.length)return;
+const root=document.createElement('section');root.id='gfsPrintCopy';const title=document.createElement('h1');title.textContent=document.getElementById('printReportTitle').textContent;const meta=document.createElement('p');meta.textContent=document.getElementById('printFilterNotice').textContent+' · 인쇄일시: '+document.getElementById('printDateStr').textContent;root.append(title,meta);
+const table=document.createElement('table'),cg=document.createElement('colgroup');const ws=widths[id];const sum=keep.reduce((n,_,i)=>n+(ws[i]||10),0);keep.forEach((_,i)=>{const col=document.createElement('col');col.style.width=((ws[i]||10)/sum*100)+'%';cg.append(col)});table.append(cg);
+const head=table.createTHead().insertRow();for(const {c} of keep){const th=document.createElement('th');th.textContent=c.textContent.replace(/클릭 시 복사|클릭 시 확대/g,'').trim();head.append(th)}
+const body=table.createTBody();for(const row of src.tBodies[0].rows){const tr=body.insertRow();if(row.cells.length===1&&row.cells[0].colSpan>1){const td=tr.insertCell();td.colSpan=keep.length;td.textContent=row.cells[0].textContent;continue}for(const {i} of keep){const td=tr.insertCell(),cell=row.cells[i];if(!cell)continue;const copy=cell.cloneNode(true);copy.querySelectorAll('button,input,.no-print,script,style').forEach(n=>n.remove());td.textContent=copy.textContent.trim();for(const img of copy.querySelectorAll('img')){const pic=document.createElement('img');pic.src=img.src;td.append(pic)}}}
+root.append(table);document.body.append(root);document.body.classList.add('gfs-clean-print');
+});window.addEventListener('afterprint',clean);
+})();
+</script></body></html>
