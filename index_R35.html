@@ -3776,7 +3776,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
                 markDefectListDirty(1);
                 updateYearFilterOptions();
                 renderTable();
-                showToast("선택된 내역이 삭제되었습니다. 상단 [저장]을 눌러 최종 저장하세요.", true);
+                await gfsAutoSaveLedger('defects',[id]);
             }
         }
 
@@ -4402,7 +4402,8 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
                 markReplacementDirty(1);
                 updateReplacementFilterOptions();
                 renderReplacementTable();
-                showToast("교체 내역이 삭제되었습니다.");
+                renderInventoryTable();
+                await gfsAutoSaveLedger('faceplate_replacements',[id]);
             }
         }
 
@@ -5302,7 +5303,7 @@ async function issueBatchSubmit(event){
 function openIssue(x){if(!x){issueBatchOpen();return}if(blockWorkEdit(issueKind))return;if(r38Cloud()&&!issueLoaded){showToast('불출 DB 조회 완료 후 등록해 주세요.',true);return}issueEdit=x?.id||null;const now=new Date();ie('issueDate').value=x?.date||[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');issueSetCategory(gfsIssueSupply(x)?'supply':'light',false);ie('issueItem').value=x?.item||'';ie('issueErp').value=x?issueCode(x):'';ie('issueNumber').value=x?.number||'';ie('issueInspection').value=gfsIssueSupply(x)?'':x?.inspection||'';ie('issueNote').value=x?.note||'';issueDraft=false;ie('issueDialog').classList.remove('hidden');ie('issueBackdrop').classList.remove('hidden')}
 function closeIssue(force=false){if(issueDraft&&!force&&!confirm('저장하지 않은 내용을 취소하시겠습니까?'))return;issueDraft=false;ie('issueDialog').classList.add('hidden');ie('issueBackdrop').classList.add('hidden')}
 function issueMark(){issueDirty=true;refreshGlobalSaveIndicator();renderIssue()}
-function deleteIssue(x){if(blockWorkEdit(issueKind))return;if(!confirm('이 불출 내역을 삭제하시겠습니까?'))return;r35StageDelete(issueKind,x);issueRows=issueRows.filter(v=>v.id!==x.id);issueMark()}
+function deleteIssue(x){if(blockWorkEdit(issueKind))return;if(!confirm('이 불출 내역을 삭제하시겠습니까?'))return;r35StageDelete(issueKind,x);issueRows=issueRows.filter(v=>v.id!==x.id);issueMark();void gfsAutoSaveLedger(issueKind,[x.id])}
 async function saveIssue(){await saveWorkLedger(issueKind)}
 async function gfsAutoSaveLedger(kind,ids){
  try{await saveWorkLedger(kind,ids);showToast(r38Cloud()?'자동 저장 완료':'기기 저장 완료 · DB 미연결');}
@@ -5999,7 +6000,7 @@ let attempts=0;const start=()=>{if(r38Cloud()){load();return;}if(++attempts<30)s
 <link rel="stylesheet" href="./shipment-management.css">
 <script src="./vendor/pdfjs-4.10.38/pdf.min.js"></script>
 <script src="./shipment-pdf.js"></script>
-<script src="./shipment-management.js?v=20261210-autosave2"></script>
+<script src="./shipment-management.js?v=20261210-autosave3"></script>
 <link rel="stylesheet" href="./issue-calendar.css?v=20261207-print">
 <script src="./issue-calendar.js?v=20261207-multiyear4"></script>
 <style id="gfs-module-menu-responsive">
@@ -6636,7 +6637,7 @@ root.append(table);document.body.append(root);document.body.classList.add('gfs-c
 }
 @media print{.gfs-auto-save-note{display:none!important}}
 </style><script>
-(()=>{function arrange(){for(const selector of ['button[onclick="openModal()"]','button[onclick="openReplacementModal()"]','button[onclick="openIssue()"]','#shipmentUpload']){const b=document.querySelector(selector);if(!b||b.closest('.gfs-auto-save-group'))continue;const panel=b.closest('.gfs-filter-panel');if(selector!=='#shipmentUpload'&&!panel?.classList.contains('gfs-unified'))continue;const group=document.createElement('div');group.className='gfs-auto-save-group no-print';const buttons=document.createElement('div');buttons.className='gfs-auto-save-buttons';b.before(group);buttons.append(b);if(selector==='#shipmentUpload'){const direct=document.getElementById('shipmentRegister');if(direct)buttons.append(direct)}const note=document.createElement('span');note.className='gfs-auto-save-note';note.textContent='등록·수정 시 자동 저장';group.append(buttons,note)}}
+(()=>{function arrange(){for(const selector of ['button[onclick="openModal()"]','button[onclick="openReplacementModal()"]','button[onclick="openIssue()"]','#shipmentUpload']){const b=document.querySelector(selector);if(!b||b.closest('.gfs-auto-save-group'))continue;const panel=b.closest('.gfs-filter-panel');if(selector!=='#shipmentUpload'&&!panel?.classList.contains('gfs-unified'))continue;const group=document.createElement('div');group.className='gfs-auto-save-group no-print';const buttons=document.createElement('div');buttons.className='gfs-auto-save-buttons';b.before(group);buttons.append(b);if(selector==='#shipmentUpload'){const direct=document.getElementById('shipmentRegister');if(direct)buttons.append(direct)}const note=document.createElement('span');note.className='gfs-auto-save-note';note.textContent='등록·수정·삭제 시 자동 저장';group.append(buttons,note)}}
 function start(){arrange();const root=document.getElementById('mainContainer');if(root)new MutationObserver(arrange).observe(root,{childList:true,subtree:true})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();})();
 </script><style id="gfs-search-order-standard">
 @media screen{
