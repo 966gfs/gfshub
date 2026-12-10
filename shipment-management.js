@@ -35,6 +35,7 @@
     }
     function canPreview(){
         if(allowed())return true;
+        if(window.gfsRequireOperator){window.gfsRequireOperator();return false;}
         showToast('승인된 운영자로 로그인해주세요.',true);
         return false;
     }
@@ -66,7 +67,7 @@
         setDirty();
     }
     function connect(){
-        if(!allowed()||!r38Cloud()){
+        if(!r38Cloud()){
             unsubscribe?.();
             unsubscribe=null;
             loaded=false;
@@ -96,7 +97,7 @@
         });
     }
     function visibleRows(){
-        if(!allowed()||!loaded)return [];
+        if(!loaded)return [];
         const y=$('shipmentYear').value,m=$('shipmentMonth').value;
         const query=$('shipmentSearch').value.trim().toLowerCase();
         const product=$('shipmentProduct').value;
@@ -122,7 +123,6 @@
     function homeSummary(){
         const periodParts=[$('shipmentYear').value?$('shipmentYear').value+'년':'전체 연도',$('shipmentMonth').value?Number($('shipmentMonth').value)+'월':''];
         const period=periodParts.filter(Boolean).join(' ')+' · 화면 조회 조건';
-        if(!allowed())return {ready:false,permission:true,period};
         if(serverError)return {ready:false,error:true,period};
         if(!loaded)return {ready:false,period};
         const items=visibleRows(),{units,products}=aggregates(items),top=products.slice(0,3);
@@ -143,27 +143,27 @@
     }
     function render(){
         const status=$('shipmentStatus');
-        status.textContent=!allowed()?'승인된 운영자로 로그인하면 출하 내역을 조회할 수 있습니다.'
-            :serverError?serverError+' PDF 미리보기는 가능하며, 공동 저장은 서버 조회가 가능해진 뒤 진행할 수 있습니다.'
-            :!r38Cloud()?'Firebase 미연결 · PDF 미리보기 가능 · 공동 저장 대기'
-            :!loaded?'출하 내역 서버 조회 중… PDF 미리보기 가능':dirty?'미저장 변경 · 전체 저장 필요':'';
-        $('shipmentUpload').disabled=!allowed()||reading;
+        status.textContent=serverError?serverError
+            :!r38Cloud()?'Firebase 미연결 · 출하 내역 조회 대기'
+            :!loaded?'출하 내역 서버 조회 중…':dirty?'미저장 변경 · 전체 저장 필요':!allowed()?'조회 가능 · 등록·수정·삭제는 승인된 운영자 로그인 필요':'';
+        $('shipmentUpload').disabled=reading;
         const queued=queuedRows();
         $('shipmentQueued').hidden=!queued.length;
         $('shipmentQueued').disabled=reading;
         $('shipmentQueued').textContent='반영 대기 '+format(queued.length)+'행';
-        for(const id of ['shipmentRegister','shipmentExcel','shipmentPrint'])$(id).disabled=!allowed()||!loaded;
+        $('shipmentRegister').disabled=allowed()&&!loaded;
+        for(const id of ['shipmentExcel','shipmentPrint'])$(id).disabled=!loaded;
         $('shipmentPreviewApply').disabled=reading||!preview.length||!allowed();
         $('shipmentPreviewApply').textContent=serverReady()?'확인한 행 반영':'확인한 행을 반영 대기에 추가';
         $('shipmentPreviewConnection').textContent=allowed()&&!serverReady()
             ? (serverError||'출하 내역 서버 조회를 기다리는 중입니다.')+' 확인한 행은 현재 탭에서 대기하며, 서버에는 저장되지 않습니다.'
             : '';
         const year=$('shipmentYear'),selected=year.value;
-        const years=allowed()&&loaded?[...new Set(rows.map(r=>r.requestDate.slice(0,4)))].sort().reverse():[];
+        const years=loaded?[...new Set(rows.map(r=>r.requestDate.slice(0,4)))].sort().reverse():[];
         year.replaceChildren(new Option('전체 연도',''),...years.map(y=>new Option(y+'년',y)));
         year.value=years.includes(selected)?selected:'';
         const product=$('shipmentProduct'),selectedCode=product.value;
-        const codes=allowed()&&loaded?[...new Set([...rows.map(r=>r.code),...(selectedCode?[selectedCode]:[])])].sort():[];
+        const codes=loaded?[...new Set([...rows.map(r=>r.code),...(selectedCode?[selectedCode]:[])])].sort():[];
         product.replaceChildren(new Option('전체 품목',''),...codes.map(code=>new Option(code,code)));
         product.value=codes.includes(selectedCode)?selectedCode:'';
         const records=visibleRows();
@@ -358,7 +358,7 @@
         await autoSaveConfirmed();
     }
     async function excel(){
-        if(!allowed()||!loaded)return;
+        if(!loaded)return;
         const selected=visibleRows();
         if(!window.ExcelJS){
             await new Promise((resolve,reject)=>{
@@ -400,7 +400,7 @@
     $('shipmentEditor').addEventListener('close',()=>$('shipmentEditor').classList.add('hidden'));
     $('shipmentEditForm').addEventListener('submit',e=>void submit(e));
     $('shipmentExcel').onclick=()=>excel().catch(()=>showToast('엑셀 파일을 만들 수 없습니다.',true));
-    $('shipmentPrint').onclick=()=>{if(allowed()&&loaded)window.print()};
+    $('shipmentPrint').onclick=()=>{if(loaded)window.print()};
     window.gfsShipment={connect,restore,save,dirty:()=>dirty,summary:homeSummary};
     new MutationObserver(connect).observe($('gfsLoginBtn'),{childList:true,subtree:true});
     window.addEventListener('beforeunload',e=>{if(dirty||queuedByUser.size||$('shipmentEditor').open||preview.length&&$('shipmentPreview').open){e.preventDefault();e.returnValue=''}});
