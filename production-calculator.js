@@ -46,7 +46,7 @@ function init(){
  const historyTitle=history.querySelector('h3');if(historyTitle)historyTitle.innerHTML='<i class="fa-solid fa-list-check text-blue-600 mr-2"></i> 제품별 분석 이력';
  const historyDesc=history.querySelector('p');if(historyDesc)historyDesc.textContent='제품별 측정 원본과 분석 결과를 조회하고 비교할 수 있습니다.';
  const historyFilters=by('calcPresetFilters');if(historyFilters){const f=document.createElement('select');f.id='pcHistoryProduct';f.setAttribute('aria-label','제품별 이력 필터');f.innerHTML='<option value="">전체 제품</option>';historyFilters.prepend(f);f.addEventListener('change',()=>window.renderCalcPresetsTable?.())}
- history.remove();sim.append(legacyGrid);if(actionRow){const save=actionRow.querySelector('button[onclick="saveCurrentCalcPreset()"]');if(save){save.id='pcUnifiedSave';save.innerHTML='<i class="fa-solid fa-floppy-disk mr-1.5"></i> 측정 및 분석 결과 저장';productControl.append(save)}sim.append(actionRow)}historyPanel.append(history);root.append(historyPanel);
+ history.remove();sim.append(legacyGrid);const save=root.querySelector('button[onclick*="saveCurrentCalcPreset"]');if(save){save.id='pcUnifiedSave';save.innerHTML='<i class="fa-solid fa-floppy-disk mr-1.5"></i> 측정 및 분석 결과 저장';productControl.append(save)}if(actionRow)sim.append(actionRow);historyPanel.append(history);root.append(historyPanel);
  const tabsPanel=root.querySelectorAll('.pc-panel');function selectTab(key){tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===key)));tabsPanel.forEach(p=>p.hidden=p.dataset.panel!==key)}
  tabs.addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)selectTab(b.dataset.tab)});
  const qty=()=>{const n=Number(by('pcQty')?.value);return Number.isInteger(n)&&n>0?n:0};
