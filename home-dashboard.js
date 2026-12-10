@@ -151,16 +151,12 @@
         const end=year<Number(today().slice(0,4))?year+'-12-31':year===Number(today().slice(0,4))?today():year+'-12-31';
         return start+' ~ '+end;
     }
-    function annualToolbar() {
-        const node=el('section','','gd-panel gd-toolbar gd-annual-toolbar');
-        const heading=el('div');
-        heading.append(el('h3','연간 제조 실적 현황'),el('p','연도 선택은 불량 현황에만 적용 · '+annualRange(selectedAnnualYear),'gd-week'));
+    function annualControls() {
         const controls=el('div','','gd-controls');
         controls.append(button('이전 해',()=>changeAnnualYear(selectedAnnualYear-1)),
             el('strong',selectedAnnualYear+'년','gd-year-label'),
             button('다음 해',()=>changeAnnualYear(selectedAnnualYear+1)));
-        node.append(heading,controls);
-        return node;
+        return controls;
     }
     function annualDefects(year) {
         if(dataState.defect!=='ready') return null;
@@ -211,6 +207,9 @@
     function trend(data) {
         const node=panel('trend');
         node.classList.add('gd-summary-card','gd-defect-summary');
+        const header=el('div','','gd-defect-header');
+        header.append(node.querySelector('h4'),annualControls());
+        node.prepend(header);
         if(!data){node.append(el('p',statusText('defect'),'gd-empty'));return node;}
         const metrics=el('div','','gd-summary-metrics gd-defect-metrics');
         const rate=data.value===null?null:Math.max(0,Math.min(100,data.value));
@@ -324,13 +323,8 @@
         const builders={plan,trend:()=>allowed('defect')?trend(yearDefects):null,
             use:()=>allowed('replace')?usage():null};
         const content=[];
-        let annualHeadingAdded=false;
         for(const key of order){
             if(hidden.includes(key))continue;
-            if(!annualHeadingAdded&&((key==='trend'&&allowed('defect'))||(key==='use'&&allowed('replace')))){
-                content.push(annualToolbar());
-                annualHeadingAdded=true;
-            }
             if(builders[key]){const built=builders[key]();if(built)content.push(built);}
         }
         panels.replaceChildren(...content);
