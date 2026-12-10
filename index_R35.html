@@ -6611,7 +6611,20 @@ root.append(table);document.body.append(root);document.body.classList.add('gfs-c
 #mainContainer :is(#viewDefect,#viewReplace,#viewInventory,#viewIssue,#viewCalc) .gfs-filter-panel.gfs-unified>.gfs-main-search{flex:0 1 230px!important;width:230px!important;min-width:150px!important;max-width:230px!important}
 #mainContainer :is(#viewDefect,#viewReplace,#viewInventory,#viewIssue,#viewCalc) .gfs-filter-panel.gfs-unified>.gfs-filter-meta,#mainContainer #viewShipment .gfs-filter-panel>.gfs-filter-meta{flex:0 0 auto!important;width:auto!important;margin-left:0!important;justify-content:flex-start!important;gap:6px!important}
 #mainContainer .gfs-filter-panel .gfs-filter-meta .gfs-reset-group{margin-left:0!important;flex:0 0 auto!important}
-#mainContainer .gfs-filter-panel.gfs-unified>.gfs-extra{order:-1;flex:0 0 auto;gap:5px!important}
+#mainContainer .gfs-filter-panel.gfs-unified{gap:6px!important;justify-content:flex-start!important}
+#mainContainer .gfs-filter-panel.gfs-unified>.gfs-period{order:0}
+#mainContainer .gfs-filter-panel.gfs-unified>.gfs-extra{order:1;flex:0 0 auto;gap:6px!important}
+#mainContainer .gfs-filter-panel.gfs-unified>.gfs-main-search{order:2}
+#mainContainer .gfs-filter-panel.gfs-unified>:is(.gfs-register,.gfs-auto-save-group){order:3}
+#mainContainer .gfs-filter-panel.gfs-unified>.gfs-filter-meta{order:4}
+#mainContainer :is(.gfs-filter-panel.gfs-unified,.shipment-filters,.issue-cal-filters) :is(select,.gfs-main-search,.gfs-main-search input,#shipmentSearch,#issueCalSearch){height:36px!important;min-height:36px!important;box-sizing:border-box!important;font-size:13px!important}
+#mainContainer :is(.gfs-filter-panel.gfs-unified,.shipment-filters) :is(.gfs-register,.gfs-auto-save-buttons>button){height:36px!important;min-height:36px!important;padding:0 10px!important;font-size:13px!important;line-height:1.2!important;border-radius:8px!important;white-space:nowrap!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;box-sizing:border-box!important}
+#mainContainer .gfs-auto-save-group{gap:2px!important}
+#mainContainer .gfs-auto-save-buttons{gap:6px!important}
+#mainContainer .gfs-auto-save-note{font-size:11px!important}
+#mainContainer .gfs-filter-panel.gfs-unified>.gfs-extra button{height:36px!important;min-height:36px!important;padding-block:0!important}
+#mainContainer .gfs-filter-panel .gfs-filter-meta :is(.gfs-sheet-export,.gfs-sheet-print,.gfs-column-reset){height:36px!important;min-height:36px!important}
+
 #mainContainer .gfs-filter-panel.gfs-unified>.gfs-extra select{width:auto!important;max-width:170px!important;min-width:0!important;padding-inline:8px!important}
 #mainContainer .gfs-filter-panel.gfs-unified>.gfs-period{flex:0 0 auto!important;width:auto!important;min-width:0!important}
 #mainContainer #viewShipment .shipment-filters{display:flex!important;flex:0 1 auto!important;width:auto!important;gap:6px!important}
