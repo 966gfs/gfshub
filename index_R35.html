@@ -346,7 +346,18 @@
 }
 #viewIssueCalendar .issue-cal-heading{font-size:inherit}
 </style><link rel="stylesheet" href="./production-calculator.css?v=20261210-2">
-</head>
+<style>
+#viewCalc #pcHistoryTable{min-width:900px!important}
+#viewCalc #pcHistoryTable th{text-align:center!important}
+#viewCalc #pcHistoryTable td{vertical-align:middle!important;text-align:center!important;padding:12px 10px!important}
+#viewCalc #pcHistoryTable td:has(.pc-actions){min-width:150px!important;white-space:nowrap!important}
+#viewCalc #pcHistoryTable td:has(.pc-actions) .pc-actions{display:inline-flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:8px!important;width:auto!important}
+#viewCalc #pcHistoryTable td:has(.pc-actions) .pc-compare{display:inline-block!important;vertical-align:middle!important;margin:0 8px 0 0!important;width:16px!important;height:16px!important}
+#viewCalc #pcHistoryTable .pc-actions button{display:inline-flex!important;align-items:center!important;justify-content:center!important;white-space:nowrap!important;word-break:keep-all!important;min-width:36px!important;width:auto!important;height:34px!important;padding:0 9px!important;margin:0!important}
+#viewCalc #pcHistoryTable .pc-actions button[onclick*="loadCalcPresetItem"]{min-width:68px!important}
+#viewCalc #pcHistoryTable td:has(.fa-clock){text-align:left!important;min-width:230px!important;word-break:keep-all!important}
+#viewCalc .gfs-sticky-table-wrap:has(#pcHistoryTable),#viewCalc div:has(> #pcHistoryTable){height:auto!important;max-height:560px!important;overflow:auto!important}
+</style></head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
     <!-- Header Navigation -->
@@ -753,7 +764,7 @@
 <div class="no-print flex flex-wrap items-center gap-2" id="calcPresetFilters"><select id="calcFilterYear" onchange="renderCalcPresetsTable()" class="px-3 py-2.5 border border-slate-300 rounded-xl text-sm bg-white font-medium text-slate-700" aria-label="연도"><option value="">전체 연도</option></select><select id="calcFilterMonth" onchange="renderCalcPresetsTable()" class="px-3 py-2.5 border border-slate-300 rounded-xl text-sm bg-white font-medium text-slate-700" aria-label="월"><option value="">전체 월</option><option value="01">1월</option><option value="02">2월</option><option value="03">3월</option><option value="04">4월</option><option value="05">5월</option><option value="06">6월</option><option value="07">7월</option><option value="08">8월</option><option value="09">9월</option><option value="10">10월</option><option value="11">11월</option><option value="12">12월</option></select><input id="calcSearchInput" oninput="renderCalcPresetsTable()" placeholder="품목명, 시나리오명 검색..." class="px-3 py-2.5 border border-slate-300 rounded-xl text-sm bg-white font-medium text-slate-700 flex-grow" aria-label="품목 검색"><button type="button" onclick="resetCalcFilter()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-600 text-sm">초기화</button></div>
                     <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
                         <div class="overflow-x-auto">
-                            <table class="readable-ledger min-w-full divide-y divide-slate-200 text-left">
+                            <table id="pcHistoryTable" class="readable-ledger min-w-full divide-y divide-slate-200 text-left">
                                 <thead class="bg-slate-100 text-slate-700 text-xs font-bold uppercase tracking-wider">
                                     <tr>
                                         <th class="px-4 py-3 whitespace-nowrap">저장 일시 / 시나리오명</th>
