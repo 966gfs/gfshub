@@ -6518,4 +6518,29 @@ const body=table.createTBody();for(const row of src.tBodies[0].rows){const tr=bo
 root.append(table);document.body.append(root);document.body.classList.add('gfs-clean-print');
 });window.addEventListener('afterprint',clean);
 })();
+</script><style id="pc-compact-desktop">
+@media screen and (min-width:1100px){
+#viewCalc .pc-parameters{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:9px}
+#viewCalc .pc-parameters h3,#viewCalc .pc-staffing-row{grid-column:1/-1}
+#viewCalc .pc-mode{grid-template-columns:minmax(0,1fr);gap:3px}
+#viewCalc .pc-mode:has(#pcLineWorkers:not([hidden])){grid-column:1/-1}
+#viewCalc .pc-parameters input[type=number],#viewCalc .pc-mode select{height:30px}
+#viewCalc .pc-result-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#viewCalc .pc-result-grid article{min-height:48px;padding:5px 7px;gap:2px}
+#viewCalc .pc-result-grid small{font-size:12px;line-height:1.2}
+#viewCalc .pc-result-grid b{font-size:17px}
+#viewCalc .pc-analysis,#viewCalc .pc-condition,#viewCalc .pc-measure-card{padding:9px!important}
+#viewCalc .pc-analysis-details{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px}
+#viewCalc .pc-analysis-details>section{padding:6px}
+#viewCalc .pc-bar{margin:3px 0}
+#viewCalc .pc-layout,#viewCalc .pc-results{gap:7px!important}
+#viewCalc .pc-measure-card{gap:6px;margin-bottom:5px}
+#viewCalc .pc-product-header{margin-bottom:6px;padding:8px 10px}
+#viewCalc .pc-error{padding:5px;font-size:12px}
+}
+#viewCalc .pc-product-control:has(#pcTopReset){grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto auto}
+#viewCalc #pcTopReset{white-space:nowrap;min-height:36px}
+@media screen and (max-width:767px){#viewCalc .pc-product-control:has(#pcTopReset){grid-template-columns:1fr}}
+</style><script>
+(()=>{function move(){const v=document.getElementById('viewCalc'),p=v?.querySelector('.pc-product-control'),b=v?.querySelector('button[onclick="resetCalcForm()"]');if(!p||!b)return false;b.id='pcTopReset';p.append(b);return true}function init(){if(move())return;const v=document.getElementById('viewCalc');if(!v)return;const o=new MutationObserver(()=>{if(move())o.disconnect()});o.observe(v,{childList:true,subtree:true})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init()})();
 </script></body></html>
