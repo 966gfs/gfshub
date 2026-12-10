@@ -5856,7 +5856,7 @@ const protectedNames = ['adjustInventoryQty','issueBatchOpen','addNewItemType','
 for(const name of protectedNames){const original=window[name];if(typeof original==='function'){window[name]=function(...args){if(!allowed()){args[0]?.preventDefault?.();open();return;}if(['openDbConfigModal','openSystemCenter','restoreJSON','r35Restore','saveAndApplyFirebaseConfig','migrateLocalToFirebase','disconnectFirebase'].includes(name)&&!adminAllowed()){alert('최고관리자만 사용할 수 있습니다.');return;}return original.apply(this,args);};}}
 window.gfsRequireOperator=()=>{if(allowed())return true;open();return false;};
 function needsLogin(el){
- if(el.matches('.module-nav .module-tab,.gfs-sheet-export,.gfs-sheet-print,.gfs-column-reset,[data-gfs-request-copy],[data-top3]'))return false;
+ if(el.matches('.module-nav .module-tab,.gfs-portal-tile,.gfs-sidebar-link,#gfsBackHome,#gfsBackArrow,#gfsSidebarToggle,.gfs-sheet-export,.gfs-sheet-print,.gfs-column-reset,[data-gfs-request-copy],[data-top3]'))return false;
  const handler=el.getAttribute('onclick')||'';
  if(/^(?:window\.)?(?:switchTab|openLightbox|closeLightbox|printCurrentReport|exportToCSV|exportReplacementsToCSV|exportInventoryToCSV|issueCSV|loadCalcPresetItem)\s*\(/.test(handler))return false;
  if(protectedNames.some(n=>new RegExp('\\b'+n+'\\s*\\(').test(handler)))return true;
