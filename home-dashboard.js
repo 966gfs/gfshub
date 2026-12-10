@@ -327,6 +327,19 @@
             if(hidden.includes(key))continue;
             if(builders[key]){const built=builders[key]();if(built)content.push(built);}
         }
+        const work=el('section','','gd-panel gd-work-check');
+        work.append(el('h4','업무 확인 사항'));
+        function addCheck(key,label,value,filter){
+            if(!allowed(key))return;
+            const ready=dataState[key]==='ready';
+            const b=button('',()=>{if(!allowed(key))return;window.switchTab?.(key);if(key==='replace'){resetReplacementFilter();$('replaceFilterReceipt').value=filter;renderReplacementTable()}else{issueReset();$('issueFilterInspection').value=filter;renderIssue()}},'gd-work-action');
+            b.append(el('span',label),el('strong',ready?fmt.format(value())+'건':statusText(key)));b.disabled=!ready;work.append(b);
+        }
+        addCheck('replace','제품 미입고',()=>replacements.filter(x=>x.received!==true).length,'pending');
+        addCheck('issue','검정일 미등록',()=>issueRows.filter(x=>!String(x.inspection||'').trim()).length,'missing');
+        addCheck('replace','납기 경과·미입고',()=>replacements.filter(x=>x.received!==true&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.dueDate||''))&&x.dueDate<today()).length,'late');
+        addCheck('issue','금주 검정 예정',()=>issueRows.filter(x=>gfsInspectionThisWeek(x.inspection)).length,'week');
+        if(work.children.length>1)content.push(work);
         panels.replaceChildren(...content);
     }
 
