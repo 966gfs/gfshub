@@ -3934,13 +3934,13 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
                 const qtyNum = Number(item.qty || 0);
                 const isStockUsed = item.useRemainingStock === '사용';
                 const stockBadge = isStockUsed
-                    ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200"><i class="fa-solid fa-check mr-1 text-[10px]"></i>사용</span>`
-                    : `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300">미사용</span>`;
+                    ? `<span class="gfs-rep-compact inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200"><i class="fa-solid fa-check mr-1 text-[10px]"></i>사용</span>`
+                    : `<span class="gfs-rep-compact inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300">미사용</span>`;
 
                 const typeCategory = item.itemTypeCategory || (item.item && item.item.includes('양면') ? '양면' : '단면');
                 const typeBadge = typeCategory === '양면'
-                    ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200">양면</span>`
-                    : `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">단면</span>`;
+                    ? `<span class="gfs-rep-compact inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200">양면</span>`
+                    : `<span class="gfs-rep-compact inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">단면</span>`;
 
                 const tr = document.createElement('tr');
                 tr.className = "hover:bg-slate-50 transition border-b border-slate-100";
@@ -3950,7 +3950,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
                     <td class="px-4 py-3 text-xs font-bold text-slate-800 replacement-item-name">${item.item || '-'}</td>
                     <td class="px-4 py-3 text-center whitespace-nowrap">${typeBadge}</td>
                     <td class="px-4 py-3 text-xs whitespace-nowrap">
-                        <span class="px-2.5 py-1 rounded-lg text-xs bg-blue-50 text-blue-700 font-semibold border border-blue-200 inline-flex items-center gap-1">
+                        <span class="gfs-rep-compact px-2.5 py-1 rounded-lg text-xs bg-blue-50 text-blue-700 font-semibold border border-blue-200 inline-flex items-center gap-1">
                             ${item.direction || '-'}
                         </span>
                     </td>
@@ -3967,11 +3967,12 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
                 `;
                 const statusButton = document.createElement('button');
                 statusButton.innerHTML = stockBadge;
+                statusButton.className = "gfs-rep-stock-control";
                 statusButton.type = 'button';
                 statusButton.title = '클릭하여 사용 여부 변경';
                 statusButton.onclick = () => toggleReplacementStock(item.id);
                 tr.cells[1].replaceChildren(statusButton);
-                const receipt=tr.insertCell(0);receipt.className="px-2 py-3 text-center whitespace-nowrap";const rb=document.createElement("button");rb.type="button";rb.className="inline-flex items-center px-2 py-1 rounded-full text-xs font-bold border "+(item.received===true?"bg-emerald-100 text-emerald-800 border-emerald-200":"bg-amber-50 text-amber-800 border-amber-300");rb.textContent=item.received===true?"✓ 입고 완료":"미입고";rb.title="클릭하여 입고 여부 변경";rb.onclick=()=>toggleReplacementReceipt(item.id);receipt.append(rb);
+                const receipt=tr.insertCell(0);receipt.className="px-2 py-3 text-center whitespace-nowrap";const rb=document.createElement("button");rb.type="button";rb.className="gfs-rep-compact inline-flex items-center px-2 py-1 rounded-full text-xs font-bold border "+(item.received===true?"bg-emerald-100 text-emerald-800 border-emerald-200":"bg-amber-50 text-amber-800 border-amber-300");rb.textContent=item.received===true?"✓ 입고완료":"미입고";rb.title="클릭하여 입고 여부 변경";rb.onclick=()=>toggleReplacementReceipt(item.id);receipt.append(rb);
                 tbody.appendChild(tr);
             });
         }
@@ -6569,4 +6570,11 @@ root.append(table);document.body.append(root);document.body.classList.add('gfs-c
 (()=>{function move(){const v=document.getElementById('viewCalc'),p=v?.querySelector('.pc-product-control'),b=v?.querySelector('button[onclick="resetCalcForm()"]');if(!p||!b)return false;b.id='pcTopReset';p.append(b);return true}function init(){if(move())return;const v=document.getElementById('viewCalc');if(!v)return;const o=new MutationObserver(()=>{if(move())o.disconnect()});o.observe(v,{childList:true,subtree:true})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init()})();
 </script><style>#viewCalc .pc-guide-trigger{font-size:12px;color:#2563eb;white-space:nowrap;margin-left:8px;font-weight:500}#pcMeasureGuide::backdrop{background:#0f172a66}#pcMeasureGuide dt{font-weight:700}#pcMeasureGuide dd{margin:0}</style><script>
 (()=>{const guides=[["작업시간 측정",[["측정 준비","제품을 선택하거나 입력하고 실제 측정할 수량(EA)을 입력합니다."],["연속 측정","측정 시작 → 조립 완료 → 검사 완료 → 포장 완료 순서로 누릅니다."],["일시정지","작업 중단 시 일시정지하고 재개합니다. 정지 시간은 측정에서 제외됩니다."],["반복 측정","다음 회차를 측정하면 유효 회차의 총 공정시간을 총 측정 수량으로 나눈 가중평균이 적용됩니다."],["수동 입력","스톱워치 없이 제품 1개당 조립·검사·포장 시간을 초 단위로 입력할 수 있습니다."],["결과 저장","생산 조건을 입력하고 분석 결과를 확인한 뒤 결과 저장을 누릅니다."]]],["생산 조건",[["통합 인원 방식","작업자가 전체 공정을 분담하는 방식으로 총 공정시간과 전체 인원으로 계산합니다."],["공정별 인원 배치","조립·검사·포장에 각각 인원을 배치하며 가장 생산능력이 낮은 공정이 전체 생산량을 결정합니다."],["목표 생산 수량","생산하려는 제품 수량입니다."],["작업자 수","투입할 전체 작업 인원입니다."],["1일 근무","휴게시간을 제외한 하루 실근무시간입니다."],["라인 효율","실제 작업 손실을 고려한 비율입니다. 예: 90%는 이론 생산능력의 90%를 적용합니다."]]],["자동 생산성 분석",[["일일 생산 가능 수량","현재 인원·근무시간·효율로 하루 생산 가능한 예상 수량입니다."],["목표 달성 최소 인원","하루 안에 목표량을 생산하기 위해 필요한 최소 인원입니다."],["예상 생산 소요시간","목표량 ÷ 시간당 예상 생산량으로 산출한 경과시간입니다."],["목표 대비 생산능력","일일 생산 가능 수량 ÷ 목표량 × 100. 100% 이상이면 하루 목표 달성이 가능한 조건입니다."],["UPH (시간당 예상 생산량)","전체 투입 인원이 한 시간 동안 생산할 수 있는 예상 수량입니다."],["1인당 분당 생산량","UPH ÷ 전체 인원 ÷ 60. 인원당 평균 생산성을 비교합니다."],["생산 간격","3600 ÷ UPH. 완제품 1개가 생산되는 평균 간격입니다."],["예상 소요일","예상 생산 소요시간 ÷ 일일 실근무시간입니다."],["부족·초과 수량","일일 생산 가능 수량에서 목표량을 뺀 값입니다."],["순수공수","목표량 × 제품당 총 공정시간 ÷ 3600. 작업 손실을 반영하지 않은 인시(MH)입니다."],["효율 반영 예상공수","예상 생산 소요시간 × 전체 투입 인원. 효율 및 배치 조건을 반영한 인시(MH)입니다."],["인원별 일일 생산능력","인원 증감에 따른 하루 예상 생산량을 비교합니다. 공정별 방식의 대안 인원은 자동 배치 추정치입니다."],["공정별 작업시간 비중 및 병목","전체 공정시간 중 각 공정의 비중을 표시합니다. 공정별 배치 방식에서는 생산능력이 가장 낮은 공정을 병목으로 표시합니다."],["활용 시 유의사항","모든 결과는 입력 조건에 따른 예상치이며 실제 생산 실적을 보장하지 않습니다."]]]];function init(){const v=document.getElementById('viewCalc');if(!v)return;let d=document.getElementById('pcMeasureGuide');if(!d){d=document.createElement('dialog');d.id='pcMeasureGuide';d.className='no-print';d.style.cssText='margin:auto;width:min(760px,92vw);max-height:85vh;overflow:auto;padding:20px;border:1px solid #cbd5e1;border-radius:12px;background:white;color:#334155';document.body.append(d)}function attach(){for(const [title,items] of guides){const h=[...v.querySelectorAll('h3')].find(x=>x.textContent.trim()===title);if(!h||h.querySelector('.pc-guide-trigger'))continue;const b=document.createElement('button');b.type='button';b.className='pc-guide-trigger no-print';b.textContent='ⓘ 도움말';b.addEventListener('click',()=>{d.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><strong style="font-size:18px">'+title+' 도움말</strong><button type="button" aria-label="닫기">✕</button></div><dl style="display:grid;grid-template-columns:minmax(110px,1fr) 2fr;gap:12px 16px;margin-top:16px;font-size:14px;line-height:1.6">'+items.map(([k,t])=>'<dt>'+k+'</dt><dd>'+t+'</dd>').join('')+'</dl>';d.querySelector('button').onclick=()=>d.close();d.showModal()});h.append(b)}}attach();new MutationObserver(attach).observe(v,{childList:true,subtree:true})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init()})();
-</script></body></html>
+</script><style id="gfs-replacement-compact-badges">
+@media screen {
+#mainContainer #viewReplace #replacementTableBody td:has(.gfs-rep-compact){white-space:normal!important;height:auto!important;max-height:none!important;overflow:visible!important}
+#mainContainer #viewReplace #replacementTableBody td .gfs-rep-stock-control{display:inline-block!important;max-width:100%!important;min-width:0!important;padding:0!important;height:auto!important;min-height:0!important;white-space:normal!important}
+#mainContainer #viewReplace #replacementTableBody td .gfs-rep-compact{display:inline-block!important;box-sizing:border-box!important;max-width:100%!important;min-width:0!important;width:auto!important;height:auto!important;min-height:22px!important;max-height:none!important;padding:2px 5px!important;border-radius:5px!important;font-size:11px!important;font-weight:500!important;line-height:16px!important;white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important;overflow:visible!important;text-overflow:clip!important;text-align:center!important}
+#mainContainer #viewReplace #replacementTableBody td .gfs-rep-compact i{font-size:10px!important;margin-right:2px!important}
+}
+</style></body></html>
