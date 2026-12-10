@@ -5001,6 +5001,7 @@ function confirmWorkChange(ledger, change) {
 }
 
 async function saveWorkLedger(kind, selectedIds) {
+    if (!window.gfsRequireOperator?.()) throw Error('승인된 운영자로 로그인해주세요.');
     const ledger = workLedgers[kind];
     if (ledger.saving) throw Error('이미 저장 중입니다. 완료 후 다시 시도해주세요.');
     if (!ledger.dirty()) {
@@ -5268,6 +5269,7 @@ function issueBatchRemoveRow(id){
  issueBatchSync();issueBatchSession.items=issueBatchSession.items.filter(row=>row.id!==id);issueBatchRender();issueDraft=true;
 }
 async function issueBatchRun(ids){
+ if(!window.gfsRequireOperator?.())return;
  if(issueBatchSaving||!issueBatchSession)return;
  issueBatchSaving=true;issueDraft=false;
  ie('issueBatchDialog').classList.add('hidden');ie('issueBatchBackdrop').classList.add('hidden');
@@ -5285,6 +5287,7 @@ async function issueBatchRun(ids){
  showToast(count+'건의 불출 내역을 저장했습니다.');
 }
 async function issueBatchSubmit(event){
+ if(!window.gfsRequireOperator?.()){event.preventDefault();return;}
  event.preventDefault();if(issueBatchSaving||!issueBatchSession)return;
  if(blockWorkEdit(issueKind))return;
  if(issueBatchSession.failedIds.length){await issueBatchRun([...issueBatchSession.failedIds]);return}
@@ -5849,8 +5852,9 @@ for(const [selector,rowSelector,attr,key] of [['.r35-excel-menu','.tool-order-ro
 let signingUp=false;
 const signup=document.createElement('button');signup.type='button';signup.textContent='회원가입 신청';signup.style.cssText='width:100%;padding:10px;color:#087f5b;font-weight:700';f.append(signup);
 signup.onclick=()=>{const sd=document.createElement('dialog');sd.dataset.gfsSignup='true';sd.style.cssText='width:min(420px,92vw);padding:22px;border-radius:14px;border:1px solid #cbd5e1';sd.innerHTML='<form><h2 style="font-size:18px;font-weight:700">회원가입 신청</h2><p style="font-size:13px;margin:10px 0">관리자 승인 후 운영 권한이 부여됩니다.</p><label>이름<input required maxlength="40" autocomplete="username"></label><label>비밀번호<input type="password" minlength="6" required autocomplete="new-password"></label><p role="status" style="font-size:13px;color:#b91c1c"></p><button type="submit" style="background:#087f5b;color:white;padding:10px;border-radius:8px;width:100%;margin-top:12px">가입 신청</button><button type="button" style="padding:10px;width:100%">닫기</button></form>';const sf=sd.querySelector('form'),inputs=sf.querySelectorAll('input'),msg=sf.querySelector('[role=status]');sd.querySelectorAll('input,select').forEach(x=>x.style.cssText='display:block;width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin:5px 0 12px');sd.querySelector('button[type=button]').onclick=()=>sd.close();sd.addEventListener('close',()=>sd.remove());document.body.append(sd);sd.showModal();sf.onsubmit=async e=>{e.preventDefault();const submit=sf.querySelector('[type=submit]');submit.disabled=true;signingUp=true;let created=null;try{const name=inputs[0].value.trim();if(!name||name.normalize('NFKC').toLowerCase()==='gfs966'||name.includes('@'))throw Error('사용할 수 없는 이름입니다.');const email=await nameEmail(name);created=(await auth().createUserWithEmailAndPassword(email,inputs[1].value)).user;await firebase.firestore().collection('gfs_users').doc(created.uid).set({name:inputs[0].value.trim(),email,department:'제조팀',role:'editor',active:false,status:'pending'});await auth().signOut();sd.close();m.textContent='가입 신청 완료. 관리자 승인을 기다려 주세요.'}catch(err){if(created){try{await created.delete()}catch(_){}try{await auth().signOut()}catch(_){}}msg.textContent=err.code==='auth/email-already-in-use'?'이미 사용 중인 이름입니다. 동명이인은 이름 뒤에 숫자를 붙여 주세요.':'신청 실패: '+err.message}finally{signingUp=false;submit.disabled=false;inputs[1].value=''}}};
-const protectedNames = ['openModal','openReplacementModal','openInventoryModal','openIssue','editDefect','deleteDefect','editReplacement','deleteReplacement','editInventoryItem','deleteInventoryItem','deleteIssue','gfsEditInventoryRemark','gfsStockSources','toggleReplacementStock','toggleReplacementReceipt','saveDefect','saveReplacement','saveInventoryItem','saveIssue','commitDefectsToDB','commitReplacementsToDB','commitInventoryToDB','saveAllModulesManually','saveCurrentCalcPreset','deleteCalcPresetItem','saveCalcStateManually','openSettingsModal','openDbConfigModal','openSystemCenter','restoreJSON','r35Restore','saveAndApplyFirebaseConfig','migrateLocalToFirebase','disconnectFirebase'];
+const protectedNames = ['adjustInventoryQty','issueBatchOpen','addNewItemType','deleteItemType','resetItemsToDefault','addNewDefectCause','deleteDefectCause','resetCausesToDefault','addNewFaceplateItem','deleteFaceplateItem','resetFaceplateItemsToDefault','addNewErpCode','deleteErpCode','resetErpCodesToDefault','addNewDirection','deleteDirection','resetDirectionsToDefault','openModal','openReplacementModal','openInventoryModal','openIssue','editDefect','deleteDefect','editReplacement','deleteReplacement','editInventoryItem','deleteInventoryItem','deleteIssue','gfsEditInventoryRemark','gfsStockSources','toggleReplacementStock','toggleReplacementReceipt','saveDefect','saveReplacement','saveInventoryItem','saveIssue','commitDefectsToDB','commitReplacementsToDB','commitInventoryToDB','saveAllModulesManually','saveCurrentCalcPreset','deleteCalcPresetItem','saveCalcStateManually','openSettingsModal','openDbConfigModal','openSystemCenter','restoreJSON','r35Restore','saveAndApplyFirebaseConfig','migrateLocalToFirebase','disconnectFirebase'];
 for(const name of protectedNames){const original=window[name];if(typeof original==='function'){window[name]=function(...args){if(!allowed()){args[0]?.preventDefault?.();open();return;}if(['openDbConfigModal','openSystemCenter','restoreJSON','r35Restore','saveAndApplyFirebaseConfig','migrateLocalToFirebase','disconnectFirebase'].includes(name)&&!adminAllowed()){alert('최고관리자만 사용할 수 있습니다.');return;}return original.apply(this,args);};}}
+window.gfsRequireOperator=()=>{if(allowed())return true;open();return false;};
 function needsLogin(el){
  if(el.matches('.module-nav .module-tab,.gfs-sheet-export,.gfs-sheet-print,.gfs-column-reset,[data-gfs-request-copy],[data-top3]'))return false;
  const handler=el.getAttribute('onclick')||'';
