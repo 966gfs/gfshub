@@ -3250,21 +3250,42 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
         }
 
         async function deleteCalcPresetItem(presetId) {
-            if (confirm("해당 시뮬레이션 저장 항목을 삭제하시겠습니까?")) {
-                let presets = JSON.parse(localStorage.getItem('calc_presets') || '[]');
-                await r35ArchivePreset(presets.find(p=>p.id===presetId));
-                presets = presets.filter(p => p.id !== presetId);
-                localStorage.setItem('calc_presets', JSON.stringify(presets));
-                renderCalcPresetsTable();
-
+            if (!confirm("해당 시뮬레이션 저장 항목을 삭제하시겠습니까?")) return;
+            try {
+                const presets = JSON.parse(localStorage.getItem('calc_presets') || '[]');
+                const row = presets.find(p => p.id === presetId);
+                if (!row) throw new Error('삭제할 저장 항목을 찾을 수 없습니다.');
                 if (isFirebaseReady && firestoreDb) {
-                    try {
-                        await firestoreDb.collection('calc_presets').doc(presetId).delete();
-                    } catch (e) {
-                        console.error("Firestore preset delete error:", e);
-                    }
+                    const ref = firestoreDb.collection('calc_presets').doc(presetId);
+                    const audit = firestoreDb.collection('gfs_audit');
+                    const actor = window.gfsAuditActor?.();
+                    const trashKey = r35Key(), historyKey = r35Key();
+                    await firestoreDb.runTransaction(async tx => {
+                        const snap = await tx.get(ref);
+                        if (!snap.exists) throw new Error('서버에 삭제할 항목이 없습니다. 새로고침 후 확인해 주세요.');
+                        const serverRow = snap.data();
+                        const time = new Date().toISOString();
+                        const serverTime = firebase.firestore.FieldValue.serverTimestamp();
+                        tx.set(audit.doc(trashKey), {key:trashKey,type:'trash',kind:'calc_presets',row:serverRow,time,restored:false,serverTime});
+                        tx.set(audit.doc(historyKey), {key:historyKey,type:'history',menu:'생산·인원 계산기',action:'삭제',detail:r35Name(serverRow),time,actorName:actor?.name||'미기록',actorUid:actor?.uid||'',serverTime});
+                        tx.delete(ref);
+                    });
+                } else {
+                    await r35ArchivePreset(row);
                 }
-                showToast("시뮬레이션이 삭제되었습니다.", true);
+                try {
+                    const latest = JSON.parse(localStorage.getItem('calc_presets') || '[]');
+                    localStorage.setItem('calc_presets', JSON.stringify(latest.filter(p => p.id !== presetId)));
+                    renderCalcPresetsTable();
+                } catch (e) {
+                    console.error("Preset local refresh error:", e);
+                    showToast("삭제 처리 후 화면 갱신 실패 · 새로고침해 주세요.", true);
+                    return;
+                }
+                showToast("시뮬레이션이 삭제되었습니다.");
+            } catch (e) {
+                console.error("Preset delete error:", e);
+                showToast("삭제 실패 · 항목을 확인한 후 다시 시도해 주세요: " + e.message, true);
             }
         }
 
