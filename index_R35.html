@@ -635,7 +635,7 @@
         <div id="viewCalc" class="hidden space-y-6">
             <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-6">
                 
-                <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+                <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-slate-100 pb-4" id="pcLegacyActionHeader">
                     <div>
                         <h2 class="text-lg font-bold text-slate-900 flex items-center">
                             <i class="fa-solid fa-calculator text-blue-600 mr-2"></i> 유도등 생산 시간 및 소요 인원 계산기
@@ -6519,6 +6519,9 @@ root.append(table);document.body.append(root);document.body.classList.add('gfs-c
 });window.addEventListener('afterprint',clean);
 })();
 </script><style id="pc-compact-desktop">
+#viewCalc #pcLegacyActionHeader{display:none!important}
+@media screen and (min-width:901px){#viewCalc .pc-layout{align-items:stretch!important}#viewCalc .pc-condition{display:flex;flex-direction:column;align-self:stretch}#viewCalc .pc-condition>.pc-measure-card{flex:1;align-content:start}}
+
 @media screen and (min-width:1100px){
 #viewCalc .pc-parameters{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:9px}
 #viewCalc .pc-parameters h3,#viewCalc .pc-staffing-row{grid-column:1/-1}
