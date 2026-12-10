@@ -302,3 +302,7 @@ body.gfs-layout-admin .gd-admin{display:block}
 .gd-this-week{height:30px!important;min-height:30px!important;background:#17385e!important;color:#fff!important}
 .gd-plan-header .gd-controls{display:flex;align-items:center;gap:6px}
 @media(max-width:640px){.gd-plan-header .gd-controls{flex-wrap:wrap}}
+
+.gd-dashboard .gd-defect-header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.gd-dashboard .gd-defect-header h4{margin:0}
+@media(min-width:901px){.gd-dashboard .gd-plan .gd-day{min-height:176px}}
