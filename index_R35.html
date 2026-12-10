@@ -3138,10 +3138,10 @@
                     }
                 };
                 presets.unshift(newPreset);
-                await r35Log("생산·인원 계산기","등록",newPreset.name+" · 목표 수량 "+targetQty+" EA / 인원 "+workers+"명 / 예상 "+totalHours+"시간");
+                await Promise.resolve();
                 localStorage.setItem('calc_presets', JSON.stringify(presets));
                 renderCalcPresetsTable();
-                if (isFirebaseReady && firestoreDb) {
+                if (false && isFirebaseReady && firestoreDb) {
                     try {
                         await firestoreDb.collection('calc_presets').doc(newPreset.id).set(newPreset);
                     } catch (e) { console.error("Firestore preset save error:", e); }
