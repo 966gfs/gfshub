@@ -6413,4 +6413,22 @@ new MutationObserver(attach).observe(document.body,{childList:true,subtree:true}
  window.printCurrentReport=function(){prepareMonthly();window.print();};
 })();
 </script>
-</body></html>
+<style id="gfs-print-readable-v2">
+@media print{
+@page{size:A4 landscape;margin:12mm}
+html body #mainContainer table.readable-ledger{width:100%!important;min-width:0!important;max-width:100%!important;table-layout:fixed!important;border-collapse:collapse!important;font-size:10pt!important}
+html body #mainContainer table.readable-ledger :is(th,td):nth-child(n):not(.no-print){width:auto!important;min-width:0!important;max-width:none!important;height:auto!important;max-height:none!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important;word-break:normal!important;font-size:10pt!important;line-height:1.4!important;padding:2mm 1.5mm!important;box-sizing:border-box!important;vertical-align:middle!important}
+html body #mainContainer table.readable-ledger thead th:nth-child(n):not(.no-print){font-size:11pt!important;font-weight:700!important}
+html body #mainContainer table.readable-ledger tbody tr{height:8mm!important;max-height:none!important;break-inside:avoid!important}
+html body #mainContainer table.readable-ledger :is(th,td) *{font-size:inherit!important;line-height:inherit!important;white-space:normal!important;max-width:100%!important}
+html body #mainContainer table.readable-ledger colgroup{display:none!important}
+html body #mainContainer table.readable-ledger :is(th,td).no-print{display:none!important}
+html body #mainContainer #viewIssue table.readable-ledger thead th:nth-child(1){width:12%!important}
+html body #mainContainer #viewIssue table.readable-ledger thead th:nth-child(2){width:30%!important}
+html body #mainContainer #viewIssue table.readable-ledger thead th:nth-child(3){width:13%!important}
+html body #mainContainer #viewIssue table.readable-ledger thead th:nth-child(4){width:20%!important}
+html body #mainContainer #viewIssue table.readable-ledger thead th:nth-child(5){width:12%!important}
+html body #mainContainer #viewIssue table.readable-ledger thead th:nth-child(6){width:13%!important}
+html body #mainContainer :is(.gfs-table-scroll,.gfs-sticky-table-wrap,.shipment-table-wrap,.print-container,.r19-scroll){overflow:visible!important;max-width:100%!important;min-width:0!important}
+}
+</style></body></html>
