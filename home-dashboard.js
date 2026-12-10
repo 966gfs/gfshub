@@ -333,13 +333,20 @@
             if(!allowed(key))return;
             const ready=dataState[key]==='ready';
             const b=button('',()=>{if(!allowed(key))return;window.switchTab?.(key);if(key==='replace'){resetReplacementFilter();$('replaceFilterReceipt').value=filter;renderReplacementTable()}else{issueReset();$('issueFilterInspection').value=filter;renderIssue()}},'gd-work-action');
-            b.append(el('span',label),el('strong',ready?fmt.format(value())+'건':statusText(key)));b.disabled=!ready;work.append(b);
+            const count=ready?value():null;
+            const labelBox=el('span','','gd-work-label');labelBox.append(el('span',label));
+            if(filter==='managedMissing')labelBox.append(el('small','2026.12.01 이후 요청 건'));
+            b.dataset.tone=count===0||count===null?'zero':filter==='late'?'danger':filter==='week'||filter==='today'?'blue':'warn';
+            const arrow=el('span','›','gd-work-arrow');arrow.setAttribute('aria-hidden','true');
+            b.append(labelBox,el('strong',ready?fmt.format(count)+'건':statusText(key),'gd-work-value'),arrow);b.disabled=!ready;work.append(b);
         }
         addCheck('replace','제품 미입고',()=>replacements.filter(x=>x.received!==true).length,'pending');
         addCheck('issue','검정일 미등록',()=>issueRows.filter(gfsManagedInspectionMissing).length,'managedMissing');
         addCheck('replace','납기 경과·미입고',()=>replacements.filter(x=>x.received!==true&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.dueDate||''))&&x.dueDate<today()).length,'late');
         addCheck('issue','금주 검정 예정',()=>issueRows.filter(x=>gfsInspectionThisWeek(x.inspection)).length,'week');
-        if(work.children.length>1)content.push(work);
+        addCheck('issue','금일 검정 예정',()=>issueRows.filter(x=>x.inspection===today()).length,'today');
+        addCheck('replace','납기 임박·미입고',()=>replacements.filter(gfsDueSoon).length,'soon');
+        if(work.children.length>1){work.append(el('small','항목 클릭 시 상세 내역 조회','gd-empty'));content.push(work);}
         panels.replaceChildren(...content);
     }
 
