@@ -886,7 +886,7 @@
                                 <option value="양면">양면만 보기</option>
                             </select>
 
-                            <button onclick="resetReplacementFilter()" class="p-2.5 text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-semibold transition" title="필터 초기화">
+                            <select id="replaceFilterReceipt" onchange="renderReplacementTable()" aria-label="입고 상태 전체" class="border border-slate-300 rounded-xl px-3 py-2.5 text-sm"><option value="">입고 상태 전체</option><option value="pending">미입고</option><option value="received">입고완료</option></select><button onclick="resetReplacementFilter()" class="p-2.5 text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-semibold transition" title="필터 초기화">
                                 <i class="fa-solid fa-rotate-right"></i>
                             </button>
                         </div>
@@ -1012,7 +1012,7 @@
         </div>
 <div id="viewIssue" class="hidden space-y-6">
 <div class="grid grid-cols-2 gap-4"><div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-center justify-between" role="button" tabindex="0" data-top3="issue" aria-label="품목별 TOP 3 보기" title="클릭하여 품목별 TOP 3 확인"><div><p class="text-sm text-slate-500">총 불출 요청 건수</p><strong id="issueCount" class="text-2xl text-slate-900">0</strong><span class="top3-hint">품목별 TOP 3 보기 ↗</span></div><div class="bg-blue-50 text-blue-600 p-3 rounded-xl no-print"><i class="fa-solid fa-list-check text-xl"></i></div></div><div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm"><p class="text-sm text-slate-500">검정일자 미등록</p><strong id="issuePending" class="text-2xl text-amber-600">0</strong></div></div>
-<div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap gap-2 items-center no-print"><select id="issueYear" onchange="renderIssue()" class="border border-slate-300 rounded-xl px-3 py-2.5 text-sm"><option value="">전체 연도</option></select><select id="issueMonth" onchange="renderIssue()" class="border border-slate-300 rounded-xl px-3 py-2.5 text-sm"><option value="">전체 월</option></select><input id="issueSearch" oninput="renderIssue()" placeholder="품목, ERP 코드, 출고이동요청번호, 비고 검색" class="flex-1 min-w-[180px] border border-slate-300 rounded-xl px-4 py-2.5 text-sm"><button onclick="issueReset()" class="border rounded-xl px-3 py-2.5 text-sm">필터 초기화</button><button onclick="issueCSV()" class="border rounded-xl px-3 py-2.5 text-sm">엑셀(XLSX)</button><button onclick="window.printCurrentReport(this)" class="border rounded-xl px-3 py-2.5 text-sm">보고서 인쇄</button><button onclick="openIssue()" class="bg-blue-600 text-white rounded-xl px-4 py-2.5 text-sm font-bold">+ 불출 내역 등록</button></div>
+<div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap gap-2 items-center no-print"><select id="issueYear" onchange="renderIssue()" class="border border-slate-300 rounded-xl px-3 py-2.5 text-sm"><option value="">전체 연도</option></select><select id="issueMonth" onchange="renderIssue()" class="border border-slate-300 rounded-xl px-3 py-2.5 text-sm"><option value="">전체 월</option></select><select id="issueFilterInspection" onchange="renderIssue()" aria-label="검정일 전체" class="border border-slate-300 rounded-xl px-3 py-2.5 text-sm"><option value="">검정일 전체</option><option value="missing">검정 미등록</option><option value="registered">검정 등록</option></select><input id="issueSearch" oninput="renderIssue()" placeholder="품목, ERP 코드, 출고이동요청번호, 비고 검색" class="flex-1 min-w-[180px] border border-slate-300 rounded-xl px-4 py-2.5 text-sm"><button onclick="issueReset()" class="border rounded-xl px-3 py-2.5 text-sm">필터 초기화</button><button onclick="issueCSV()" class="border rounded-xl px-3 py-2.5 text-sm">엑셀(XLSX)</button><button onclick="window.printCurrentReport(this)" class="border rounded-xl px-3 py-2.5 text-sm">보고서 인쇄</button><button onclick="openIssue()" class="bg-blue-600 text-white rounded-xl px-4 py-2.5 text-sm font-bold">+ 불출 내역 등록</button></div>
 <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm print-container"><div class="p-4 text-sm font-bold text-slate-700" id="issueResult"></div><div class="overflow-x-auto"><table class="readable-ledger min-w-full text-left"><thead class="bg-slate-100 text-sm font-bold text-slate-700"><tr><th class="px-4 py-3 whitespace-nowrap">요청일</th><th class="px-4 py-3">품목</th><th class="px-4 py-3">ERP 코드</th><th class="px-4 py-3 whitespace-nowrap">출고이동요청번호<span class="gfs-copy-hint no-print">클릭 시 복사</span></th><th class="px-4 py-3 whitespace-nowrap">검정일자</th><th class="px-4 py-3">비고</th><th class="px-4 py-3 text-center no-print">관리</th></tr></thead><tbody id="issueBody" class="divide-y divide-slate-200 text-sm text-slate-700"></tbody></table></div></div></div>
     <section id="viewShipment" class="hidden space-y-6">
         <h2 class="text-xl font-bold text-slate-900">일신비츠온 출하관리</h2>
@@ -3314,8 +3314,8 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
             const configs = [
                 ['viewDefect','불량 관리 대장',['filterYear','filterMonth'],'searchInput'],
                 ['viewCalc','생산·인원 계산기',['calcFilterYear','calcFilterMonth'],'calcSearchInput'],
-                ['viewReplace','표시면 교체 리스트',['replaceFilterYear','replaceFilterMonth','replaceFilterStock','replaceFilterType'],'replaceSearchInput'],
-                ['viewInventory','표시면 재고관리',['invFilterYear','invFilterMonth'],'invSearchInput'],['viewIssue','불출 내역 관리',['issueYear','issueMonth'],'issueSearch'],
+                ['viewReplace','표시면 교체 리스트',['replaceFilterYear','replaceFilterMonth','replaceFilterStock','replaceFilterType','replaceFilterReceipt'],'replaceSearchInput'],
+                ['viewInventory','표시면 재고관리',['invFilterYear','invFilterMonth'],'invSearchInput'],['viewIssue','불출 내역 관리',['issueYear','issueMonth','issueFilterInspection'],'issueSearch'],
                 ['viewShipment','일신비츠온 출하관리',['shipmentYear','shipmentMonth','shipmentProduct'],'shipmentSearch'],
                 ['viewIssueCalendar','2027년 유도등 자재불출 관리 월간 계획표',['issueCalFilter'],'issueCalSearch']
             ];
@@ -3853,6 +3853,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
             const filterType = document.getElementById('replaceFilterType')?.value || '';
 
             return replacements.filter(item => {
+                const receipt=document.getElementById("replaceFilterReceipt")?.value;if(receipt==="pending"&&item.received===true||receipt==="received"&&item.received!==true)return false;
                 
                 if (filterYear && (!item.requestDate || !item.requestDate.startsWith(filterYear))) return false;
                 if (filterMonth) {
@@ -3999,6 +4000,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
         }
 
         function resetReplacementFilter() {
+            document.getElementById('replaceFilterReceipt').value='';
             
             const y = document.getElementById('replaceFilterYear');
             const m = document.getElementById('replaceFilterMonth');
@@ -4827,7 +4829,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
 })();
 </script><script>window.addEventListener("DOMContentLoaded",()=>refreshGlobalSaveIndicator());</script><script>
 (()=>{
-const configs=[{body:'defectTableBody',search:'searchInput',filters:['filterYear','filterMonth'],get:()=>getFilteredDefects(),render:()=>renderTable(),reset:()=>resetDateFilter(),unit:'건'},{body:'replacementTableBody',search:'replaceSearchInput',filters:['replaceFilterYear','replaceFilterMonth','replaceFilterStock','replaceFilterType'],get:()=>getFilteredReplacements(),render:()=>renderReplacementTable(),reset:()=>resetReplacementFilter(),unit:'건'},{body:'inventoryTableBody',search:'invSearchInput',filters:['invFilterYear','invFilterMonth'],get:()=>getFilteredInventory(),render:()=>renderInventoryTable(),reset:()=>resetInventoryFilter(),unit:'종'}];
+const configs=[{body:'defectTableBody',search:'searchInput',filters:['filterYear','filterMonth'],get:()=>getFilteredDefects(),render:()=>renderTable(),reset:()=>resetDateFilter(),unit:'건'},{body:'replacementTableBody',search:'replaceSearchInput',filters:['replaceFilterYear','replaceFilterMonth','replaceFilterStock','replaceFilterType','replaceFilterReceipt'],get:()=>getFilteredReplacements(),render:()=>renderReplacementTable(),reset:()=>resetReplacementFilter(),unit:'건'},{body:'inventoryTableBody',search:'invSearchInput',filters:['invFilterYear','invFilterMonth'],get:()=>getFilteredInventory(),render:()=>renderInventoryTable(),reset:()=>resetInventoryFilter(),unit:'종'}];
 let compact=false;try{compact=localStorage.getItem('gfs_r19_compact')==='1'}catch(e){};const buttons=[];
 function density(){document.body.classList.toggle('r19-compact',compact);buttons.forEach(b=>{b.setAttribute('aria-pressed',String(compact));b.textContent=compact?'기본 행 높이':'촘촘하게 보기'});}
 function button(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b;}
@@ -5182,9 +5184,9 @@ const ie=id=>document.getElementById(id);
 function issueLocal(rows){localStorage.setItem(issueKey,JSON.stringify(rows))}
 try{issueRows=JSON.parse(localStorage.getItem(issueKey)||'[]');}catch(e){}
 function listenIssue(){if(issueUnsub)issueUnsub();issueLoaded=false;if(!r38Cloud())return;issueUnsub=firestoreDb.collection(issueKind).onSnapshot({includeMetadataChanges:true},snap=>{if(snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;issueLoaded=true;if(holdWorkSnapshot(issueKind))return;issueRows=snap.docs.map(d=>({...d.data(),id:d.id}));window.gfsHomeDashboard?.source("issue","ready");try{issueLocal(issueRows)}catch(e){}renderIssue()},e=>{issueLoaded=false;window.gfsHomeDashboard?.source("issue","error");showToast('불출 DB 조회 실패: '+e.message,true)})}
-function issueFiltered(){const y=ie('issueYear').value,m=ie('issueMonth').value,q=ie('issueSearch').value.toLowerCase().trim();return issueRows.filter(x=>(!y||x.date.slice(0,4)===y)&&(!m||x.date.slice(5,7)===m)&&[x.item,issueCode(x),x.number,x.note].join(' ').toLowerCase().includes(q)).sort((a,b)=>gfsNewest(a,b,'date'))}
+function issueFiltered(){const y=ie('issueYear').value,m=ie('issueMonth').value,q=ie('issueSearch').value.toLowerCase().trim();const f=ie("issueFilterInspection")?.value;return issueRows.filter(x=>(!f||(f==="missing"?!String(x.inspection||"").trim():!!String(x.inspection||"").trim()))&&(!y||x.date.slice(0,4)===y)&&(!m||x.date.slice(5,7)===m)&&[x.item,issueCode(x),x.number,x.note].join(' ').toLowerCase().includes(q)).sort((a,b)=>gfsNewest(a,b,'date'))}
 function renderIssue(){window.gfsHomeDashboard?.queue();const y=ie('issueYear'),old=y.value;const years=[...new Set([String(new Date().getFullYear()),...issueRows.map(x=>x.date.slice(0,4))])].sort().reverse();y.replaceChildren(new Option('전체 연도',''),...years.map(v=>new Option(v+'년',v)));y.value=years.includes(old)?old:'';const rows=issueFiltered();ie('issueCount').textContent=rows.length;ie('issuePending').textContent=rows.filter(x=>!x.inspection).length;ie('issueResult').textContent='조회 결과 '+rows.length+'건';const body=ie('issueBody');body.replaceChildren();let lastDate=null,group=-1;for(const x of rows){const tr=document.createElement('tr');const first=x.date!==lastDate;if(first){group++;lastDate=x.date}tr.className=(group%2?'issue-date-blue':'issue-date-white')+(first?' issue-date-start':'');for(const [i,v] of [x.date,x.item,issueCode(x),x.number,x.inspection,x.note].entries()){const td=document.createElement('td');td.className='px-4 py-3 '+(i===1?'font-semibold whitespace-nowrap':i===4?'min-w-[160px]':'whitespace-nowrap');td.textContent=v||'-';if(i===3)td.setAttribute('data-gfs-request-copy','');tr.append(td)}const td=document.createElement('td');td.className='px-4 py-3 text-center whitespace-nowrap no-print';td.append(gfsManageButton('수정',()=>openIssue(x)),gfsManageButton('삭제',()=>deleteIssue(x)));tr.append(td);body.append(tr)}if(!rows.length){const tr=body.insertRow();const td=tr.insertCell();td.colSpan=7;td.className='text-center py-12 text-slate-500';td.textContent='등록된 불출 내역이 없습니다.'}}
-function issueReset(){ie('issueYear').value=ie('issueMonth').value=ie('issueSearch').value='';renderIssue()}
+function issueReset(){ie('issueFilterInspection').value='';ie('issueYear').value=ie('issueMonth').value=ie('issueSearch').value='';renderIssue()}
 function issueBatchToday(){const now=new Date();return [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-')}
 function issueBatchCode(category,name){if(category==='supply')return issueErpMap.get(name)||'';return issueLightMap.get(name)||([...issueLightMap.values()].includes(name.split('_')[0])?name.split('_')[0]:'')}
 function issueBatchNames(category){return category==='supply'?[...issueErpMap.keys()]:[...issueLightMap.keys()]}
