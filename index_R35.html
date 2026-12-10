@@ -535,7 +535,7 @@
                             <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 text-sm">
                                 <i class="fa-solid fa-magnifying-glass"></i>
                             </span>
-                            <input type="text" id="searchInput" oninput="renderTable()" placeholder="품목명, 로트, 불량원인 검색..." class="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-slate-50/50 hover:bg-white focus:bg-white transition shadow-2xs">
+                            <input type="text" id="searchInput" oninput="renderTable()" placeholder="통합 검색" title="품목명, 로트, 불량원인 검색..." class="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-slate-50/50 hover:bg-white focus:bg-white transition shadow-2xs" aria-label="품목명, 로트, 불량원인 검색...">
                         </div>
                         <div class="flex items-center gap-1.5 flex-wrap">
                             <button onclick="resetDateFilter()" class="p-2.5 text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-semibold transition" title="필터 초기화">
@@ -759,7 +759,7 @@
 </div>
 <dialog id="pcHistoryHelp" class="no-print" style="margin:auto;width:min(640px,92vw);max-height:85vh;overflow:auto;padding:20px;border:1px solid #cbd5e1;border-radius:12px;background:white;color:#334155"><div style="display:flex;justify-content:space-between;align-items:center"><strong>분석 항목 도움말</strong><button type="button" onclick="this.closest('dialog').close()" aria-label="닫기">✕</button></div><dl style="display:grid;grid-template-columns:minmax(140px,auto) 1fr;gap:8px 16px;margin-top:12px"><dt>저장 일시 / 시나리오명</dt><dd>분석한 제품명과 결과 저장 시각</dd><dt>목표량</dt><dd>생산하고자 하는 목표 수량</dd><dt>공정 시간(조/검/포)</dt><dd>제품 1개당 조립·검사·포장 소요시간</dd><dt>작업인원 / 효율</dt><dd>투입 인원, 일일 근무시간 및 적용 작업효율</dd><dt>총 소요시간</dt><dd>목표 수량을 생산하는 데 필요한 예상 시간(분)</dd><dt>시간당 예상 생산량</dt><dd>설정된 인원과 효율을 기준으로 1시간 동안 생산 가능한 예상 수량(EA/h)</dd><dt>관리</dt><dd>체크박스로 최대 2건 비교, 불러오기로 저장 조건 조회</dd></dl></dialog>
 <style>#pcHistoryHelp::backdrop{background:#0f172a66}#pcHistoryHelp dt{font-weight:600}#pcHistoryHelp dd{margin:0}</style>
-<div class="no-print flex flex-wrap items-center gap-2" id="calcPresetFilters"><select id="calcFilterYear" onchange="renderCalcPresetsTable()" class="px-3 py-2.5 border border-slate-300 rounded-xl text-sm bg-white font-medium text-slate-700" aria-label="연도"><option value="">전체 연도</option></select><select id="calcFilterMonth" onchange="renderCalcPresetsTable()" class="px-3 py-2.5 border border-slate-300 rounded-xl text-sm bg-white font-medium text-slate-700" aria-label="월"><option value="">전체 월</option><option value="01">1월</option><option value="02">2월</option><option value="03">3월</option><option value="04">4월</option><option value="05">5월</option><option value="06">6월</option><option value="07">7월</option><option value="08">8월</option><option value="09">9월</option><option value="10">10월</option><option value="11">11월</option><option value="12">12월</option></select><input id="calcSearchInput" oninput="renderCalcPresetsTable()" placeholder="품목명, 시나리오명 검색..." class="px-3 py-2.5 border border-slate-300 rounded-xl text-sm bg-white font-medium text-slate-700 flex-grow" aria-label="품목 검색"><button type="button" onclick="resetCalcFilter()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-600 text-sm">초기화</button></div>
+<div class="no-print flex flex-wrap items-center gap-2" id="calcPresetFilters"><select id="calcFilterYear" onchange="renderCalcPresetsTable()" class="px-3 py-2.5 border border-slate-300 rounded-xl text-sm bg-white font-medium text-slate-700" aria-label="연도"><option value="">전체 연도</option></select><select id="calcFilterMonth" onchange="renderCalcPresetsTable()" class="px-3 py-2.5 border border-slate-300 rounded-xl text-sm bg-white font-medium text-slate-700" aria-label="월"><option value="">전체 월</option><option value="01">1월</option><option value="02">2월</option><option value="03">3월</option><option value="04">4월</option><option value="05">5월</option><option value="06">6월</option><option value="07">7월</option><option value="08">8월</option><option value="09">9월</option><option value="10">10월</option><option value="11">11월</option><option value="12">12월</option></select><input id="calcSearchInput" oninput="renderCalcPresetsTable()" placeholder="통합 검색" title="품목명, 시나리오명 검색..." class="px-3 py-2.5 border border-slate-300 rounded-xl text-sm bg-white font-medium text-slate-700 flex-grow" aria-label="품목 검색"><button type="button" onclick="resetCalcFilter()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-600 text-sm">초기화</button></div>
                     <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
                         <div class="overflow-x-auto">
                             <table id="pcHistoryTable" class="readable-ledger min-w-full divide-y divide-slate-200 text-left">
@@ -868,7 +868,7 @@
                             <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 text-sm">
                                 <i class="fa-solid fa-magnifying-glass"></i>
                             </span>
-                            <input type="text" id="replaceSearchInput" oninput="renderReplacementTable()" placeholder="품목, ERP, 현장명, 요청번호 검색..." class="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-slate-50/50 hover:bg-white focus:bg-white transition shadow-2xs">
+                            <input type="text" id="replaceSearchInput" oninput="renderReplacementTable()" placeholder="통합 검색" title="품목, ERP, 현장명, 요청번호 검색..." class="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-slate-50/50 hover:bg-white focus:bg-white transition shadow-2xs" aria-label="품목, ERP, 현장명, 요청번호 검색...">
                         </div>
                         <div class="flex items-center gap-1.5 flex-wrap">
 
@@ -999,7 +999,7 @@
                                 <option value="11">11월</option>
                                 <option value="12">12월</option>
                             </select>
-<input id="invSearchInput" oninput="renderInventoryTable()" placeholder="품목, 단면/양면 검색" class="border rounded-xl px-4 py-2 text-sm flex-grow">
+<input id="invSearchInput" oninput="renderInventoryTable()" placeholder="통합 검색" title="품목, 단면/양면 검색" class="border rounded-xl px-4 py-2 text-sm flex-grow" aria-label="품목, 단면/양면 검색">
                 <div hidden style="display:none!important"><button id="btnSaveInventory" type="button" onclick="commitInventoryToDB()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition shadow-sm whitespace-nowrap"><i class="fa-solid fa-floppy-disk"></i><span id="btnSaveInventoryText">저장</span></button></div>
                 <span id="invSaveStatusBadge" class="text-xs text-slate-500"><span id="invSaveStatusText" role="status" aria-live="polite">교체 리스트 연동</span></span>
                 <button onclick="exportInventoryToCSV()" class="border rounded-lg px-3 py-2 text-xs">엑셀(XLSX)</button>
@@ -1012,7 +1012,7 @@
         </div>
 <div id="viewIssue" class="hidden space-y-6">
 <div class="grid grid-cols-2 gap-4"><div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-center justify-between" role="button" tabindex="0" data-top3="issue" aria-label="품목별 TOP 3 보기" title="클릭하여 품목별 TOP 3 확인"><div><p class="text-sm text-slate-500">총 불출 요청 건수</p><strong id="issueCount" class="text-2xl text-slate-900">0</strong><span class="top3-hint">품목별 TOP 3 보기 ↗</span></div><div class="bg-blue-50 text-blue-600 p-3 rounded-xl no-print"><i class="fa-solid fa-list-check text-xl"></i></div></div><div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm"><p class="text-sm text-slate-500">검정일자 미등록</p><strong id="issuePending" class="text-2xl text-amber-600">0</strong></div></div>
-<div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap gap-2 items-center no-print"><select id="issueYear" onchange="renderIssue()" class="border border-slate-300 rounded-xl px-3 py-2.5 text-sm"><option value="">전체 연도</option></select><select id="issueMonth" onchange="renderIssue()" class="border border-slate-300 rounded-xl px-3 py-2.5 text-sm"><option value="">전체 월</option></select><select id="issueFilterInspection" onchange="renderIssue()" aria-label="검정일 전체" class="border border-slate-300 rounded-xl px-3 py-2.5 text-sm"><option value="">검정일 전체</option><option value="missing">검정 미등록</option><option value="managedMissing">검정 미등록 (2026.12 이후)</option><option value="registered">검정 등록</option><option value="excluded">검정 제외</option><option value="week">금주 검정 예정</option><option value="today">금일 검정 예정</option></select><input id="issueSearch" oninput="renderIssue()" placeholder="품목, ERP 코드, 출고이동요청번호, 비고 검색" class="flex-1 min-w-[180px] border border-slate-300 rounded-xl px-4 py-2.5 text-sm"><button onclick="issueReset()" class="border rounded-xl px-3 py-2.5 text-sm">필터 초기화</button><button onclick="issueCSV()" class="border rounded-xl px-3 py-2.5 text-sm">엑셀(XLSX)</button><button onclick="window.printCurrentReport(this)" class="border rounded-xl px-3 py-2.5 text-sm">보고서 인쇄</button><button onclick="openIssue()" class="bg-blue-600 text-white rounded-xl px-4 py-2.5 text-sm font-bold">+ 불출 내역 등록</button></div>
+<div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap gap-2 items-center no-print"><select id="issueYear" onchange="renderIssue()" class="border border-slate-300 rounded-xl px-3 py-2.5 text-sm"><option value="">전체 연도</option></select><select id="issueMonth" onchange="renderIssue()" class="border border-slate-300 rounded-xl px-3 py-2.5 text-sm"><option value="">전체 월</option></select><select id="issueFilterInspection" onchange="renderIssue()" aria-label="검정일 전체" class="border border-slate-300 rounded-xl px-3 py-2.5 text-sm"><option value="">검정일 전체</option><option value="missing">검정 미등록</option><option value="managedMissing">검정 미등록 (2026.12 이후)</option><option value="registered">검정 등록</option><option value="excluded">검정 제외</option><option value="week">금주 검정 예정</option><option value="today">금일 검정 예정</option></select><input id="issueSearch" oninput="renderIssue()" placeholder="통합 검색" title="품목, ERP 코드, 출고이동요청번호, 비고 검색" class="flex-1 min-w-[180px] border border-slate-300 rounded-xl px-4 py-2.5 text-sm" aria-label="품목, ERP 코드, 출고이동요청번호, 비고 검색"><button onclick="issueReset()" class="border rounded-xl px-3 py-2.5 text-sm">필터 초기화</button><button onclick="issueCSV()" class="border rounded-xl px-3 py-2.5 text-sm">엑셀(XLSX)</button><button onclick="window.printCurrentReport(this)" class="border rounded-xl px-3 py-2.5 text-sm">보고서 인쇄</button><button onclick="openIssue()" class="bg-blue-600 text-white rounded-xl px-4 py-2.5 text-sm font-bold">+ 불출 내역 등록</button></div>
 <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm print-container"><div class="p-4 text-sm font-bold text-slate-700" id="issueResult"></div><div class="overflow-x-auto"><table class="readable-ledger min-w-full text-left"><thead class="bg-slate-100 text-sm font-bold text-slate-700"><tr><th class="px-4 py-3 whitespace-nowrap">요청일</th><th class="px-4 py-3">품목</th><th class="px-4 py-3">ERP 코드</th><th class="px-4 py-3 whitespace-nowrap">출고이동요청번호<span class="gfs-copy-hint no-print">클릭 시 복사</span></th><th class="px-4 py-3 whitespace-nowrap">검정일자</th><th class="px-4 py-3">비고</th><th class="px-4 py-3 text-center no-print">관리</th></tr></thead><tbody id="issueBody" class="divide-y divide-slate-200 text-sm text-slate-700"></tbody></table></div></div></div>
     <section id="viewShipment" class="hidden space-y-6">
         <h2 class="text-xl font-bold text-slate-900">일신비츠온 출하관리</h2>
@@ -1026,7 +1026,7 @@
                 <select id="shipmentYear" aria-label="출하 요청 연도"><option value="">전체 연도</option></select>
                 <select id="shipmentMonth" aria-label="출하 요청 월"><option value="">전체 월</option></select>
                 <select id="shipmentProduct" aria-label="출하 품목코드"><option value="">전체 품목</option></select>
-                <input id="shipmentSearch" type="search" placeholder="품목코드·규격 검색" aria-label="출하 품목 검색">
+                <input id="shipmentSearch" type="search" placeholder="통합 검색" title="품목코드·규격 검색" aria-label="출하 품목 검색">
                 <input id="shipmentPdf" type="file" accept="application/pdf,.pdf" multiple hidden>
                 <button id="shipmentUpload" type="button" disabled>PDF 등록</button>
                 <button id="shipmentRegister" type="button" disabled>직접 등록</button>
@@ -1051,7 +1051,7 @@
         <h2 class="text-xl font-bold text-slate-900">2027년 유도등 자재불출 관리 월간 계획표</h2>
         <div class="issue-cal-controls no-print">
             <div class="issue-cal-filters">
-                <input id="issueCalSearch" type="search" placeholder="품목명 검색" aria-label="불출 달력 품목명 검색">
+                <input id="issueCalSearch" type="search" placeholder="통합 검색" title="품목명 검색" aria-label="불출 달력 품목명 검색">
                 <select id="issueCalFilter" aria-label="제작 상태">
                     <option value="">제작 상태 전체</option>
                     <option value="done">제작 완료</option>
@@ -6638,4 +6638,17 @@ root.append(table);document.body.append(root);document.body.classList.add('gfs-c
 </style><script>
 (()=>{function arrange(){for(const selector of ['button[onclick="openModal()"]','button[onclick="openReplacementModal()"]','button[onclick="openIssue()"]','#shipmentUpload']){const b=document.querySelector(selector);if(!b||b.closest('.gfs-auto-save-group'))continue;const panel=b.closest('.gfs-filter-panel');if(selector!=='#shipmentUpload'&&!panel?.classList.contains('gfs-unified'))continue;const group=document.createElement('div');group.className='gfs-auto-save-group no-print';const buttons=document.createElement('div');buttons.className='gfs-auto-save-buttons';b.before(group);buttons.append(b);if(selector==='#shipmentUpload'){const direct=document.getElementById('shipmentRegister');if(direct)buttons.append(direct)}const note=document.createElement('span');note.className='gfs-auto-save-note';note.textContent='등록·수정 시 자동 저장';group.append(buttons,note)}}
 function start(){arrange();const root=document.getElementById('mainContainer');if(root)new MutationObserver(arrange).observe(root,{childList:true,subtree:true})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();})();
-</script></body></html>
+</script><style id="gfs-search-order-standard">
+@media screen{
+#mainContainer .gfs-filter-panel.gfs-unified>.gfs-main-search{order:-2!important}
+#mainContainer .gfs-filter-panel.gfs-unified>.gfs-period{order:-1!important}
+#mainContainer .gfs-filter-panel.gfs-unified>.gfs-extra{order:0!important}
+#mainContainer .gfs-filter-panel.gfs-unified>.gfs-extra>button{order:1}
+#mainContainer #viewShipment .shipment-filters>#shipmentSearch,#mainContainer #viewIssueCalendar .issue-cal-filters>#issueCalSearch{order:-1!important}
+#mainContainer :is(#searchInput,#replaceSearchInput,#invSearchInput,#issueSearch,#calcSearchInput,#shipmentSearch,#issueCalSearch){border-radius:8px!important;font-size:13px!important}
+}
+@media screen and (min-width:901px){
+#mainContainer .gfs-filter-panel.gfs-unified{flex-wrap:wrap!important}
+#mainContainer :is(#viewDefect,#viewReplace,#viewIssue) .gfs-auto-save-buttons>button{min-width:0!important;height:36px!important;min-height:36px!important;padding:0 10px!important;font-size:13px!important;border-radius:8px!important}
+}
+</style></body></html>
