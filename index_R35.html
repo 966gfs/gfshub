@@ -6377,4 +6377,40 @@ new MutationObserver(attach).observe(document.body,{childList:true,subtree:true}
 </style>
 
 <style>#viewCalc .pc-product-header{display:grid!important;grid-template-columns:auto minmax(0,1fr);align-items:center}#viewCalc .pc-product-control{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(120px,auto) auto;align-items:center}#viewCalc #pcUnifiedSave{display:inline-flex!important;align-items:center;justify-content:center;background:#2563eb;color:white;border-radius:8px;padding:0 12px;height:36px;white-space:nowrap;font-weight:700}#viewCalc #pcUnifiedSave:disabled{opacity:.5}@media(max-width:767px){#viewCalc .pc-product-header,#viewCalc .pc-product-control{grid-template-columns:minmax(0,1fr)}}</style><script defer src="./production-calculator.js?v=20261210-6"></script>
+<style id="gfs-monthly-print">
+@media print{
+#gfsSidebar,.gfs-breadcrumb,#gfsPortalHome,.gfs-r57-host,.gfs-filter-panel,.gfs-filter-meta{display:none!important}
+#gfsWorkspace,.gfs-workspace-content,#mainContainer{display:block!important;position:static!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0!important;overflow:visible!important;transform:none!important}
+#mainContainer> :is(#viewDefect,#viewCalc,#viewReplace,#viewInventory,#viewIssue,#viewShipment,#viewIssueCalendar).hidden{display:none!important}
+#mainContainer :is(.gfs-table-scroll,.gfs-sticky-table-wrap,.shipment-table-wrap,.shipment-panel,.print-container,.r19-scroll){display:block!important;width:100%!important;max-width:none!important;min-width:0!important;height:auto!important;max-height:none!important;overflow:visible!important;break-inside:auto!important}
+#mainContainer table.readable-ledger{display:table!important;width:100%!important;max-width:100%!important;min-width:0!important;table-layout:fixed!important}
+#mainContainer table.readable-ledger col{width:auto!important;min-width:0!important}
+#mainContainer table.readable-ledger :is(th,td):not(.no-print){position:static!important;width:auto!important;min-width:0!important;max-width:none!important;white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important;font-size:8pt!important;padding:3px!important}
+#mainContainer table.readable-ledger thead{display:table-header-group!important}
+#mainContainer table.readable-ledger tr{break-inside:avoid!important}
+#mainContainer .print-only-header{margin:0 0 8px!important}
+}
+</style>
+<script>
+(()=>{
+ const map={viewDefect:['filterYear','filterMonth'],viewCalc:['calcFilterYear','calcFilterMonth'],viewReplace:['replaceFilterYear','replaceFilterMonth'],viewInventory:['invFilterYear','invFilterMonth'],viewIssue:['issueYear','issueMonth'],viewShipment:['shipmentYear','shipmentMonth']};
+ let saved=null;
+ const original=prepareReportPrint;
+ function notify(el){el.dispatchEvent(new Event(el.id.startsWith('shipment')?'input':'change',{bubbles:true}));}
+ function prepareMonthly(){
+   if(saved){original();return;}
+   const id=Object.keys(map).find(k=>{const v=document.getElementById(k);return v&&!v.classList.contains('hidden')&&!v.hidden;});
+   if(!id){original();return;}
+   const now=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit'}).format(new Date()).split('-');
+   saved=map[id].map(k=>document.getElementById(k)).filter(Boolean).map(el=>[el,el.value]);
+   for(let i=0;i<saved.length;i++){const [el,old]=saved[i];if(!old){const value=now[i];if(!Array.from(el.options).some(o=>o.value===value))el.add(new Option(value+(i?'월':'년'),value));el.value=value;}}
+   if(saved.length)notify(saved[0][0]);
+   original();
+ }
+ window.removeEventListener('beforeprint',original);
+ window.addEventListener('beforeprint',prepareMonthly);
+ window.addEventListener('afterprint',()=>{if(!saved)return;const previous=saved;saved=null;for(const [el,value] of previous)el.value=value;if(previous.length)notify(previous[0][0]);});
+ window.printCurrentReport=function(){prepareMonthly();window.print();};
+})();
+</script>
 </body></html>
