@@ -6607,8 +6607,19 @@ root.append(table);document.body.append(root);document.body.classList.add('gfs-c
 #mainContainer .gfs-auto-save-group{display:inline-flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;flex:0 0 auto;max-width:100%}
 #mainContainer .gfs-auto-save-group .gfs-auto-save-note{font-size:11px;color:#047857;line-height:1.25;white-space:nowrap}
 #mainContainer .gfs-auto-save-group .gfs-auto-save-buttons{display:flex;align-items:center;gap:8px}
-#mainContainer :is(#viewDefect,#viewReplace,#viewIssue) .gfs-filter-panel.gfs-unified>.gfs-filter-meta{flex:0 0 100%!important;width:100%!important;margin-left:0!important;justify-content:flex-start!important}
-#mainContainer :is(#viewDefect,#viewReplace,#viewIssue) .gfs-filter-panel.gfs-unified>.gfs-main-search{flex:1 1 140px!important;min-width:140px!important}
+@media (min-width:901px){
+#mainContainer :is(#viewDefect,#viewReplace,#viewInventory,#viewIssue,#viewCalc) .gfs-filter-panel.gfs-unified>.gfs-main-search{flex:0 1 230px!important;width:230px!important;min-width:150px!important;max-width:230px!important}
+#mainContainer :is(#viewDefect,#viewReplace,#viewInventory,#viewIssue,#viewCalc) .gfs-filter-panel.gfs-unified>.gfs-filter-meta,#mainContainer #viewShipment .gfs-filter-panel>.gfs-filter-meta{flex:0 0 auto!important;width:auto!important;margin-left:0!important;justify-content:flex-start!important;gap:6px!important}
+#mainContainer .gfs-filter-panel .gfs-filter-meta .gfs-reset-group{margin-left:0!important;flex:0 0 auto!important}
+#mainContainer .gfs-filter-panel.gfs-unified>.gfs-extra{order:-1;flex:0 0 auto;gap:5px!important}
+#mainContainer .gfs-filter-panel.gfs-unified>.gfs-extra select{width:auto!important;max-width:170px!important;min-width:0!important;padding-inline:8px!important}
+#mainContainer .gfs-filter-panel.gfs-unified>.gfs-period{flex:0 0 auto!important;width:auto!important;min-width:0!important}
+#mainContainer #viewShipment .shipment-filters{display:flex!important;flex:0 1 auto!important;width:auto!important;gap:6px!important}
+#mainContainer :is(#shipmentSearch,#issueCalSearch,#calcSearchInput){flex:0 1 230px!important;width:230px!important;min-width:150px!important;max-width:230px!important}
+#mainContainer #viewShipment .shipment-filters>select{flex:0 0 auto!important;width:auto!important;max-width:170px!important}
+#mainContainer #viewShipment .gfs-filter-panel>p:empty{display:none!important}
+#mainContainer .gfs-filter-panel.gfs-unified>.gfs-auto-save-group{flex-shrink:0!important}
+}
 }
 @media print{.gfs-auto-save-note{display:none!important}}
 </style><script>
