@@ -53,6 +53,10 @@
         if(!allowed()||!r38Cloud()||!loaded)throw Error('출하 내역 서버 연결 및 운영자 권한을 확인해주세요.');
         await saveWorkLedger(kind);
     }
+    async function autoSaveConfirmed(){
+        try{await save();showToast('출하 내역 자동 저장 완료');}
+        catch(error){showToast('자동 저장 실패 · 전체 저장으로 재시도: '+error.message,true);}
+    }
     function restore(entry){
         if(!canEdit())throw Error('출하 내역의 서버 연결과 권한을 확인해주세요.');
         if(rows.some(row=>row.id===entry.row.id))throw Error('동일한 요청번호와 원본 행이 이미 존재합니다.');
@@ -242,7 +246,9 @@
             rows=[...rows.filter(r=>r.id!==row.id),row];
             setDirty();
         }
+        const confirmed=!editing.fromPreview;
         closeEditor();
+        if(confirmed)await autoSaveConfirmed();
     }
     function remove(row){
         if(!canEdit()||!confirm(row.code+' '+row.sourceRow+'행을 삭제하시겠습니까?'))return;
@@ -348,7 +354,7 @@
         if(reviewingQueued)queuedByUser.delete(actorId());
         setDirty();
         $('shipmentPreview').close();
-        showToast(changed.length+'행을 반영했습니다. 전체 저장을 눌러주세요.');
+        await autoSaveConfirmed();
     }
     async function excel(){
         if(!allowed()||!loaded)return;
