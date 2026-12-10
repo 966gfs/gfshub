@@ -336,7 +336,7 @@
             b.append(el('span',label),el('strong',ready?fmt.format(value())+'건':statusText(key)));b.disabled=!ready;work.append(b);
         }
         addCheck('replace','제품 미입고',()=>replacements.filter(x=>x.received!==true).length,'pending');
-        addCheck('issue','검정일 미등록',()=>issueRows.filter(x=>!String(x.inspection||'').trim()).length,'missing');
+        addCheck('issue','검정일 미등록',()=>issueRows.filter(gfsManagedInspectionMissing).length,'managedMissing');
         addCheck('replace','납기 경과·미입고',()=>replacements.filter(x=>x.received!==true&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.dueDate||''))&&x.dueDate<today()).length,'late');
         addCheck('issue','금주 검정 예정',()=>issueRows.filter(x=>gfsInspectionThisWeek(x.inspection)).length,'week');
         if(work.children.length>1)content.push(work);
