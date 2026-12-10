@@ -343,8 +343,8 @@
         addCheck('replace','제품 미입고',()=>replacements.filter(x=>x.received!==true).length,'pending');
         addCheck('issue','검정일 미등록',()=>issueRows.filter(gfsManagedInspectionMissing).length,'managedMissing');
         addCheck('replace','납기 경과·미입고',()=>replacements.filter(x=>x.received!==true&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.dueDate||''))&&x.dueDate<today()).length,'late');
-        addCheck('issue','금주 검정 예정',()=>issueRows.filter(x=>gfsInspectionThisWeek(x.inspection)).length,'week');
-        addCheck('issue','금일 검정 예정',()=>issueRows.filter(x=>x.inspection===today()).length,'today');
+        addCheck('issue','금주 검정 예정',()=>issueRows.filter(x=>!gfsIssueSupply(x)&&gfsInspectionThisWeek(x.inspection)).length,'week');
+        addCheck('issue','금일 검정 예정',()=>issueRows.filter(x=>!gfsIssueSupply(x)&&x.inspection===today()).length,'today');
         addCheck('replace','납기 임박·미입고',()=>replacements.filter(gfsDueSoon).length,'soon');
         if(work.children.length>1){work.append(el('small','항목 클릭 시 상세 내역 조회','gd-empty'));content.push(work);}
         panels.replaceChildren(...content);
