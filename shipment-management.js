@@ -250,11 +250,12 @@
         closeEditor();
         if(confirmed)await autoSaveConfirmed();
     }
-    function remove(row){
+    async function remove(row){
         if(!canEdit()||!confirm(row.code+' '+row.sourceRow+'행을 삭제하시겠습니까?'))return;
         r35StageDelete(kind,row);
         rows=rows.filter(x=>x.id!==row.id);
         setDirty();
+        await gfsAutoSaveLedger(kind,[row.id]);
     }
     function renderPreview(){
         const table=$('shipmentPreviewBody');
