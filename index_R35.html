@@ -6394,7 +6394,7 @@ new MutationObserver(attach).observe(document.body,{childList:true,subtree:true}
 #viewShipment .shipment-top3 li{overflow-wrap:anywhere}
 </style>
 <link rel="stylesheet" href="./home-dashboard.css?v=20261210-home-layout1">
-<script src="./home-dashboard.js?v=20261210-supply1"></script>
+<script src="./home-dashboard.js?v=20261211-mobile3"></script>
 <style id="gfs-mobile-density-navigation">
 @media screen and (max-width:767px){
  .gfs-mobile-back{display:inline-grid;place-items:center;width:44px;min-width:44px;height:44px;padding:0;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#17385e;font-size:25px;font-weight:700;line-height:1}
@@ -6761,4 +6761,26 @@ function start(){arrange();const root=document.getElementById('mainContainer');i
 }
 </style><script id="gfs-mobile-menu-v2">
 (()=>{const tools=document.querySelector('#headerContainer .module-tools');if(!tools||document.getElementById('gfsMobileMenuButton'))return;const b=document.createElement('button');b.id='gfsMobileMenuButton';b.type='button';b.textContent='업무 메뉴';b.setAttribute('aria-label','업무 메뉴');b.addEventListener('click',()=>{const w=document.querySelector('.gfs-workspace');if(w&&!w.hidden){document.getElementById('gfsSidebarToggle')?.click();document.getElementById('gfsSidebar')?.scrollIntoView({block:'nearest'});}else{document.querySelector('#gfsPortalHome .gfs-home-shortcuts')?.scrollIntoView({block:'nearest'});}});tools.prepend(b);})();
-</script></body></html>
+</script><style id="gfs-mobile-home-three-v3">
+#gfsPortalHome .gd-mobile-summary-toggle{display:none!important}
+@media screen and (max-width:767px){
+#gfsPortalHome .gfs-home-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important}
+#gfsPortalHome .gfs-home-shortcuts .gfs-portal-tile{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:3px!important;padding:5px 3px!important;min-width:0!important;text-align:center!important;grid-column:auto!important}
+#gfsPortalHome .gfs-home-shortcuts .module-icon{width:22px!important;height:22px!important;flex:0 0 22px!important;font-size:18px!important}
+#gfsPortalHome .gfs-home-shortcuts .module-copy{width:100%!important}
+#gfsPortalHome .gfs-home-shortcuts .module-copy strong{font-size:11px!important;text-align:center!important;overflow-wrap:anywhere}
+#gfsPortalHome .gfs-home-shortcuts .gfs-shortcut-summary{align-items:center!important;width:100%;min-width:0;gap:2px!important}
+#gfsPortalHome .gfs-home-shortcuts .gfs-shortcut-label{font-size:10px!important;text-align:center}
+#gfsPortalHome .gfs-home-shortcuts .gfs-shortcut-value{font-size:15px!important;overflow-wrap:anywhere}
+#gfsPortalHome .gfs-home-shortcuts .gfs-shortcut-period{font-size:10px!important;text-align:center;overflow-wrap:anywhere}
+#gfsPortalHome .gfs-home-shortcuts .gfs-shortcut-action{min-height:44px!important;font-size:10px!important;text-align:center!important;white-space:normal!important}
+#gfsPortalHome .gd-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+#gfsPortalHome .gd-grid>.gd-plan{grid-column:1/-1!important}
+#gfsPortalHome .gd-grid>.gd-mobile-compact{grid-column:span 1!important;grid-row:auto!important;min-width:0!important;padding:5px!important;display:flex!important;flex-direction:column!important;gap:4px!important;align-self:stretch}
+#gfsPortalHome .gd-grid>.gd-mobile-compact:not(.gd-mobile-expanded)>:not(.gd-mobile-summary-toggle){display:none!important}
+#gfsPortalHome .gd-grid>.gd-mobile-compact.gd-mobile-expanded{grid-column:1/-1!important}
+#gfsPortalHome .gd-mobile-compact>.gd-mobile-summary-toggle{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;min-height:88px!important;width:100%!important;padding:3px!important;border:0!important;background:transparent!important;white-space:normal!important;text-align:center!important;color:#17385b!important}
+#gfsPortalHome .gd-mobile-summary-toggle span{font-size:11px;line-height:1.3;overflow-wrap:anywhere}
+#gfsPortalHome .gd-mobile-summary-toggle strong{font-size:15px;line-height:1.3;white-space:normal!important;overflow-wrap:anywhere}
+}
+</style></body></html>
