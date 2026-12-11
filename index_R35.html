@@ -7019,4 +7019,12 @@ header.module-mobile{position:sticky!important;top:0!important;z-index:45!import
 <script id="gfs-desktop-home-header-init-v1">
 (()=>{function init(){const cloud=document.getElementById('dbStatusBadge');if(!cloud||document.getElementById('gfsDesktopHome'))return;const b=document.createElement('button');b.id='gfsDesktopHome';b.type='button';b.textContent='⌂ 메인 홈';b.onclick=()=>document.getElementById('gfsBackHome')?.click();cloud.before(b)}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init()})();
 </script>
-</body></html>
+<style id="gfs-desktop-brand-heading-v1">
+@media screen and (min-width:768px){
+#headerContainer h1{font-size:22px!important;line-height:1.2!important}
+#headerContainer h1+p{font-size:12px!important}
+#headerContainer img[src="./gfs-shortcut.svg"]{width:46px!important;height:46px!important}
+#gfsPortalHome>.gfs-portal-heading{display:none!important}
+#gfsPortalHome .gfs-home-shortcuts-title{font-size:18px!important;font-weight:700!important;line-height:1.3!important;margin:4px 0 8px!important;color:#17385e}
+}
+</style></body></html>
