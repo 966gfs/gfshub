@@ -7038,4 +7038,16 @@ header.module-mobile{position:sticky!important;top:0!important;z-index:45!import
 @media screen and (max-width:767px){#viewCalc .pc-product-control #pcProductSelect{flex:1 0 100%!important}#viewCalc #pcHistoryPrint{display:none!important}}
 </style><script id="gfs-calc-toolbar-init-v2">
 (()=>{function move(){const v=document.getElementById('viewCalc'),p=v?.querySelector('.pc-product-control'),save=document.getElementById('pcUnifiedSave'),reset=document.getElementById('pcTopReset'),print=document.getElementById('pcHistoryPrint');if(!p||!save||!reset||!print)return false;if(!document.getElementById('pcTopExport')){const b=document.createElement('button');b.type='button';b.id='pcTopExport';b.className='gfs-sheet-export no-print';b.innerHTML='<i class="fa-solid fa-file-excel"></i> 엑셀 저장';b.addEventListener('click',()=>window.exportCalcHistory());p.append(b,print);print.style.removeProperty('display');print.classList.add('gfs-sheet-print')}return true}function init(){if(move())return;const v=document.getElementById('viewCalc');if(!v)return;const o=new MutationObserver(()=>{if(move())o.disconnect()});o.observe(v,{childList:true,subtree:true})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init()})();
+</script><style id="gfs-calc-desktop-toolbar-v3">
+@media screen and (min-width:1100px){
+#mainContainer #viewCalc .pc-product-header{display:flex!important;align-items:center!important;gap:10px!important;padding:8px 10px!important;min-height:54px!important}
+#mainContainer #viewCalc .pc-product-copy{flex:0 0 auto!important;white-space:nowrap!important}
+#mainContainer #viewCalc .pc-product-control{display:flex!important;flex:1 1 auto!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;gap:6px!important;min-width:0!important;position:static!important}
+#mainContainer #viewCalc .pc-product-control>.gfs-calc-product-wrap{position:relative!important;display:block!important;flex:0 1 520px!important;width:520px!important;min-width:260px!important;max-width:550px!important}
+#mainContainer #viewCalc .gfs-calc-product-wrap>#pcProductSelect{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;height:36px!important;box-sizing:border-box!important;padding-right:30px!important}
+#mainContainer #viewCalc .pc-product-control>button{flex:0 0 auto!important;width:auto!important;max-width:none!important;min-width:0!important;white-space:nowrap!important;margin:0!important}
+}
+.gfs-calc-product-wrap{display:contents}
+</style><script id="gfs-calc-desktop-toolbar-init-v3">
+(()=>{function fix(){const input=document.getElementById('pcProductSelect');if(!input)return false;if(input.parentElement.classList.contains('gfs-calc-product-wrap'))return true;const wrap=document.createElement('div');wrap.className='gfs-calc-product-wrap';input.before(wrap);wrap.append(input);return true}function init(){if(fix())return;const root=document.getElementById('viewCalc');if(!root)return;const o=new MutationObserver(()=>{if(fix())o.disconnect()});o.observe(root,{childList:true,subtree:true})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init()})();
 </script></body></html>
