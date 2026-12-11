@@ -6909,4 +6909,20 @@ function start(){init();let pending=false;const main=document.getElementById('ma
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();mq.addEventListener('change',init);window.addEventListener('load',init);
 })();
 </script>
+
+<style id="gfs-filter-active-color-v1">
+@media screen{
+#mainContainer :is(select,input,button).gfs-active-query{background-color:#fff7ed!important;border-color:#f59e0b!important;color:#9a3412!important;font-weight:700!important;box-shadow:inset 0 0 0 1px #f59e0b!important}
+#mainContainer .gfs-main-search.gfs-active-query{background-color:#fff7ed!important;border-color:#f59e0b!important;box-shadow:inset 0 0 0 1px #f59e0b!important}
+#mainContainer .gfs-main-search.gfs-active-query input{background-color:transparent!important;color:#9a3412!important;font-weight:700!important}
+}
+</style>
+<script id="gfs-filter-active-color-init-v1">
+(()=>{
+const specs={viewDefect:['filterYear','filterMonth','searchInput'],viewReplace:['replaceFilterYear','replaceFilterMonth','replaceFilterStock','replaceFilterType','replaceFilterReceipt','replaceSearchInput'],viewInventory:['invFilterYear','invFilterMonth','invSearchInput'],viewIssue:['issueYear','issueMonth','issueFilterInspection','issueSearch'],viewCalc:['calcFilterYear','calcFilterMonth','calcSearchInput'],viewShipment:['shipmentYear','shipmentMonth','shipmentProduct','shipmentSearch'],viewIssueCalendar:['issueCalFilter','issueCalSearch']};
+function sync(){for(const [id,ids] of Object.entries(specs)){const view=document.getElementById(id);if(!view)continue;let activeSelect=false;for(const key of ids){const el=document.getElementById(key);if(!el||!view.contains(el))continue;const active=String(el.value??'').trim()!=='';el.classList.toggle('gfs-active-query',active);if(el.tagName==='SELECT')activeSelect ||= active;else el.closest('.gfs-main-search')?.classList.toggle('gfs-active-query',active)}for(const b of view.querySelectorAll('.gfs-mobile-filter-toggle'))b.classList.toggle('gfs-active-query',activeSelect)}}
+function start(){sync();const root=document.getElementById('mainContainer');if(!root)return;let queued=false;const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;sync()})};for(const event of ['input','change','click','reset'])root.addEventListener(event,schedule,true);new MutationObserver(schedule).observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['selected','value']});window.addEventListener('pageshow',schedule);window.addEventListener('load',schedule);setInterval(()=>{if(!document.hidden)sync()},1000)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
 </body></html>
