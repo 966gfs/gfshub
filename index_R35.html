@@ -6925,4 +6925,29 @@ function start(){sync();const root=document.getElementById('mainContainer');if(!
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script>
+
+<style id="gfs-mobile-entry-fold-v1">
+.gfs-entry-summary{display:none}
+@media screen and (max-width:767px){
+#issueBatchRows .gfs-entry-summary,#replacementForm .gfs-entry-summary{display:block!important;width:100%;grid-column:1/-1;text-align:left;padding:9px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#17385e;font-size:13px;font-weight:700;white-space:normal;overflow-wrap:anywhere}
+#issueBatchRows .gfs-entry-folded>:not(.gfs-entry-summary),#replacementForm tr.gfs-entry-folded>td:not(.gfs-entry-summary-cell){display:none!important}
+#replacementForm .gfs-entry-summary-cell{display:block!important;grid-column:1/-1;padding:2px!important}
+#issueBatchRows .issue-batch-row{gap:5px!important;padding:7px!important}
+#issueBatchRows .issue-batch-field :is(input,select){height:36px!important;min-height:36px!important}
+#issueBatchRows .issue-batch-field-label{font-size:11px!important}
+#issueBatchAdd{flex-shrink:0}
+}
+@media print,screen and (min-width:768px){.gfs-entry-summary-cell{display:none!important}}
+</style>
+<script id="gfs-mobile-entry-fold-init-v1">
+(()=>{
+const mq=matchMedia('screen and (max-width:767px)');
+const configs=[{root:'#issueBatchRows',row:'.issue-batch-row',item:'[data-field=item]',erp:'[data-field=erp]',extra:'[data-field=number]'},{root:'#replacementForm',row:'tr:has(.modal-row-item)',item:'.modal-row-item',erp:'.modal-row-erp',extra:'.modal-row-qty'}];
+const states=new WeakMap();
+function sync(c){const root=document.querySelector(c.root);if(!root||!mq.matches)return;const rows=[...root.querySelectorAll(c.row)];let state=states.get(root);if(!state){state={known:new Set(),open:null};states.set(root,state)}const fresh=rows.filter(x=>!state.known.has(x));if(fresh.length)state.open=fresh[fresh.length-1];if(state.open&&!rows.includes(state.open))state.open=rows[rows.length-1]||null;state.known=new Set(rows);
+for(const [i,row] of rows.entries()){let b=row.querySelector('.gfs-entry-summary');if(!b){b=document.createElement('button');b.type='button';b.className='gfs-entry-summary';b.onclick=()=>{state.open=state.open===row?null:row;sync(c)};if(row.tagName==='TR'){const td=document.createElement('td');td.className='gfs-entry-summary-cell';td.colSpan=20;td.append(b);row.append(td)}else row.prepend(b)}const open=state.open===row;row.classList.toggle('gfs-entry-folded',!open);b.setAttribute('aria-expanded',String(open));const name=row.querySelector(c.item)?.value?.trim()||'신규 품목 입력';const erp=row.querySelector(c.erp)?.value?.trim();const extra=row.querySelector(c.extra)?.value?.trim();const label=(i+1)+'. '+name+[erp,extra?(c.root==='#replacementForm'?extra+' EA':extra):''].filter(Boolean).map(x=>' · '+x).join('')+(open?' ▴':' ▾');if(b.textContent!==label)b.textContent=label}}
+function start(){for(const c of configs){const root=document.querySelector(c.root);if(!root)continue;let queued=false;const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;sync(c)})};new MutationObserver(schedule).observe(root,{childList:true,subtree:true});root.addEventListener('input',schedule);root.addEventListener('change',schedule);root.addEventListener('invalid',e=>{if(!mq.matches)return;const row=e.target.closest(c.row);if(row){const state=states.get(root);if(state){state.open=row;sync(c)}}},true);mq.addEventListener('change',schedule);schedule()}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
+</script>
 </body></html>
