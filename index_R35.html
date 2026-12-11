@@ -6722,4 +6722,43 @@ function start(){arrange();const root=document.getElementById('mainContainer');i
  .gfs-workspace .gfs-breadcrumb #gfsBackHome{min-height:44px!important;padding:4px 7px!important;font-size:12px!important}
  .gfs-workspace #gfsBreadcrumb{flex:1 1 120px;min-width:0;overflow-wrap:anywhere;line-height:1.35}
 }
-</style></body></html>
+</style><style id="gfs-mobile-home-navigation-v2">
+#gfsMobileMenuButton{display:none}
+@media screen and (max-width:767px){
+ #headerContainer.module-header{gap:6px!important;padding:8px!important}
+ #headerContainer .module-tools{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:4px!important;align-items:start!important}
+ #headerContainer .module-tools>#gfsMobileMenuButton{display:flex!important;grid-column:1;grid-row:1}
+ #headerContainer .module-tools>#gfsLoginBtn{grid-column:2;grid-row:1}
+ #headerContainer .module-tools>#globalSaveButton{grid-column:3;grid-row:1}
+ #headerContainer .module-tools>details.r15-settings:not(.r35-excel){grid-column:4;grid-row:1}
+ #headerContainer .module-tools>details.r35-excel{grid-column:5;grid-row:1}
+ #headerContainer .module-tools>button:is(#gfsMobileMenuButton,#gfsLoginBtn,#globalSaveButton),#headerContainer .module-tools>details.r15-settings>summary{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;width:100%!important;min-width:0!important;height:48px!important;padding:3px!important;font-size:0!important;line-height:1!important;border-radius:8px!important;white-space:nowrap!important}
+ #headerContainer .module-tools>button:is(#gfsMobileMenuButton,#gfsLoginBtn,#globalSaveButton)::after,#headerContainer .module-tools>details.r15-settings>summary::after{font-size:11px!important;line-height:1.2;font-weight:700}
+ #gfsMobileMenuButton::before{content:'☰';font-size:18px} #gfsMobileMenuButton::after{content:'메뉴'}
+ #gfsLoginBtn::before{content:'♙';font-size:19px} #gfsLoginBtn::after{content:'계정'}
+ #globalSaveButton::after{content:'저장'}
+ #headerContainer .module-tools>details.r15-settings:not(.r35-excel)>summary::after{content:'설정'}
+ #headerContainer .module-tools>details.r35-excel>summary::after{content:'도구'}
+ #headerContainer .module-tools :is(#globalSaveButton,summary)>i{font-size:17px!important;margin:0!important}
+ #headerContainer .module-tools summary>i.fa-chevron-down{display:none!important}
+ #headerContainer #globalSaveStatus{grid-column:1/-1}
+ #headerContainer #globalSaveStatus:empty{display:none!important}
+ #gfsMobileMenuButton{background:#f8fafc;color:#17385e;border:1px solid #cbd5e1}
+ #gfsPortalHome.gfs-portal-home{padding:8px 8px 24px!important}
+ #gfsPortalHome .gfs-portal-heading{display:none!important}
+ #gfsPortalHome .gfs-home-shortcuts-title{font-size:16px!important;line-height:1.3!important;margin:4px 0 8px!important}
+ #gfsPortalHome .gfs-home-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+ #gfsPortalHome .gfs-home-shortcuts .gfs-portal-tile{display:grid!important;grid-template-columns:26px minmax(0,1fr)!important;align-content:start!important;align-items:center!important;gap:4px 6px!important;min-height:0!important;height:auto!important;padding:8px!important;text-align:left!important;border-radius:10px!important}
+ #gfsPortalHome .gfs-home-shortcuts .module-icon{width:26px!important;height:26px!important;font-size:14px!important;grid-column:1;grid-row:1}
+ #gfsPortalHome .gfs-home-shortcuts .module-copy{grid-column:2;grid-row:1;width:auto!important;min-width:0!important}
+ #gfsPortalHome .gfs-home-shortcuts .module-copy strong{font-size:12px!important;line-height:1.25!important;text-align:left!important}
+ #gfsPortalHome .gfs-shortcut-summary{grid-column:1/-1;align-items:flex-start!important;gap:2px!important;margin:0!important}
+ #gfsPortalHome .gfs-shortcut-label{font-size:11px!important}
+ #gfsPortalHome .gfs-shortcut-value{font-size:20px!important;line-height:1.15!important}
+ #gfsPortalHome .gfs-shortcut-period{font-size:10px!important;line-height:1.2!important}
+ #gfsPortalHome .gfs-shortcut-action{min-height:32px!important;padding:2px 0!important;font-size:11px!important;text-align:left!important}
+ #gfsPortalHome .gfs-home-shortcuts [data-module-key="calc"]{grid-column:1/-1}
+}
+</style><script id="gfs-mobile-menu-v2">
+(()=>{const tools=document.querySelector('#headerContainer .module-tools');if(!tools||document.getElementById('gfsMobileMenuButton'))return;const b=document.createElement('button');b.id='gfsMobileMenuButton';b.type='button';b.textContent='업무 메뉴';b.setAttribute('aria-label','업무 메뉴');b.addEventListener('click',()=>{const w=document.querySelector('.gfs-workspace');if(w&&!w.hidden){document.getElementById('gfsSidebarToggle')?.click();document.getElementById('gfsSidebar')?.scrollIntoView({block:'nearest'});}else{document.querySelector('#gfsPortalHome .gfs-home-shortcuts')?.scrollIntoView({block:'nearest'});}});tools.prepend(b);})();
+</script></body></html>
