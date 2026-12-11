@@ -6950,4 +6950,29 @@ function start(){for(const c of configs){const root=document.querySelector(c.roo
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
 </script>
+
+<style id="gfs-mobile-month-picker-v1">
+.gfs-month-trigger{display:none}
+@media screen and (max-width:767px){
+select.gfs-month-native{display:none!important}
+.gfs-month-trigger{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;padding:7px 10px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:#17385e;font-size:13px;box-sizing:border-box}
+.gfs-month-trigger.gfs-active-query{background:#fff7ed!important;border-color:#f59e0b!important;color:#9a3412!important;font-weight:700}
+#gfsMonthPicker{width:min(340px,90vw);max-height:85dvh;overflow:auto;box-sizing:border-box;margin:auto;padding:16px;border:1px solid #cbd5e1;border-radius:16px;background:#fff;color:#17385e}
+#gfsMonthPicker::backdrop{background:#0f172a80}
+#gfsMonthPicker .gfs-month-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#gfsMonthPicker button{min-height:44px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;color:#17385e;font-size:14px;font-weight:600}
+#gfsMonthPicker button[aria-pressed=true]{background:#2563eb;color:#fff;border-color:#2563eb}
+}
+</style>
+<script id="gfs-mobile-month-picker-init-v1">
+(()=>{
+const mq=matchMedia('screen and (max-width:767px)');
+const ids=['filterMonth','replaceFilterMonth','invFilterMonth','issueMonth','calcFilterMonth','shipmentMonth'];
+const pairs=new Map();
+function sync(){for(const id of ids){const el=document.getElementById(id);if(!el||el.tagName!=='SELECT')continue;let b=pairs.get(el);if(!b){if(!mq.matches)continue;b=document.createElement('button');b.type='button';b.className='gfs-month-trigger';b.setAttribute('aria-haspopup','dialog');b.onclick=()=>open(el);el.after(b);pairs.set(el,b)}el.classList.toggle('gfs-month-native',mq.matches);b.disabled=el.disabled;const label=(el.selectedOptions[0]?.textContent||'전체 월').trim()+' ▾';if(b.textContent!==label)b.textContent=label;b.classList.toggle('gfs-active-query',!!el.value);const hidden=el.closest('.gfs-filter-panel')&&!el.getClientRects().length;/* native visibility is controlled by CSS; parent filter layout remains authoritative */}}
+function open(el){if(!mq.matches||el.disabled)return;document.getElementById('gfsMonthPicker')?.remove();const d=document.createElement('dialog');d.id='gfsMonthPicker';d.setAttribute('aria-label','조회 월 선택');const head=document.createElement('div');head.style.cssText='display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-weight:800';head.append('조회 월 선택');const close=document.createElement('button');close.type='button';close.textContent='닫기';close.onclick=()=>d.close();head.append(close);d.append(head);const grid=document.createElement('div');grid.className='gfs-month-grid';for(const opt of el.options){const b=document.createElement('button');b.type='button';b.textContent=opt.textContent.trim();b.disabled=opt.disabled;b.setAttribute('aria-pressed',String(opt.selected));if(!opt.value)b.style.gridColumn='1/-1';b.onclick=()=>{el.value=opt.value;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));sync();d.close()};grid.append(b)}d.append(grid);d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);d.showModal()}
+function start(){sync();let pending=false;const schedule=()=>{if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;sync()})};const root=document.getElementById('mainContainer');if(root){new MutationObserver(schedule).observe(root,{childList:true,subtree:true});root.addEventListener('change',schedule,true);root.addEventListener('click',schedule,true)}mq.addEventListener('change',()=>{document.getElementById('gfsMonthPicker')?.close();sync()});setInterval(()=>{if(mq.matches&&!document.hidden)sync()},1000)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
 </body></html>
