@@ -6995,4 +6995,15 @@ function init(){const f=get('defectForm');if(!f)return;const box=document.create
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 </script>
-<style id="gfs-desktop-home-equal-width-v1">@media screen and (min-width:1100px){#gfsPortalHome .gd-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;column-gap:8px!important;align-items:stretch}#gfsPortalHome .gd-grid>.gd-summary-card,#gfsPortalHome .gd-grid>.gd-work-check{grid-column:span 1!important;grid-row:span 3;min-width:0;align-self:stretch}#gfsPortalHome .gd-grid>.gd-plan{grid-column:1/-1!important}}</style></body></html>
+<style id="gfs-desktop-home-equal-width-v1">@media screen and (min-width:1100px){#gfsPortalHome .gd-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;column-gap:8px!important;align-items:stretch}#gfsPortalHome .gd-grid>.gd-summary-card,#gfsPortalHome .gd-grid>.gd-work-check{grid-column:span 1!important;grid-row:span 3;min-width:0;align-self:stretch}#gfsPortalHome .gd-grid>.gd-plan{grid-column:1/-1!important}}</style><style id="gfs-issue-calendar-toolbar-compact-v1">
+@media screen{
+#viewIssueCalendar #issueCalShortcuts{display:none!important}
+#viewIssueCalendar .issue-cal-filters>.issue-cal-meta{display:inline-flex!important;align-items:center;flex-wrap:wrap;gap:6px;background:transparent!important;border:0!important;padding:0 4px!important;margin:0!important;min-height:0!important;min-width:0!important;width:auto!important;flex:0 1 auto!important;font-size:12px;color:#64748b}
+#viewIssueCalendar .issue-cal-filters>#issueCalSynced{font-size:12px;color:#64748b;white-space:normal}
+#viewIssueCalendar .issue-cal-controls>.issue-cal-meta{display:none!important}
+}
+</style>
+<script id="gfs-issue-calendar-toolbar-compact-init-v1">
+(()=>{function init(){const sheet=document.getElementById('issueCalSheet'),sync=document.getElementById('issueCalSynced'),count=document.getElementById('issueCalCount');if(!sheet||!sync||!count)return;const meta=sync.parentElement;sheet.after(meta);meta.setAttribute('aria-live','polite')}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init()})();
+</script>
+</body></html>
