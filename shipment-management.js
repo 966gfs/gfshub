@@ -153,7 +153,7 @@
         $('shipmentQueued').textContent='반영 대기 '+format(queued.length)+'행';
         $('shipmentRegister').disabled=allowed()&&!loaded;
         for(const id of ['shipmentExcel','shipmentPrint'])$(id).disabled=!loaded;
-        $('shipmentPreviewApply').disabled=reading||!preview.length||!allowed();
+        let summary=$('shipmentDuplicateSummary');if(!summary){summary=document.createElement('p');summary.id='shipmentDuplicateSummary';summary.style.cssText='font-size:12px;padding:8px;color:#334155';$('shipmentWarnings').after(summary)}summary.textContent=serverReady()?`전체 ${preview.length}행 · 신규 ${counts.new} · 동일 제외 ${counts.same} · 기존 변경 ${counts.changed} · 충돌 ${counts.conflict}`:`전체 ${preview.length}행 · 서버 비교 대기 · 충돌 ${counts.conflict}`;$('shipmentPreviewApply').disabled=reading||!preview.length||!allowed()||counts.conflict>0;
         $('shipmentPreviewApply').textContent=serverReady()?'확인한 행 반영':'확인한 행을 반영 대기에 추가';
         $('shipmentPreviewConnection').textContent=allowed()&&!serverReady()
             ? (serverError||'출하 내역 서버 조회를 기다리는 중입니다.')+' 확인한 행은 현재 탭에서 대기하며, 서버에는 저장되지 않습니다.'
@@ -238,11 +238,12 @@
             Object.assign(editing.record,row);
             renderPreview();
         }else{
-            if(!editing.record&&rows.some(v=>v.id===row.id)){
+            if(rows.some(v=>v.id===row.id&&v.id!==editing.record?.id)){
                 $('shipmentEditError').textContent='이미 등록된 행입니다. 기존 행을 수정해주세요.';
                 return;
             }
             captureWorkBaseline(kind);
+            if(editing.record&&editing.record.id!==row.id){$('shipmentEditError').textContent='기존 요청번호와 원본 행 식별자는 변경할 수 없습니다.';return;}
             rows=[...rows.filter(r=>r.id!==row.id),row];
             setDirty();
         }
@@ -262,10 +263,11 @@
         table.replaceChildren();
         const current=new Map(rows.map(r=>[r.id,r]));
         const known=new Set(rows.map(r=>r.requestNo));
+        const counts={same:0,changed:0,new:0,conflict:0};const frequencies=new Map();for(const row of preview)frequencies.set(key(row),(frequencies.get(key(row))||0)+1);
         for(const row of preview){
             const tr=table.insertRow();
             const saved=current.get(key(row));
-            const state=!serverReady()?'서버 비교 대기':saved?(equal(saved,row)?'동일 · 제외':'기존 행 변경'):known.has(row.requestNo)?'기존 요청에 행 추가':'신규';
+            const conflict=frequencies.get(key(row))>1;const state=conflict?'중복 충돌 · 확인 필요':!serverReady()?'서버 비교 대기':saved?(equal(saved,row)?'동일 · 제외':'기존 행 변경'):known.has(row.requestNo)?'기존 요청에 행 추가':'신규';if(conflict)counts.conflict++;else if(saved)counts[equal(saved,row)?'same':'changed']++;else counts.new++;
             for(const [label,value] of [['구분',state],['원본 행',row.sourceRow],...columns.map(([field,label])=>[label,row[field]])]){
                 const cell=text('td',value??'');
                 cell.dataset.label=label;
