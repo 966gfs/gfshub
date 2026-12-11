@@ -7050,4 +7050,12 @@ header.module-mobile{position:sticky!important;top:0!important;z-index:45!import
 .gfs-calc-product-wrap{display:contents}
 </style><script id="gfs-calc-desktop-toolbar-init-v3">
 (()=>{function fix(){const input=document.getElementById('pcProductSelect');if(!input)return false;if(input.parentElement.classList.contains('gfs-calc-product-wrap'))return true;const wrap=document.createElement('div');wrap.className='gfs-calc-product-wrap';input.before(wrap);wrap.append(input);return true}function init(){if(fix())return;const root=document.getElementById('viewCalc');if(!root)return;const o=new MutationObserver(()=>{if(fix())o.disconnect()});o.observe(root,{childList:true,subtree:true})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init()})();
-</script></body></html>
+</script><style id="gfs-calc-desktop-toolbar-v4">
+@media screen and (min-width:1100px){
+#viewCalc#viewCalc .pc-product-header .pc-product-control{display:flex!important;flex:0 1 auto!important;width:auto!important;max-width:100%!important;justify-content:flex-start!important;flex-wrap:nowrap!important;gap:6px!important}
+#viewCalc#viewCalc .pc-product-control>.gfs-calc-product-wrap{display:block!important;flex:0 1 480px!important;width:480px!important;max-width:480px!important;min-width:0!important;position:relative!important}
+#viewCalc#viewCalc .pc-product-control #pcProductSelect{flex:0 1 480px!important;width:480px!important;max-width:480px!important;min-width:0!important;box-sizing:border-box!important}
+#viewCalc#viewCalc .pc-product-control>.gfs-calc-product-wrap>#pcProductSelect{width:100%!important;max-width:100%!important}
+#viewCalc#viewCalc .pc-product-control>button{flex:0 0 auto!important;width:auto!important}
+}
+</style></body></html>
