@@ -6975,4 +6975,24 @@ function start(){sync();let pending=false;const schedule=()=>{if(pending)return;
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script>
+
+<style>
+#gfsDefectDrafts{display:grid;gap:6px}
+#gfsDefectDrafts button,#gfsDefectAdd{border:1px solid #93c5fd;border-radius:8px;padding:8px;color:#1d4ed8;background:#eff6ff}
+#gfsDefectDrafts button{text-align:left;overflow-wrap:anywhere}
+@media(max-width:767px){#defectForm{padding:12px!important}#gfsDefectDrafts button{font-size:13px}}
+</style>
+<script>
+(()=>{
+const get=id=>document.getElementById(id);
+let drafts=[],current=0;
+const fields=['formDate','formLotNo','formItemType','formProdQty','formDefectQty','formDefectCause','formRemarks'];
+function snapshot(){return {values:fields.map(id=>get(id).value),photos:defectPhotoSlots.slice()}}
+function restore(d){clearPhoto();fields.forEach((id,i)=>get(id).value=d.values[i]);d.photos.forEach((p,i)=>{if(p)setDefectPhoto(i,p,'첨부 사진')});calculateDefectRate()}
+function valid(d){const [date,lot,item,p,q,cause]=d.values;return date&&lot.trim()&&item.trim()&&cause.trim()&&p!==''&&q!==''&&Number.isInteger(Number(p))&&Number.isInteger(Number(q))&&Number(p)>0&&Number(q)>=0&&Number(q)<=Number(p)}
+function draw(){const box=get('gfsDefectDrafts');box.replaceChildren();if(get('editId').value)return;drafts.forEach((d,i)=>{const row=document.createElement('div');row.style.cssText='display:flex;gap:6px';const b=document.createElement('button');b.type='button';b.style.flex='1';b.textContent=(i+1)+'. '+(d.values[2]||'신규 품목')+' · '+(d.values[3]||'–')+'/'+(d.values[4]||'–')+' '+(i===current?'▴':'▾');b.setAttribute('aria-expanded',String(i===current));b.onclick=()=>{if(defectPhotoPending.some(Boolean))return;drafts[current]=snapshot();current=i;restore(drafts[i]);draw()};row.append(b);if(drafts.length>1){const del=document.createElement('button');del.type='button';del.textContent='삭제';del.onclick=()=>{if(defectPhotoPending.some(Boolean)||!confirm('이 작성 품목을 삭제할까요?'))return;drafts[current]=snapshot();drafts.splice(i,1);current=Math.max(0,Math.min(current-(i<current?1:0),drafts.length-1));restore(drafts[current]);markModalDirty();draw()};row.append(del)}box.append(row)});get('defectSaveButton').textContent=drafts.length>1?'전체 '+drafts.length+'건 일괄 저장':'저장하기'}
+function init(){const f=get('defectForm');if(!f)return;const box=document.createElement('div');box.id='gfsDefectDrafts';get('editId').after(box);const add=document.createElement('button');add.id='gfsDefectAdd';add.type='button';add.textContent='+ 품목 추가';get('defectActionMessage').before(add);add.onclick=()=>{if(defectPhotoPending.some(Boolean)){get('defectActionMessage').textContent='사진 처리 완료 후 추가해주세요.';return}drafts[current]=snapshot();const date=drafts[current].values[0];drafts.push({values:[date,'','','','','',''],photos:[]});current=drafts.length-1;restore(drafts[current]);markModalDirty();draw();get('formItemType').focus()};const oldOpen=window.openModal;window.openModal=function(...args){oldOpen.apply(this,args);if(get('defectModal').classList.contains('hidden'))return;drafts=[snapshot()];current=0;add.hidden=!!get('editId').value;box.hidden=add.hidden;draw()};const oldSave=window.saveDefect;window.saveDefect=function(e){if(e)e.preventDefault();if(get('editId').value||drafts.length<=1)return oldSave(e);if(blockWorkEdit('defects')||defectPhotoPending.some(Boolean)||get('defectSaveButton').disabled)return;drafts[current]=snapshot();const bad=drafts.findIndex(d=>!valid(d));if(bad>=0){current=bad;restore(drafts[bad]);draw();get('defectActionMessage').textContent=(bad+1)+'번 품목의 필수 항목과 수량을 확인해주세요.';return}const prev=defects.slice(),dirty=isDefectListDirty,count=pendingDefectCount;const btn=get('defectSaveButton');btn.disabled=true;try{const records=drafts.map((d,i)=>{const [date,lot,item,p,q,cause,remarks]=d.values;return {id:'item_'+Date.now()+'_'+i+'_'+Math.random().toString(36).slice(2,8),date,itemType:item,lotNo:gfsNormalizeLot(lot,date),prodQty:Number(p),defectQty:Number(q),defectCause:cause,photo:'',photos:d.photos.filter(Boolean),remarks}});captureWorkBaseline('defects');defects.unshift(...records);markDefectListDirty(records.length);updateYearFilterOptions();renderTable();isModalDirty=false;closeModal(true);get('globalSaveStatus').textContent='미저장 변경 · 전체 저장 필요';void gfsAutoSaveLedger('defects',records.map(x=>x.id))}catch(err){defects=prev;isDefectListDirty=dirty;pendingDefectCount=count;isModalDirty=true;get('defectModal').classList.remove('hidden');get('defectActionMessage').textContent='등록 실패: '+err.message;try{updateDefectDirtyStatus();updateYearFilterOptions();renderTable()}catch(_){}}finally{btn.disabled=false}};f.addEventListener('change',()=>{if(drafts.length&&!get('editId').value){drafts[current]=snapshot();draw()}})}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
 </body></html>
