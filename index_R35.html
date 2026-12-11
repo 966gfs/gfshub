@@ -3204,7 +3204,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
                 tr.dataset.presetId = p.id;
                 tr.innerHTML = `
                     <td class="px-4 py-3">
-                        <div class="font-bold text-slate-800 text-xs">${p.name}</div>
+                        <div class="font-bold text-slate-800 text-xs">${p.name}${d.efficiency!=null && String(d.efficiency).trim()!=="" && Number.isFinite(Number(d.efficiency)) ? `<span class="gfs-calc-efficiency ${Number(d.efficiency)===100?"gfs-eff-full":"gfs-eff-other"}">효율 ${Number(d.efficiency)}%</span>` : ""}</div>
                         <div class="text-[11px] text-slate-400 mt-0.5"><i class="fa-regular fa-clock text-[10px] mr-1"></i>${p.createdAt}</div>
                     </td>
                     <td class="px-4 py-3 text-right font-medium text-xs whitespace-nowrap">${Number(d.targetQty).toLocaleString()} EA</td>
@@ -7058,4 +7058,4 @@ header.module-mobile{position:sticky!important;top:0!important;z-index:45!import
 #viewCalc#viewCalc .pc-product-control>.gfs-calc-product-wrap>#pcProductSelect{width:100%!important;max-width:100%!important}
 #viewCalc#viewCalc .pc-product-control>button{flex:0 0 auto!important;width:auto!important}
 }
-</style></body></html>
+</style><style id="gfs-calc-efficiency-v1">#pcHistoryTable .gfs-calc-efficiency{display:inline-block;vertical-align:middle;margin-left:6px;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;line-height:1.4;white-space:nowrap}#pcHistoryTable .gfs-eff-full{color:#047857;background:#e6f5ee}#pcHistoryTable .gfs-eff-other{color:#b45309;background:#fff1df}</style></body></html>
