@@ -14,6 +14,12 @@
         return year+'년 '+(1+Math.round((start-monday(year+'-01-04'))/week))+'주차';
     }
     const range = start => iso(start)+' ~ '+iso(start+6*day);
+    function compactWeekLabel(start) {
+        const [y,m,d]=iso(start).split('-').map(Number);
+        const [ey,em,ed]=iso(start+6*day).split('-').map(Number);
+        const end=(ey!==y?ey+'년 ':'')+(ey!==y||em!==m?em+'월 ':'')+ed+'일';
+        return y+'년 '+m+'월 '+d+'일~'+end+' ('+weekLabel(start).split(' ')[1]+')';
+    }
     const shiftMonth = (start,offset) => {const value=new Date(start);return Date.UTC(value.getUTCFullYear(),value.getUTCMonth()+offset,1);};
     const qty = n => Number(n) || 0;
     const ratio = (a,b) => b>0 ? 100*a/b : null;
@@ -100,7 +106,7 @@
         planHeader.append(title);
         const planControls=el('div','','gd-controls');
         planControls.append((()=>{const b=button('←',()=>changeWeek(selected-week),'gd-button gd-week-nav');b.setAttribute('aria-label','이전 주');return b;})(),
-            el('span',weekLabel(selected)+' · '+range(selected),'gd-week'),
+            el('span',compactWeekLabel(selected),'gd-week'),
             (()=>{const b=button('→',()=>changeWeek(selected+week),'gd-button gd-week-nav');b.setAttribute('aria-label','다음 주');return b;})(),
             button('이번 주',()=>changeWeek(monday(today())),'gd-button gd-this-week'));
         planHeader.append(planControls);
@@ -287,7 +293,7 @@
             inventory:{label:'재사용 가능 재고 수량',period:'현재 보유 기준',state:dataState.replace,value:()=>{const rows=aggregateRemainingStock(replacements).filter(row=>Number(row.currentQty)>0);return fmt.format(rows.reduce((n,row)=>n+Number(row.currentQty||0),0))+' EA';},action:'품목별 TOP 3 보기 ↗',top3:'inventory'},
             defect:{label:'연간 누적 불량률',period:selectedAnnualYear+'년 누적',state:dataState.defect,value:()=>percent(yearDefects?.value??null),action:'품목별 TOP 3 보기 ↗',top3:'defect'},
             shipment:{label:'총 출하 요청 수량',period:'',state:'loading',value:()=>{const data=window.gfsShipment?.summary?.();return data?.ready?data.total:data?.permission?'권한 필요':data?.error?'조회 실패':'불러오는 중';},periodValue:()=>window.gfsShipment?.summary?.()?.period||'현재 출하 조회 조건',action:'품목별 TOP 3 보기 ↗',top3:'shipment'},
-            issueCalendar:{label:'주간 생산 일정',period:weekLabel(selected)+' · '+range(selected),state:'ready',value:()=>{const calendar=window.gfsIssueCalendar;let count=0,ready=true;for(let i=0;i<5;i++){const date=iso(selected+i*day),feed=calendar?.getPlan(Number(date.slice(0,4)));if(!feed||feed.failed||!feed.entries){ready=false;continue;}count+=feed.entries.filter(item=>item.date===date).length+(feed.notes?.filter(item=>item.date===date).length||0);}return ready?fmt.format(count)+'건':calendar?'조회 중':'연동 대기';},action:'달력 보기 ↗',route:'issueCalendar'},
+            issueCalendar:{label:'주간 생산 일정',period:compactWeekLabel(selected),state:'ready',value:()=>{const calendar=window.gfsIssueCalendar;let count=0,ready=true;for(let i=0;i<5;i++){const date=iso(selected+i*day),feed=calendar?.getPlan(Number(date.slice(0,4)));if(!feed||feed.failed||!feed.entries){ready=false;continue;}count+=feed.entries.filter(item=>item.date===date).length+(feed.notes?.filter(item=>item.date===date).length||0);}return ready?fmt.format(count)+'건':calendar?'조회 중':'연동 대기';},action:'달력 보기 ↗',route:'issueCalendar'},
             calc:{label:'생산·인원 계산',period:'계산기에서 조건 입력',state:'ready',value:()=> '입력 후 계산',action:'계산기 실행 ↗',route:'calc'}
         };
         for(const card of shortcutHost.querySelectorAll('[data-module-key]')){
