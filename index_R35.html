@@ -6878,4 +6878,35 @@ flex:1 1 38%!important;width:38%!important;max-width:40%!important;min-width:0!i
 #mainContainer :is(.gfs-sheet-print,#shipmentPrint,#pcHistoryPrint,[onclick*="printCurrentReport"],button:has(.fa-print)){display:none!important}
 }
 </style>
+
+<style id="gfs-mobile-compact-view-v1">
+@media screen and (max-width:767px){
+#headerContainer.module-header{gap:4px!important;padding:6px!important}
+#headerContainer .r35-brand p{display:none!important}
+#headerContainer .module-tools{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#headerContainer .module-tools>#gfsMobileMenuButton,#headerContainer .module-tools>#gfsLoginBtn{height:36px!important;min-height:36px!important;flex-direction:row!important;gap:6px!important}
+#headerContainer .module-tools:not(.gfs-mobile-tools-open)>:is(#globalSaveButton,details.r15-settings){display:none!important}
+#headerContainer .module-tools.gfs-mobile-tools-open{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+#headerContainer .module-tools>#gfsLoginBtn{grid-column:2!important}
+#headerContainer .module-tools .gfs-mobile-more{grid-column:1/-1;min-height:30px!important;font-size:12px!important;padding:3px!important;color:#17385e}
+#mainContainer .gfs-mobile-view-switch{display:flex;justify-content:flex-end;gap:4px;margin:4px 0}
+#mainContainer .gfs-mobile-view-switch button{min-height:36px;padding:4px 10px;border:1px solid #cbd5e1;border-radius:7px;background:white;font-size:12px;color:#17385e}
+#mainContainer .gfs-mobile-view-switch button[aria-pressed=true]{background:#eaf2ff;color:#1d4ed8;border-color:#93b4ef}
+}
+@media print,screen and (min-width:768px){.gfs-mobile-more,.gfs-mobile-view-switch{display:none!important}}
+</style>
+<script id="gfs-mobile-compact-view-init-v1">
+(()=>{
+const mq=matchMedia('screen and (max-width:767px)');
+const shadowCSS='@media screen and (max-width:767px){article{padding:7px!important;margin-bottom:5px!important} .line,.full{margin:2px 0!important} .field{gap:2px 4px!important} summary{min-height:32px!important;padding:4px 0!important} .value button{min-height:36px!important;padding:3px 6px!important} :host(.gfs-mobile-compact) article{padding:6px!important} :host(.gfs-mobile-compact) article>details:not([open]){margin-top:0!important} :host(.gfs-mobile-compact) article>.line{gap:2px 6px!important} :host(.gfs-mobile-compact) small{font-size:10px!important} :host(.gfs-mobile-compact) .value{font-size:12px!important} :host(.gfs-mobile-compact) .primary .value{font-size:14px!important}}';
+const observed=new WeakSet();
+function decorate(host){const root=host.shadowRoot;if(!root)return;function apply(){if(!mq.matches)return;if(!root.querySelector('style[data-mobile-compact]')){const st=document.createElement('style');st.dataset.mobileCompact='1';st.textContent=shadowCSS;root.append(st)}for(const b of root.querySelectorAll('.value button')){if(/^MV\d+$/.test(b.textContent.trim())&&!b.querySelector('[data-copy-icon]')){const i=document.createElement('span');i.dataset.copyIcon='1';i.textContent=' ⧉';i.setAttribute('aria-hidden','true');b.append(i);b.title='출고이동요청번호 복사'}}}
+if(!observed.has(root)){observed.add(root);new MutationObserver(apply).observe(root,{childList:true})}apply();
+if(!host.previousElementSibling?.classList.contains('gfs-mobile-view-switch')&&!host.parentElement.querySelector(':scope > .gfs-mobile-view-switch')){const bar=document.createElement('div');bar.className='gfs-mobile-view-switch no-print';for(const [label,compact] of [['카드형',false],['간편 목록',true]]){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-pressed',String(!compact));b.onclick=()=>{host.classList.toggle('gfs-mobile-compact',compact);for(const x of bar.children)x.setAttribute('aria-pressed',String(x===b))};bar.append(b)}const table=host.previousElementSibling;if(table?.tagName==='TABLE')table.before(bar);else host.before(bar)}
+}
+function init(){if(!mq.matches)return;const tools=document.querySelector('#headerContainer .module-tools');if(tools&&!tools.querySelector('.gfs-mobile-more')){const b=document.createElement('button');b.type='button';b.className='gfs-mobile-more';b.textContent='저장 · 설정 · 도구 ▾';b.setAttribute('aria-expanded','false');b.onclick=()=>{const open=tools.classList.toggle('gfs-mobile-tools-open');b.textContent=open?'추가 메뉴 접기 ▴':'저장 · 설정 · 도구 ▾';b.setAttribute('aria-expanded',String(open))};tools.append(b)}document.querySelectorAll('#mainContainer .gfs-r57-host').forEach(decorate)}
+function start(){init();let pending=false;const main=document.getElementById('mainContainer');if(main)new MutationObserver(()=>{if(pending||!mq.matches)return;pending=true;requestAnimationFrame(()=>{pending=false;init()})}).observe(main,{childList:true,subtree:true})}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();mq.addEventListener('change',init);window.addEventListener('load',init);
+})();
+</script>
 </body></html>
