@@ -6760,8 +6760,28 @@ function start(){arrange();const root=document.getElementById('mainContainer');i
  #gfsPortalHome .gfs-home-shortcuts [data-module-key="calc"]{grid-column:1/-1}
 }
 </style><script id="gfs-mobile-menu-v2">
-(()=>{const tools=document.querySelector('#headerContainer .module-tools');if(!tools||document.getElementById('gfsMobileMenuButton'))return;const b=document.createElement('button');b.id='gfsMobileMenuButton';b.type='button';b.textContent='업무 메뉴';b.setAttribute('aria-label','업무 메뉴');b.addEventListener('click',()=>{const w=document.querySelector('.gfs-workspace');if(w&&!w.hidden){document.getElementById('gfsSidebarToggle')?.click();document.getElementById('gfsSidebar')?.scrollIntoView({block:'nearest'});}else{document.querySelector('#gfsPortalHome .gfs-home-shortcuts')?.scrollIntoView({block:'nearest'});}});tools.prepend(b);})();
-</script><style id="gfs-mobile-home-three-v3">
+(()=>{const tools=document.querySelector('#headerContainer .module-tools');if(!tools||document.getElementById('gfsMobileMenuButton'))return;
+const b=document.createElement('button');b.id='gfsMobileMenuButton';b.type='button';b.textContent='업무 메뉴';b.setAttribute('aria-label','업무 메뉴');b.setAttribute('aria-haspopup','dialog');
+const d=document.createElement('dialog');d.id='gfsMobileWorkMenu';d.setAttribute('aria-label','업무 메뉴');document.body.append(d);
+const close=()=>{if(d.open)d.close()};d.addEventListener('click',e=>{if(e.target===d)close()});
+b.addEventListener('click',()=>{if(d.open){close();return}d.replaceChildren();const head=document.createElement('div');head.className='gfs-mobile-menu-head';const title=document.createElement('strong');title.textContent='업무 메뉴';const x=document.createElement('button');x.type='button';x.textContent='닫기';x.onclick=close;head.append(title,x);d.append(head);
+const home=document.createElement('button');home.type='button';home.className='gfs-mobile-menu-item';home.textContent='메인 홈';home.onclick=()=>{close();window.gfsShowMainHome?.()};d.append(home);
+for(const link of document.querySelectorAll('#gfsSidebarNav .gfs-sidebar-link')){const item=document.createElement('button');item.type='button';item.className='gfs-mobile-menu-item gfs-sidebar-link';item.textContent=link.getAttribute('aria-label')||link.title;item.onclick=()=>{close();link.click()};d.append(item)}d.showModal()});
+matchMedia('(max-width:767px)').addEventListener('change',e=>{if(!e.matches)close()});tools.prepend(b);})();
+</script><style id="gfs-mobile-no-sidebar-v1">
+@media screen and (max-width:767px){
+#gfsWorkspace #gfsSidebar{display:none!important}
+#gfsWorkspace:not([hidden]){grid-template-columns:minmax(0,1fr)!important}
+#gfsWorkspace .gfs-workspace-content,#gfsWorkspace #mainContainer{min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+#gfsWorkspace .gfs-breadcrumb{gap:4px!important;margin-bottom:4px!important}
+#gfsWorkspace .gfs-breadcrumb #gfsBackHome,#gfsWorkspace .gfs-breadcrumb #gfsBackArrow{min-height:44px!important;padding:4px 7px!important}
+#gfsMobileWorkMenu{width:min(92vw,360px);max-width:92vw;max-height:80dvh;overflow:auto;padding:12px;border:1px solid #dbe4ee;border-radius:12px;background:white;color:#17385e}
+#gfsMobileWorkMenu::backdrop{background:#0f172a66}
+#gfsMobileWorkMenu .gfs-mobile-menu-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+#gfsMobileWorkMenu button{min-height:44px;padding:8px 12px}
+#gfsMobileWorkMenu .gfs-mobile-menu-item{display:block;width:100%;text-align:left;border:1px solid #dbe4ee;border-radius:8px;margin:4px 0;background:#f8fafc;font-size:14px;font-weight:600}
+}
+</style><style id="gfs-mobile-home-three-v3">
 #gfsPortalHome .gd-mobile-summary-toggle{display:none!important}
 @media screen and (max-width:767px){
 #gfsPortalHome .gfs-home-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important}
