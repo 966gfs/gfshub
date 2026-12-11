@@ -3158,9 +3158,14 @@
                 if (isFirebaseReady && firestoreDb) {
                     try {
                         await firestoreDb.collection('calc_presets').doc(newPreset.id).set(newPreset);
-                    } catch (e) { console.error("Firestore preset save error:", e); }
+                    } catch (e) { console.error("Firestore preset save error:", e); showToast("기기 저장 완료 · DB 자동 저장 실패: "+e.message,true); return; }
+                    showToast("자동 저장 완료");
+                } else {
+                    showToast("기기 저장 완료 · DB 미연결",true);
                 }
-                showToast("측정 원본과 분석 결과가 제품별 이력에 저장되었습니다.");
+            } catch(e) {
+                console.error("Calculator save error:",e);
+                showToast("자동 저장 실패: "+e.message,true);
             } finally {
                 window.__gfsCalcPresetSaving = false;
                 if (saveButton) saveButton.disabled = false;
@@ -7069,4 +7074,4 @@ header.module-mobile{position:sticky!important;top:0!important;z-index:45!import
 #viewCalc#viewCalc .pc-product-control>.gfs-calc-product-wrap>#pcProductSelect{width:100%!important;max-width:100%!important}
 #viewCalc#viewCalc .pc-product-control>button{flex:0 0 auto!important;width:auto!important}
 }
-</style><style id="gfs-calc-efficiency-v1">#pcHistoryTable .gfs-calc-efficiency{display:inline-block;vertical-align:middle;margin-left:6px;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;line-height:1.4;white-space:nowrap}#pcHistoryTable .gfs-eff-full{color:#047857;background:#e6f5ee}#pcHistoryTable .gfs-eff-other{color:#b45309;background:#fff1df}</style><style id="gfs-calc-duration-v1">#viewCalc .gfs-calc-duration-main{display:block;font-weight:700;white-space:nowrap;color:#17385e}#viewCalc .gfs-calc-duration-sub{display:block;font-size:11px;font-weight:400;color:#64748b;line-height:1.4;white-space:nowrap}</style><style>#viewCalc .pc-hours-efficiency{grid-template-columns:repeat(3,minmax(0,1fr))!important}@media(max-width:767px){#viewCalc .pc-hours-efficiency{grid-template-columns:repeat(2,minmax(0,1fr))!important}}</style><style id="gfs-history-readable-v1">#calcPresetTableBody .gfs-history-sub{font-size:11px;font-weight:400;color:#64748b;line-height:1.5}#pcHistoryTable th:not(:first-child){text-align:center}#calcPresetTableBody strong{font-weight:700;color:#334155}</style></body></html>
+</style><style id="gfs-calc-efficiency-v1">#pcHistoryTable .gfs-calc-efficiency{display:inline-block;vertical-align:middle;margin-left:6px;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;line-height:1.4;white-space:nowrap}#pcHistoryTable .gfs-eff-full{color:#047857;background:#e6f5ee}#pcHistoryTable .gfs-eff-other{color:#b45309;background:#fff1df}</style><style id="gfs-calc-duration-v1">#viewCalc .gfs-calc-duration-main{display:block;font-weight:700;white-space:nowrap;color:#17385e}#viewCalc .gfs-calc-duration-sub{display:block;font-size:11px;font-weight:400;color:#64748b;line-height:1.4;white-space:nowrap}</style><style>#viewCalc .pc-hours-efficiency{grid-template-columns:repeat(3,minmax(0,1fr))!important}@media(max-width:767px){#viewCalc .pc-hours-efficiency{grid-template-columns:repeat(2,minmax(0,1fr))!important}}</style><style id="gfs-history-readable-v1">#calcPresetTableBody .gfs-history-sub{font-size:11px;font-weight:400;color:#64748b;line-height:1.5}#pcHistoryTable th:not(:first-child){text-align:center}#calcPresetTableBody strong{font-weight:700;color:#334155}</style><style id="gfs-calc-auto-save-note">#viewCalc .gfs-calc-save-note{position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;white-space:nowrap}#viewCalc .gfs-calc-save-note>span{font-size:11px;color:#047857;line-height:1.25}#viewCalc .gfs-calc-save-note>#pcUnifiedSave{width:100%}@media print{#viewCalc .gfs-calc-save-note{display:none!important}}</style><script>(()=>{function add(){const b=document.getElementById('pcUnifiedSave');if(!b||b.closest('.gfs-calc-save-note'))return;const w=document.createElement('div');w.className='gfs-calc-save-note no-print';b.before(w);w.append(b);const n=document.createElement('span');n.textContent='등록·수정·삭제 시 자동 저장';w.append(n)}function start(){add();const v=document.getElementById('viewCalc');if(v)new MutationObserver(add).observe(v,{childList:true,subtree:true})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()})();</script></body></html>
