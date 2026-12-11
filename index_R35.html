@@ -710,8 +710,8 @@
                                 <input type="number" id="calcWorkHours" value="8" min="0" max="24" onfocus="handleNumberInputFocus(this)" onblur="handleNumberInputBlur(this, 0)" oninput="onCalcInputChange()" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white">
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-slate-600 mb-1">라인 효율 (%)</label>
-                                <input type="number" id="calcEfficiency" value="100" min="0" max="100" onfocus="handleNumberInputFocus(this)" onblur="handleNumberInputBlur(this, 0)" oninput="onCalcInputChange()" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white"></div><div><label class="block text-xs font-semibold text-slate-600 mb-1">작업 여유율 (%)</label><input type="number" id="calcAllowance" value="0" min="0" step="0.1" oninput="onCalcInputChange()" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white">
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">라인 효율 (%) · 기본 100%</label>
+                                <input type="number" id="calcEfficiency" value="100" min="1" max="100" onfocus="handleNumberInputFocus(this)" onblur="handleNumberInputBlur(this, 100)" oninput="onCalcInputChange()" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white"></div><div><label class="block text-xs font-semibold text-slate-600 mb-1">작업 여유율 (%)</label><input type="number" id="calcAllowance" value="0" min="0" step="0.1" oninput="onCalcInputChange()" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white">
                             </div>
                         </div>
                     </div>
@@ -3115,6 +3115,7 @@
                 const totalSec = (targetQty * secPerItem) / (efficiency > 0 ? efficiency : 1);
                 const totalHours = (totalSec / (3600 * (workers || 1))).toFixed(1);
                 const snapshot = window.productionCalcSnapshot || {};
+                if (!snapshot.ok) { showToast("계산 조건을 확인한 뒤 저장해주세요.", true); return; }
                 const measurement = typeof window.getProductionMeasurementSnapshot === 'function' ? window.getProductionMeasurementSnapshot() : {};
                 const uph = snapshot.ok ? Math.round(snapshot.uph) : 0;
                 const now = new Date();
