@@ -7006,4 +7006,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script id="gfs-issue-calendar-toolbar-compact-init-v1">
 (()=>{function init(){const sheet=document.getElementById('issueCalSheet'),sync=document.getElementById('issueCalSynced'),count=document.getElementById('issueCalCount');if(!sheet||!sync||!count)return;const meta=sync.parentElement;sheet.after(meta);meta.setAttribute('aria-live','polite')}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init()})();
 </script>
+<style id="gfs-desktop-home-header-v1">
+#gfsDesktopHome{display:none}
+@media screen and (min-width:768px){
+header.module-mobile{position:sticky!important;top:0!important;z-index:45!important}
+#headerContainer #gfsDesktopHome{display:inline-flex;align-items:center;gap:5px;flex-shrink:0;white-space:nowrap;padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#17385e;font-size:12px;font-weight:700}
+#headerContainer #gfsDesktopHome:hover{background:#eff6ff}
+#gfsWorkspace .gfs-breadcrumb #gfsBackHome,#gfsWorkspace .gfs-breadcrumb #gfsBackHome+span{display:none!important}
+#gfsWorkspace .gfs-breadcrumb{min-height:0!important;margin-bottom:4px!important;padding:0!important}
+}
+</style>
+<script id="gfs-desktop-home-header-init-v1">
+(()=>{function init(){const cloud=document.getElementById('dbStatusBadge');if(!cloud||document.getElementById('gfsDesktopHome'))return;const b=document.createElement('button');b.id='gfsDesktopHome';b.type='button';b.textContent='⌂ 메인 홈';b.onclick=()=>document.getElementById('gfsBackHome')?.click();cloud.before(b)}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init()})();
+</script>
 </body></html>
