@@ -711,7 +711,7 @@
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-600 mb-1">라인 효율 (%)</label>
-                                <input type="number" id="calcEfficiency" value="90" min="0" max="100" onfocus="handleNumberInputFocus(this)" onblur="handleNumberInputBlur(this, 0)" oninput="onCalcInputChange()" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white">
+                                <input type="number" id="calcEfficiency" value="100" min="0" max="100" onfocus="handleNumberInputFocus(this)" onblur="handleNumberInputBlur(this, 0)" oninput="onCalcInputChange()" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white"></div><div><label class="block text-xs font-semibold text-slate-600 mb-1">작업 여유율 (%)</label><input type="number" id="calcAllowance" value="0" min="0" step="0.1" oninput="onCalcInputChange()" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white">
                             </div>
                         </div>
                     </div>
@@ -2924,6 +2924,7 @@
                 workers: document.getElementById('calcWorkers').value,
                 workHours: document.getElementById('calcWorkHours').value,
                 efficiency: document.getElementById('calcEfficiency').value,
+                allowance: document.getElementById('calcAllowance').value,
                     calcMode: window.productionCalcSnapshot?.mode || 'combined',
                     lineWorkers: window.productionCalcSnapshot?.lineWorkers || null
             };
@@ -2945,7 +2946,8 @@
                     document.getElementById('calcSecPacking').value = state.secPacking !== undefined ? state.secPacking : 5;
                     document.getElementById('calcWorkers').value = state.workers !== undefined ? state.workers : 5;
                     document.getElementById('calcWorkHours').value = state.workHours !== undefined ? state.workHours : 8;
-                    document.getElementById('calcEfficiency').value = state.efficiency !== undefined ? state.efficiency : 90;
+                    document.getElementById('calcEfficiency').value = state.efficiency !== undefined ? state.efficiency : 100;
+                    document.getElementById('calcAllowance').value = state.allowance ?? 0;
                 } catch (e) {
                     console.error("Calculator state restore error", e);
                 }
@@ -3135,6 +3137,7 @@
                         workers: document.getElementById('calcWorkers').value,
                         workHours: document.getElementById('calcWorkHours').value,
                         efficiency: document.getElementById('calcEfficiency').value,
+                allowance: document.getElementById('calcAllowance').value,
                         calcMode: snapshot.mode || 'combined',
                         lineWorkers: snapshot.lineWorkers || null,
                         measurementRecords: Array.isArray(measurement.runs) ? measurement.runs : [],
@@ -3205,7 +3208,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
                 tr.dataset.presetId = p.id;
                 tr.innerHTML = `
                     <td class="px-4 py-3">
-                        <div class="font-bold text-slate-800 text-xs">${p.name}${d.efficiency!=null && String(d.efficiency).trim()!=="" && Number.isFinite(Number(d.efficiency)) ? `<span class="gfs-calc-efficiency ${Number(d.efficiency)===100?"gfs-eff-full":"gfs-eff-other"}">효율 ${Number(d.efficiency)}%</span>` : ""}</div>
+                        <div class="font-bold text-slate-800 text-xs">${p.name}${d.allowance!=null ? `<span class="gfs-calc-efficiency" style="color:#1d4ed8;background:#eff6ff">여유율 ${Number(d.allowance)}%</span>` : ""}${d.efficiency!=null && String(d.efficiency).trim()!=="" && Number.isFinite(Number(d.efficiency)) ? `<span class="gfs-calc-efficiency ${Number(d.efficiency)===100?"gfs-eff-full":"gfs-eff-other"}">효율 ${Number(d.efficiency)}%</span>` : ""}</div>
                         <div class="text-[11px] text-slate-400 mt-0.5"><i class="fa-regular fa-clock text-[10px] mr-1"></i>${p.createdAt}</div>
                     </td>
                     <td class="px-4 py-3 text-right font-medium text-xs whitespace-nowrap">${Number(d.targetQty).toLocaleString()} EA</td>
@@ -3242,6 +3245,7 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
                 document.getElementById('calcWorkers').value = d.workers;
                 document.getElementById('calcWorkHours').value = d.workHours;
                 document.getElementById('calcEfficiency').value = d.efficiency;
+                document.getElementById('calcAllowance').value = d.allowance ?? 0;
                 if (document.getElementById('pcMode')) { document.getElementById('pcMode').value = d.calcMode || 'combined'; document.getElementById('pcMode').dispatchEvent(new Event('change')); }
                 if (Array.isArray(d.lineWorkers)) d.lineWorkers.forEach((n,i)=>{const input=document.querySelector('#pcLineWorkers [data-line="'+i+'"]');if(input){input.value=n;input.dispatchEvent(new Event('input'));}});
                 runAdvancedCalculation();
@@ -3579,7 +3583,8 @@ function gfsNewest(a,b,field){return String(b[field]||'').localeCompare(String(a
             document.getElementById('calcSecPacking').value = 0;
             document.getElementById('calcWorkers').value = 0;
             document.getElementById('calcWorkHours').value = 0;
-            document.getElementById('calcEfficiency').value = 0;
+            document.getElementById('calcEfficiency').value = 100;
+            document.getElementById('calcAllowance').value = 0;
             runAdvancedCalculation();
             markCalcDirty();
             showToast("계산기 입력값이 초기화되었습니다. (저장하려면 파라미터 저장을 누르세요)");
@@ -5413,7 +5418,7 @@ const anchor=document.getElementById('globalSaveButton'),bar=document.createElem
 const save=button('전체 엑셀 저장',async()=>{if(busy)return;if(!folder){showToast('엑셀 저장 폴더를 먼저 지정해주세요.',true);return}if(anchor.dataset.saveState!=='clean'){showToast('먼저 전체 저장을 완료해주세요.',true);return}busy=true;save.disabled=pick.disabled=true;try{if(await folder.queryPermission({mode:'readwrite'})!=='granted'&&await folder.requestPermission({mode:'readwrite'})!=='granted')throw Error('폴더 쓰기 권한이 필요합니다.');if(!confirm('지정 폴더의 동일 이름 엑셀 파일 4개를 현재 전체 데이터로 갱신합니다. 엑셀 파일을 닫아주세요. 계속할까요?'))return;const snapshots=specs.map(sp=>sp[3](true));const results=[];for(let i=0;i<specs.length;i++){const sp=specs[i];let stream;try{const buf=await workbook(sp,snapshots[i]);const file=await folder.getFileHandle(sp[0]+'.xlsx',{create:true});stream=await file.createWritable();await stream.write(buf);await stream.close();results.push(sp[0]+': 성공 ('+snapshots[i].length+'건)')}catch(e){if(stream)try{await stream.abort()}catch(_){}results.push(sp[0]+': 실패 ('+e.message+')')}}status.textContent='엑셀 저장: '+results.filter(x=>x.includes(': 성공')).length+'/4 완료';alert(results.join('\n'))}catch(e){showToast('엑셀 저장 실패: '+e.message,true)}finally{busy=false;save.disabled=pick.disabled=false}});
 bar.className='r35-excel-menu';bar.append(status,pick,save);const menu=document.createElement('details');menu.className='r15-settings r35-excel';const summary=document.createElement('summary');summary.innerHTML='<i class="fa-solid fa-file-excel text-emerald-600"></i> 도구 <i class="fa-solid fa-chevron-down"></i>';bar.classList.add('r15-settings-panel');menu.append(summary,bar);document.querySelector('.module-tools').append(menu);document.addEventListener('click',e=>{if(!menu.contains(e.target))menu.open=false});dbOp(false).then(h=>{if(h&&!folder){folder=h;status.textContent='저장 폴더: '+h.name}}).catch(()=>{});
 ['issueCSV','exportToCSV','exportReplacementsToCSV','exportInventoryToCSV'].forEach((name,i)=>{window[name]=()=>download(i)});
-window.exportCalcHistory=async function(){try{const rows=getFilteredCalcPresets().map(p=>{const d=p.data||{},a=d.analysisResult||{};const n=v=>v==null||v===''?'':Number.isFinite(Number(v))?Number(v):'';return [calcPresetDate(p),p.createdAt||'',d.productName||d.itemName||p.name,n(d.targetQty),n(d.secAssembly),n(d.secInspection),n(d.secPacking),n(d.workers),n(d.workHours),n(d.efficiency),n(p.totalHours),n(p.uph),n(a.daily),n(a.minWorkers)]});if(!rows.length){showToast('저장된 분석 이력이 없습니다.',true);return}const spec=['생산시간_소요인원',['저장일','저장 시각','품목','목표량(EA)','조립(초)','검사(초)','포장(초)','인원','근무시간','효율(%)','총 소요시간(h)','시간당 생산량','일일 생산량','최소 인원'],[15,18,55,15,15,15,15,12,15,15,20,20,20,15]];await load();const w=new ExcelJS.Workbook(),sh=w.addWorksheet(spec[0],{views:[{state:'frozen',ySplit:1}]});sh.columns=spec[1].map((header,i)=>({header,width:spec[2][i]}));sh.autoFilter={from:{row:1,column:1},to:{row:1,column:spec[1].length}};sh.getRow(1).height=32;sh.getRow(1).eachCell(c=>{c.font={name:'맑은 고딕',bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF203854'}};c.alignment={vertical:'middle',horizontal:'center',wrapText:true}});for(const values of rows){const row=sh.addRow(values);let lines=1;row.eachCell({includeEmpty:true},(c,i)=>{c.font={name:'맑은 고딕',size:11};c.alignment={vertical:'middle',horizontal:i===3?'left':'center',wrapText:true};if(typeof c.value==='string'){const width=Math.max(1,spec[2][i-1]-4);for(const line of c.value.split('\n')){const units=[...line].reduce((n,ch)=>n+(ch.charCodeAt(0)>255?2:1),0);lines=Math.max(lines,Math.ceil(units/width));}}if(typeof c.value==='number')c.numFmt='#,##0.##';if(row.number%2)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF1F5F9'}}});row.height=Math.min(409,Math.max(25,lines*17+8))}const buf=await w.xlsx.writeBuffer(),url=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=url;a.download=spec[0]+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}catch(e){showToast('엑셀 다운로드 실패: '+e.message,true)}};
+window.exportCalcHistory=async function(){try{const rows=getFilteredCalcPresets().map(p=>{const d=p.data||{},a=d.analysisResult||{};const n=v=>v==null||v===''?'':Number.isFinite(Number(v))?Number(v):'';return [calcPresetDate(p),p.createdAt||'',d.productName||d.itemName||p.name,n(d.targetQty),n(d.secAssembly),n(d.secInspection),n(d.secPacking),n(d.workers),n(d.workHours),n(d.efficiency),n(d.allowance??0),n(p.totalHours),n(p.uph),n(a.daily),n(a.minWorkers)]});if(!rows.length){showToast('저장된 분석 이력이 없습니다.',true);return}const spec=['생산시간_소요인원',['저장일','저장 시각','품목','목표량(EA)','조립(초)','검사(초)','포장(초)','인원','근무시간','효율(%)','작업 여유율(%)','총 소요시간(h)','시간당 생산량','일일 생산량','최소 인원'],[15,18,55,15,15,15,15,12,15,15,18,20,20,20,15]];await load();const w=new ExcelJS.Workbook(),sh=w.addWorksheet(spec[0],{views:[{state:'frozen',ySplit:1}]});sh.columns=spec[1].map((header,i)=>({header,width:spec[2][i]}));sh.autoFilter={from:{row:1,column:1},to:{row:1,column:spec[1].length}};sh.getRow(1).height=32;sh.getRow(1).eachCell(c=>{c.font={name:'맑은 고딕',bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF203854'}};c.alignment={vertical:'middle',horizontal:'center',wrapText:true}});for(const values of rows){const row=sh.addRow(values);let lines=1;row.eachCell({includeEmpty:true},(c,i)=>{c.font={name:'맑은 고딕',size:11};c.alignment={vertical:'middle',horizontal:i===3?'left':'center',wrapText:true};if(typeof c.value==='string'){const width=Math.max(1,spec[2][i-1]-4);for(const line of c.value.split('\n')){const units=[...line].reduce((n,ch)=>n+(ch.charCodeAt(0)>255?2:1),0);lines=Math.max(lines,Math.ceil(units/width));}}if(typeof c.value==='number')c.numFmt='#,##0.##';if(row.number%2)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF1F5F9'}}});row.height=Math.min(409,Math.max(25,lines*17+8))}const buf=await w.xlsx.writeBuffer(),url=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=url;a.download=spec[0]+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}catch(e){showToast('엑셀 다운로드 실패: '+e.message,true)}};
 
 })();
 </script>
@@ -6475,7 +6480,7 @@ new MutationObserver(attach).observe(document.body,{childList:true,subtree:true}
 @media screen and (min-width:768px){.gfs-mobile-back{display:none!important}}
 </style>
 
-<style>#viewCalc .pc-product-header{display:grid!important;grid-template-columns:auto minmax(0,1fr);align-items:center}#viewCalc .pc-product-control{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(120px,auto) auto;align-items:center}#viewCalc #pcUnifiedSave{display:inline-flex!important;align-items:center;justify-content:center;background:#2563eb;color:white;border-radius:8px;padding:0 12px;height:36px;white-space:nowrap;font-weight:700}#viewCalc #pcUnifiedSave:disabled{opacity:.5}@media(max-width:767px){#viewCalc .pc-product-header,#viewCalc .pc-product-control{grid-template-columns:minmax(0,1fr)}}</style><script defer src="./production-calculator.js?v=20261210-6"></script>
+<style>#viewCalc .pc-product-header{display:grid!important;grid-template-columns:auto minmax(0,1fr);align-items:center}#viewCalc .pc-product-control{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(120px,auto) auto;align-items:center}#viewCalc #pcUnifiedSave{display:inline-flex!important;align-items:center;justify-content:center;background:#2563eb;color:white;border-radius:8px;padding:0 12px;height:36px;white-space:nowrap;font-weight:700}#viewCalc #pcUnifiedSave:disabled{opacity:.5}@media(max-width:767px){#viewCalc .pc-product-header,#viewCalc .pc-product-control{grid-template-columns:minmax(0,1fr)}}</style><script defer src="./production-calculator.js?v=20261211-allowance"></script>
 <style id="gfs-monthly-print">
 @media print{
 #gfsSidebar,.gfs-breadcrumb,#gfsPortalHome,.gfs-r57-host,.gfs-filter-panel,.gfs-filter-meta{display:none!important}
@@ -7059,4 +7064,4 @@ header.module-mobile{position:sticky!important;top:0!important;z-index:45!import
 #viewCalc#viewCalc .pc-product-control>.gfs-calc-product-wrap>#pcProductSelect{width:100%!important;max-width:100%!important}
 #viewCalc#viewCalc .pc-product-control>button{flex:0 0 auto!important;width:auto!important}
 }
-</style><style id="gfs-calc-efficiency-v1">#pcHistoryTable .gfs-calc-efficiency{display:inline-block;vertical-align:middle;margin-left:6px;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;line-height:1.4;white-space:nowrap}#pcHistoryTable .gfs-eff-full{color:#047857;background:#e6f5ee}#pcHistoryTable .gfs-eff-other{color:#b45309;background:#fff1df}</style><style id="gfs-calc-duration-v1">#viewCalc .gfs-calc-duration-main{display:block;font-weight:700;white-space:nowrap;color:#17385e}#viewCalc .gfs-calc-duration-sub{display:block;font-size:11px;font-weight:400;color:#64748b;line-height:1.4;white-space:nowrap}</style></body></html>
+</style><style id="gfs-calc-efficiency-v1">#pcHistoryTable .gfs-calc-efficiency{display:inline-block;vertical-align:middle;margin-left:6px;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;line-height:1.4;white-space:nowrap}#pcHistoryTable .gfs-eff-full{color:#047857;background:#e6f5ee}#pcHistoryTable .gfs-eff-other{color:#b45309;background:#fff1df}</style><style id="gfs-calc-duration-v1">#viewCalc .gfs-calc-duration-main{display:block;font-weight:700;white-space:nowrap;color:#17385e}#viewCalc .gfs-calc-duration-sub{display:block;font-size:11px;font-weight:400;color:#64748b;line-height:1.4;white-space:nowrap}</style><style>#viewCalc .pc-hours-efficiency{grid-template-columns:repeat(3,minmax(0,1fr))!important}@media(max-width:767px){#viewCalc .pc-hours-efficiency{grid-template-columns:repeat(2,minmax(0,1fr))!important}}</style></body></html>
