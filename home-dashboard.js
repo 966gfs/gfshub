@@ -347,6 +347,18 @@
         addCheck('issue','금일 검정 예정',()=>issueRows.filter(x=>!gfsIssueSupply(x)&&x.inspection===today()).length,'today');
         addCheck('replace','납기 임박·미입고',()=>replacements.filter(gfsDueSoon).length,'soon');
         if(work.children.length>1){work.append(el('small','항목 클릭 시 상세 내역 조회','gd-empty'));content.push(work);}
+        for(const node of content){
+            const kind=node.classList.contains('gd-trend')?'trend':node.classList.contains('gd-use')?'use':node.classList.contains('gd-work-check')?'work':null;
+            if(!kind)continue;
+            const title={trend:'연간 불량 현황',use:'표시면 재사용 가능 재고',work:'업무 확인 사항'}[kind];
+            const value=kind==='trend'?(node.querySelector('.gd-summary-ring-label')?.textContent||node.querySelector('.gd-empty')?.textContent||'조회 중'):kind==='use'?(node.querySelector('.gd-stock-total strong')?.textContent||node.querySelector('.gd-empty')?.textContent||'조회 중'):'상세 확인';
+            const toggle=button('',()=>{const expanded=node.classList.toggle('gd-mobile-expanded');toggle.setAttribute('aria-expanded',String(expanded));hint.textContent=expanded?'접기 ▴':'상세 보기 ▾';},'gd-mobile-summary-toggle');
+            const hint=el('span','상세 보기 ▾');
+            const expanded=!!panels.querySelector('.gd-mobile-compact.gd-mobile-expanded[data-mobile-kind="'+kind+'"]');
+            node.dataset.mobileKind=kind;node.classList.add('gd-mobile-compact');node.classList.toggle('gd-mobile-expanded',expanded);
+            toggle.setAttribute('aria-expanded',String(expanded));hint.textContent=expanded?'접기 ▴':'상세 보기 ▾';
+            toggle.append(el('span',title),el('strong',value),hint);node.prepend(toggle);
+        }
         panels.replaceChildren(...content);
     }
 
