@@ -141,6 +141,21 @@
         $('shipmentTop').replaceChildren(...top);
         if(!top.length)$('shipmentTop').append(text('li','집계할 내역이 없습니다.'));
     }
+    function updatePreviewSummary(counts){
+        if(!counts){
+            counts={same:0,changed:0,new:0,conflict:0};
+            const current=new Map(rows.map(row=>[row.id,row]));
+            const frequencies=new Map();
+            for(const row of preview)frequencies.set(key(row),(frequencies.get(key(row))||0)+1);
+            for(const row of preview){
+                const saved=current.get(key(row));
+                if(frequencies.get(key(row))>1)counts.conflict++;
+                else if(saved)counts[equal(saved,row)?'same':'changed']++;
+                else counts.new++;
+            }
+        }
+        let summary=$('shipmentDuplicateSummary');if(!summary){summary=document.createElement('p');summary.id='shipmentDuplicateSummary';summary.style.cssText='font-size:12px;padding:8px;color:#334155';$('shipmentWarnings').after(summary)}summary.textContent=serverReady()?`전체 ${preview.length}행 · 신규 ${counts.new} · 동일 제외 ${counts.same} · 기존 변경 ${counts.changed} · 충돌 ${counts.conflict}`:`전체 ${preview.length}행 · 서버 비교 대기 · 충돌 ${counts.conflict}`;$('shipmentPreviewApply').disabled=reading||!preview.length||!allowed()||counts.conflict>0;
+    }
     function render(){
         const status=$('shipmentStatus');
         status.textContent=serverError?serverError
@@ -153,7 +168,7 @@
         $('shipmentQueued').textContent='반영 대기 '+format(queued.length)+'행';
         $('shipmentRegister').disabled=allowed()&&!loaded;
         for(const id of ['shipmentExcel','shipmentPrint'])$(id).disabled=!loaded;
-        let summary=$('shipmentDuplicateSummary');if(!summary){summary=document.createElement('p');summary.id='shipmentDuplicateSummary';summary.style.cssText='font-size:12px;padding:8px;color:#334155';$('shipmentWarnings').after(summary)}summary.textContent=serverReady()?`전체 ${preview.length}행 · 신규 ${counts.new} · 동일 제외 ${counts.same} · 기존 변경 ${counts.changed} · 충돌 ${counts.conflict}`:`전체 ${preview.length}행 · 서버 비교 대기 · 충돌 ${counts.conflict}`;$('shipmentPreviewApply').disabled=reading||!preview.length||!allowed()||counts.conflict>0;
+        updatePreviewSummary();
         $('shipmentPreviewApply').textContent=serverReady()?'확인한 행 반영':'확인한 행을 반영 대기에 추가';
         $('shipmentPreviewConnection').textContent=allowed()&&!serverReady()
             ? (serverError||'출하 내역 서버 조회를 기다리는 중입니다.')+' 확인한 행은 현재 탭에서 대기하며, 서버에는 저장되지 않습니다.'
@@ -281,7 +296,7 @@
                 renderPreview();
             }));
         }
-        $('shipmentPreviewApply').disabled=reading||!preview.length||!allowed();
+        updatePreviewSummary(counts);
     }
     async function readFiles(files){
         if(reading||!files.length||!canPreview())return;
