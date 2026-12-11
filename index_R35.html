@@ -6866,4 +6866,16 @@ matchMedia('(max-width:767px)').addEventListener('change',e=>{if(!e.matches)clos
 .gfs-mobile-filter-toggle{display:none}
 </style><script id="gfs-mobile-detail-filter-v2">
 (()=>{const ids=['viewDefect','viewReplace','viewInventory','viewIssue','viewShipment'];function init(){for(const id of ids){const p=document.getElementById(id)?.querySelector('.gfs-filter-panel');if(!p)continue;const host=id==='viewShipment'?p.querySelector('.shipment-filters'):p;if(!host)continue;let b=host.querySelector('.gfs-mobile-filter-toggle');if(!b){b=document.createElement('button');b.type='button';b.className='gfs-mobile-filter-toggle no-print';b.setAttribute('aria-expanded','false');b.onclick=()=>{const open=p.classList.toggle('gfs-mobile-filter-open');b.setAttribute('aria-expanded',String(open));update()};host.append(b);p.classList.add('gfs-mobile-filter-panel');p.addEventListener('change',()=>queueMicrotask(update));p.addEventListener('click',()=>setTimeout(update,0))}function update(){const selects=[...host.querySelectorAll('select')];for(const x of selects)x.classList.add('gfs-mobile-filter-control');const active=selects.filter(x=>x.value!=='').map(x=>x.selectedOptions[0]?.textContent.trim()).filter(Boolean);b.textContent=(p.classList.contains('gfs-mobile-filter-open')?'필터 접기 ▴':'필터 보기 ▾')+(active.length?' · '+active.join(' / '):' · 전체');}update()}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,150));else setTimeout(init,150);window.addEventListener('load',()=>setTimeout(init,150));})();
-</script></body></html>
+</script>
+<style id="gfs-mobile-search-inline-v1">
+@media screen and (max-width:767px){
+#mainContainer .gfs-filter-panel.gfs-unified:has(>.gfs-mobile-filter-toggle)>.gfs-main-search,
+#mainContainer #viewShipment .shipment-filters:has(>.gfs-mobile-filter-toggle)>#shipmentSearch{
+flex:1 1 56%!important;width:56%!important;max-width:56%!important;min-width:0!important;order:-2!important;box-sizing:border-box!important}
+#mainContainer .gfs-filter-panel .gfs-mobile-filter-toggle{
+flex:1 1 38%!important;width:38%!important;max-width:40%!important;min-width:0!important;order:-1!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;box-sizing:border-box!important}
+#mainContainer .gfs-main-search input{width:100%!important;min-width:0!important}
+#mainContainer :is(.gfs-sheet-print,#shipmentPrint,#pcHistoryPrint,[onclick*="printCurrentReport"],button:has(.fa-print)){display:none!important}
+}
+</style>
+</body></html>
