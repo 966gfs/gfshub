@@ -7134,4 +7134,17 @@ header.module-mobile{position:sticky!important;top:0!important;z-index:45!import
 #mainContainer #viewCalc .pc-timer-grid{gap:4px!important}
 #mainContainer #viewCalc .pc-stage-actions{gap:4px!important}
 }
+</style><style id="gfs-mobile-final-polish-20261214">
+@media screen and (max-width:767px){
+#mainContainer .gfs-mobile-filter-panel.gfs-unified:not(.gfs-mobile-filter-open)>select.gfs-period:not(.gfs-month-native),#mainContainer .gfs-mobile-filter-panel.gfs-unified:not(.gfs-mobile-filter-open)>button.gfs-month-trigger.gfs-period{display:inline-flex!important}
+#mainContainer #viewShipment .gfs-mobile-filter-panel:not(.gfs-mobile-filter-open) .shipment-filters>:is(#shipmentYear,#shipmentMonth:not(.gfs-month-native),.gfs-month-trigger){display:inline-flex!important}
+#mainContainer #viewIssueCalendar #issueCalShortcuts{display:none!important}
+#mainContainer #viewIssueCalendar .issue-cal-controls #issueCalStatus:empty{display:none!important}
+#mainContainer #viewIssueCalendar .issue-cal-controls #issueCalCount:empty{display:none!important}
+#mainContainer #viewIssueCalendar .issue-cal-controls #issueCalSynced{font-size:11px!important;line-height:1.25!important}
+#mainContainer #viewCalc .grid:has(>div>#calcSecAssembly):has(>div>#calcSecInspection):has(>div>#calcSecPacking){display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important}
+#mainContainer #viewCalc :is(#calcSecAssembly,#calcSecInspection,#calcSecPacking,#calcWorkers,#calcWorkHours,#calcEfficiency,#calcAllowance,#calcTargetQty){min-width:0!important;min-height:36px!important;padding:4px 6px!important;font-size:13px!important}
+#mainContainer #viewCalc .grid:has(>div>#calcEfficiency):has(>div>#calcAllowance){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px!important}
+#gfsWorkspace .gfs-breadcrumb #gfsBreadcrumb{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:13px!important}
+}
 </style></body></html>
