@@ -7147,4 +7147,32 @@ header.module-mobile{position:sticky!important;top:0!important;z-index:45!import
 #mainContainer #viewCalc .grid:has(>div>#calcEfficiency):has(>div>#calcAllowance){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px!important}
 #gfsWorkspace .gfs-breadcrumb #gfsBreadcrumb{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:13px!important}
 }
-</style></body></html>
+</style><style id="gfs-mobile-readability-final">
+@media screen and (max-width:767px){
+#mainContainer #viewIssueCalendar .issue-cal-filters>.issue-cal-meta{grid-column:1/-1!important;grid-row:auto!important;width:100%!important;min-width:0!important;max-width:none!important;display:flex!important;flex-wrap:nowrap!important}
+#mainContainer #viewIssueCalendar #issueCalSynced{width:auto!important;max-width:none!important;white-space:normal!important;word-break:keep-all!important;overflow-wrap:normal!important}
+#mainContainer .gfs-mobile-focus-toggle{width:auto!important;min-height:32px!important;padding:4px 9px!important;font-size:12px!important;margin:2px 0!important}
+#mainContainer .gfs-filter-panel .gfs-auto-save-group{margin:0!important;padding:0!important;gap:3px!important}
+#mainContainer .gfs-filter-panel .gfs-auto-save-buttons{justify-content:flex-start!important;gap:4px!important}
+#mainContainer .gfs-filter-panel .gfs-register{margin:0!important;padding-block:0!important}
+#mainContainer .gfs-filter-panel .gfs-reset-group{margin:0!important;padding:0!important}
+#mainContainer .gfs-filter-panel .gfs-filter-meta{margin:0!important;padding:0!important;font-size:11px!important}
+#mainContainer #viewShipment .shipment-filters{align-items:center!important}
+#mainContainer #viewShipment #shipmentBody tr{gap:4px!important;padding:8px!important;margin-bottom:6px!important}
+#mainContainer #viewShipment #shipmentBody td{padding:2px!important;line-height:1.3!important;font-size:13px!important}
+#mainContainer #viewShipment #shipmentBody td::before{font-size:10px!important;margin-bottom:1px!important}
+#mainContainer #viewShipment #shipmentBody td[data-label="품목코드"]{order:-4!important}
+#mainContainer #viewShipment #shipmentBody td[data-label="요청수량"]{order:-3!important}
+#mainContainer #viewShipment #shipmentBody td[data-label="규격"]{order:-2!important;grid-column:1/-1!important}
+#mainContainer #viewShipment #shipmentBody td[data-label="납기일"]{font-weight:700!important}
+#mainContainer #viewShipment #shipmentBody td[data-label="품목별 비고"]:empty{display:none!important}
+#mainContainer #viewCalc .pc-product-header{margin:0!important}
+#mainContainer #viewCalc .pc-timer-grid{gap:4px!important}
+#mainContainer #viewCalc .pc-stage-actions{display:flex!important;flex-wrap:wrap!important;gap:4px!important}
+#mainContainer #viewCalc .pc-stage-actions button{min-height:40px!important}
+#mainContainer .gfs-mobile-view-switch{margin:2px 0!important}
+#mainContainer .gfs-mobile-view-switch button{min-height:30px!important;font-size:11px!important;padding:3px 7px!important}
+}
+</style><script id="gfs-mobile-readability-init">
+(()=>{const mq=matchMedia('screen and (max-width:767px)');const seen=new WeakSet();function run(){if(!mq.matches)return;for(const host of document.querySelectorAll('#mainContainer .gfs-r57-host')){const root=host.shadowRoot;if(!root)continue;if(!root.querySelector('style[data-readability-final]')){const st=document.createElement('style');st.dataset.readabilityFinal='1';st.textContent='@media screen and (max-width:767px){article{padding:7px!important;margin-bottom:5px!important}.line,.full{margin:2px 0!important}.field{gap:2px 4px!important}summary{min-height:30px!important;padding:3px 0!important}.primary .value{font-weight:700!important;font-size:14px!important}.value button{min-height:34px!important;padding:3px 6px!important}}';root.append(st)}const bar=host.parentElement?.querySelector(':scope > .gfs-mobile-view-switch');if(bar&&!seen.has(host)){seen.add(host);bar.querySelectorAll('button')[1]?.click()}}}function start(){run();const main=document.getElementById('mainContainer');if(main){let pending=false;new MutationObserver(()=>{if(pending||!mq.matches)return;pending=true;requestAnimationFrame(()=>{pending=false;run()})}).observe(main,{childList:true,subtree:true})}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();window.addEventListener('load',run);mq.addEventListener('change',run)})();
+</script></body></html>
