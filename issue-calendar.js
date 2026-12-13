@@ -296,6 +296,88 @@
     });
     printFrame.srcdoc = '<!doctype html><html lang="ko"><meta charset="utf-8"><title>불출 달력 인쇄</title><link rel="stylesheet" href="./issue-calendar-print.css?v=20261207"><body><div class="issue-print-preview"><main></main></div></body></html>';
 
+    // Mobile-only monthly overview. The original desktop and print grids remain intact.
+    let mobileSelectedDate='';
+    const mobileStyle=node('style',`
+@media screen and (min-width:768px){#viewIssueCalendar .issue-cal-compact-month{display:none!important}}
+@media print{.issue-cal-compact-month{display:none!important}}
+@media screen and (max-width:767px){
+#viewIssueCalendar .issue-cal-mobile-mode{display:none!important}
+#viewIssueCalendar .issue-cal-month>.issue-cal-scroll{display:none!important}
+#viewIssueCalendar .issue-cal-month .issue-cal-print-month{display:none!important}
+#viewIssueCalendar .issue-cal-compact-month{display:block!important;min-width:0;width:100%;box-sizing:border-box}
+#viewIssueCalendar .icm-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:#dbe4ee}
+#viewIssueCalendar .icm-label{background:#e8eef5;text-align:center;padding:5px 0;font-size:12px;font-weight:700}
+#viewIssueCalendar button.icm-day{display:flex!important;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;min-width:0!important;width:100%!important;min-height:62px!important;height:auto!important;padding:4px!important;border:0!important;border-radius:0!important;background:white;color:#172b43;text-align:left;white-space:normal!important;overflow-wrap:anywhere;line-height:1.25}
+#viewIssueCalendar .icm-day.is-outside{background:#f1f5f9;color:#94a3b8}
+#viewIssueCalendar .icm-day[aria-pressed=true]{box-shadow:inset 0 0 0 2px #2563eb}
+#viewIssueCalendar .icm-date{font-size:12px;font-weight:750}
+#viewIssueCalendar .icm-today{color:#2563eb;text-decoration:underline}
+#viewIssueCalendar .icm-note{font-size:10px;color:#b42318;font-weight:700;overflow-wrap:anywhere}
+#viewIssueCalendar .icm-entry{display:block;padding:3px 2px;background:#f1f5f9;border-radius:3px;font-size:11px;line-height:1.25;overflow-wrap:anywhere}
+#viewIssueCalendar .icm-entry.is-complete{background:#fff3c8}
+#viewIssueCalendar .icm-qty{display:block;font-weight:750;color:#17385e;font-size:11px}
+#viewIssueCalendar .icm-detail{padding:10px;border-top:1px solid #dbe4ee;font-size:13px}
+#viewIssueCalendar .icm-detail-row{display:flex;align-items:center;gap:6px;padding:7px 4px;border-bottom:1px solid #e2e8f0}
+#viewIssueCalendar .icm-detail-row.is-complete{background:#fff3c8}
+#viewIssueCalendar .icm-detail-name{flex:1;min-width:0;overflow-wrap:anywhere}
+#viewIssueCalendar .icm-weekend{display:flex;flex-wrap:wrap;gap:4px;padding:4px;background:#f8fafc}
+#viewIssueCalendar .icm-weekend:empty{display:none}
+#viewIssueCalendar .icm-weekend .icm-day{flex:1 1 40%}
+}
+`);
+    document.head.append(mobileStyle);
+    function renderCompactMonth(month,matches){
+        const root=node('div','','issue-cal-compact-month');
+        const grid=node('div','','icm-grid');
+        const detail=node('div','','icm-detail');
+        const weekend=node('div','','icm-weekend');
+        const days=month.weeks.flatMap(week=>week.days);
+        const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());
+        const visible=day=>day.slots.filter(entry=>entry&&matches(entry));
+        const buttons=[];
+        const choose=day=>{
+            mobileSelectedDate=day.iso;
+            for(const [button,date] of buttons)button.setAttribute('aria-pressed',String(date===day.iso));
+            detail.replaceChildren(node('strong',day.iso+' '+WEEKDAYS[day.weekday]+'요일 상세 내역'));
+            for(const note of day.notes)detail.append(node('div',note,'icm-note'));
+            const entries=visible(day);
+            if(!entries.length)detail.append(node('p','등록된 내역 없음'));
+            for(const entry of entries){
+                const row=node('div','','icm-detail-row'+(entry.done?' is-complete':''));
+                row.append(node('span',entry.done?'✓':'□'),node('span',entry.name,'icm-detail-name'),node('strong',entry.quantityLabel));
+                row.setAttribute('aria-label',entry.name+' '+(entry.done?'제작 완료':'미완료')+' '+entry.quantityLabel);
+                detail.append(row);
+            }
+        };
+        const makeDay=day=>{
+            const button=node('button','','icm-day'+(day.outside?' is-outside':''));
+            button.type='button';
+            button.append(node('span',String(day.number)+(day.weekend?' '+WEEKDAYS[day.weekday]:''),'icm-date'+(day.iso===today?' icm-today':'')));
+            for(const note of day.notes)button.append(node('span',note,'icm-note'));
+            for(const entry of visible(day)){
+                const item=node('span',(entry.done?'✓ ':'')+entry.name,'icm-entry'+(entry.done?' is-complete':''));
+                item.append(node('span',entry.quantityLabel,'icm-qty'));
+                button.append(item);
+            }
+            buttons.push([button,day.iso]);
+            button.addEventListener('click',()=>choose(day));
+            return button;
+        };
+        for(const label of ['월','화','수','목','금'])grid.append(node('div',label,'icm-label'));
+        for(const day of days){
+            if(!day.weekend)grid.append(makeDay(day));
+            else if(!day.outside&&(day.notes.length||visible(day).length))weekend.append(makeDay(day));
+        }
+        root.append(grid,weekend,detail);
+        const selected=days.find(day=>day.iso===mobileSelectedDate&&!day.outside&&(!day.weekend||day.notes.length||visible(day).length))
+            ||days.find(day=>day.iso===today&&!day.outside&&!day.weekend)
+            ||days.find(day=>!day.outside&&!day.weekend&&visible(day).length)
+            ||days.find(day=>!day.outside&&!day.weekend);
+        if(selected)choose(selected);
+        return root;
+    }
+
     function renderMonth(month, matches, showEmpty = false) {
         const section = node('section','','issue-cal-month');
         const header = node('header','','issue-cal-month-head');
@@ -353,6 +435,7 @@
             body.append(grid);
         }
         section.append(body);
+        if(matches) section.append(renderCompactMonth(month,matches));
         return section;
     }
 
