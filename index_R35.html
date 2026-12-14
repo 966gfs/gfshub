@@ -7274,4 +7274,16 @@ body:has(#mainContainer > :is(#viewDefect,#viewReplace,#viewInventory,#viewIssue
 #mainContainer#mainContainer :is(#viewDefect,#viewReplace) .gfs-filter-panel>.gfs-filter-meta:has(.gfs-mobile-export-proxy){min-height:0!important}
 #mainContainer#mainContainer :is(#viewDefect,#viewReplace) .gfs-filter-panel>:is(p,div):not(.gfs-main-search):not(.gfs-auto-save-group):not(.gfs-extra):not(.gfs-filter-meta):not(:has(button,input,select,a)){display:none!important}
 }
-</style></body></html>
+</style><style id="gfs-autosave-notice-on-action">
+#mainContainer .gfs-auto-save-note,#viewCalc .gfs-calc-save-note>span{display:none!important}
+@media screen and (max-width:767px){
+#mainContainer#mainContainer :is(#viewDefect,#viewReplace,#viewInventory,#viewIssue,#viewCalc) .gfs-filter-panel.gfs-unified,#mainContainer#mainContainer #viewShipment .shipment-filters{grid-template-rows:34px 34px!important;grid-auto-rows:min-content!important;align-content:start!important;min-height:0!important;height:auto!important;row-gap:4px!important}
+#mainContainer#mainContainer .gfs-filter-panel{min-height:0!important;height:auto!important;padding:6px!important}
+#mainContainer#mainContainer .gfs-filter-panel.gfs-unified:not(.gfs-mobile-filter-open)>.gfs-extra:not(:has(button:not([title="필터 초기화"]):not([hidden]))){display:none!important}
+#mainContainer#mainContainer .gfs-filter-panel.gfs-unified>.gfs-filter-meta:not(:has(button:not(.gfs-sheet-export):not(.gfs-sheet-print):not(.gfs-column-reset),a)){display:none!important}
+#mainContainer#mainContainer .gfs-filter-panel.gfs-unified>:is(p,div):not(.gfs-main-search):not(.gfs-auto-save-group):not(.gfs-extra):not(.gfs-filter-meta):not(:has(button,input,select,a)){display:none!important}
+#mainContainer#mainContainer .gfs-filter-panel.gfs-unified>.gfs-extra:empty{display:none!important}
+#viewCalc .gfs-calc-save-note{gap:0!important}
+}
+.gfs-action-autosave-toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:2147483647;max-width:calc(100vw - 24px);padding:9px 14px;border-radius:9px;background:#047857;color:white;font-size:13px;line-height:1.4;text-align:center;box-shadow:0 3px 12px #0002;pointer-events:none}
+</style><script id="gfs-action-autosave-notice">(()=>{let timer;document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(!b||b.disabled||!b.matches('.gfs-auto-save-buttons>button,#pcUnifiedSave,button[onclick="openModal()"],button[onclick="openReplacementModal()"],button[onclick="openIssue()"],#shipmentUpload,#shipmentRegister'))return;let n=document.querySelector('.gfs-action-autosave-toast');if(!n){n=document.createElement('div');n.className='gfs-action-autosave-toast';n.setAttribute('role','status');document.body.append(n)}n.textContent='등록·수정·삭제 시 자동 저장됩니다.';clearTimeout(timer);timer=setTimeout(()=>n.remove(),2500)},true)})();</script></body></html>
