@@ -7265,4 +7265,13 @@ body:has(#mainContainer > :is(#viewDefect,#viewReplace,#viewInventory,#viewIssue
 #mainContainer#mainContainer #viewShipment .shipment-filters .gfs-auto-save-buttons>button{white-space:nowrap!important;min-width:0!important}
 #mainContainer#mainContainer #viewShipment .gfs-sheet-mobile-title button{height:32px!important;min-height:32px!important;padding:0 6px!important}
 }
+</style><style id="gfs-mobile-autosave-compact">
+@media screen and (max-width:767px){
+#mainContainer#mainContainer :is(#viewDefect,#viewReplace) .gfs-filter-panel.gfs-unified{grid-template-rows:34px 34px auto!important;grid-auto-rows:min-content!important;align-content:start!important;min-height:0!important;height:auto!important;padding:6px!important;row-gap:4px!important}
+#mainContainer#mainContainer :is(#viewDefect,#viewReplace) .gfs-filter-panel .gfs-auto-save-note{grid-column:9/-1!important;grid-row:3!important;text-align:center!important;justify-self:stretch!important;font-size:9px!important;line-height:13px!important;white-space:nowrap!important;margin:0!important;padding:0!important}
+#mainContainer#mainContainer :is(#viewDefect,#viewReplace) .gfs-filter-panel:not(.gfs-mobile-filter-open)>.gfs-extra{display:none!important}
+#mainContainer#mainContainer :is(#viewDefect,#viewReplace) .gfs-filter-panel>.gfs-filter-meta:not(:has(button:not(.gfs-sheet-export):not(.gfs-sheet-print):not(.gfs-column-reset),a)){display:none!important}
+#mainContainer#mainContainer :is(#viewDefect,#viewReplace) .gfs-filter-panel>.gfs-filter-meta:has(.gfs-mobile-export-proxy){min-height:0!important}
+#mainContainer#mainContainer :is(#viewDefect,#viewReplace) .gfs-filter-panel>:is(p,div):not(.gfs-main-search):not(.gfs-auto-save-group):not(.gfs-extra):not(.gfs-filter-meta):not(:has(button,input,select,a)){display:none!important}
+}
 </style></body></html>
