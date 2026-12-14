@@ -160,7 +160,7 @@
         const status=$('shipmentStatus');
         status.textContent=serverError?serverError
             :!r38Cloud()?'Firebase 미연결 · 출하 내역 조회 대기'
-            :!loaded?'출하 내역 서버 조회 중…':dirty?'미저장 변경 · 전체 저장 필요':!allowed()?'조회 가능 · 등록·수정·삭제는 승인된 운영자 로그인 필요':'';
+            :!loaded?'출하 내역 서버 조회 중…':dirty?'미저장 변경 · 전체 저장 필요':'';
         $('shipmentUpload').disabled=reading;
         const queued=queuedRows();
         $('shipmentQueued').hidden=!queued.length;
