@@ -3537,7 +3537,7 @@ function renderTable() {
             const workHours = parseFloat(document.getElementById('calcWorkHours').value) || 0;
             const efficiency = (parseFloat(document.getElementById('calcEfficiency').value) || 0) / 100;
 
-            if (targetQty <= 0 || secPerItem <= 0 || workers <= 0 || workHours <= 0) {
+            if (targetQty <= 0 || secPerItem <= 0 || workers <= 0 || workHours <= 0 || !(efficiency > 0 && efficiency <= 1)) {
                 document.getElementById('resTotalHours').innerText = `0 시간`;
                 document.getElementById('resDaysNeeded').innerText = `예상 소요 일수: 0.0일`;
                 document.getElementById('resRecommendedWorkers').innerText = `0 명`;
@@ -4223,7 +4223,8 @@ function renderTable() {
             let stockUsedQty = 0;
 
             rows.forEach(row => {
-                const qty = parseInt(row.querySelector('.modal-row-qty')?.value || 0, 10) || 0;
+                const rawQty = Number(row.querySelector('.modal-row-qty')?.value);
+                const qty = Number.isSafeInteger(rawQty) && rawQty > 0 ? rawQty : 0;
                 const isStock = row.querySelector('.modal-row-stock')?.value === '사용';
                 totalQty += qty;
                 if (isStock) stockUsedQty += qty;
@@ -4344,7 +4345,7 @@ function renderTable() {
 
                 const item = itemInput ? itemInput.value.trim() : '';
                 const direction = dirInput ? dirInput.value.trim() : '';
-                const qty = parseInt(qtyInput ? qtyInput.value : 0, 10);
+                const qty = Number(qtyInput?.value);
                 const useRemainingStock = stockSelect ? stockSelect.value : '미사용';
                 const itemTypeCategory = typeSelect ? typeSelect.value : (item.includes('양면') ? '양면' : '단면');
                 const erpCode = erpInput ? erpInput.value.trim() : '';
@@ -4360,8 +4361,8 @@ function renderTable() {
                     dirInput?.focus();
                     return;
                 }
-                if (!Number.isInteger(Number(qtyInput?.value)) || !qty || qty <= 0) {
-                    replacementMessage(`${i + 1}번째 행의 수량을 1 이상 입력해주세요.`);
+                if (!Number.isSafeInteger(qty) || qty <= 0) {
+                    replacementMessage(`${i + 1}번째 행의 수량을 1 이상의 정수로 입력해주세요.`);
                     qtyInput?.focus();
                     return;
                 }
@@ -4785,7 +4786,7 @@ function renderTable() {
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
-            showToast("현재 필터링된 내역이 엑셀(XLSX) 파일로 내보내기 되었습니다.");
+            showToast("현재 필터링된 내역을 엑셀에서 열 수 있는 CSV 파일로 저장했습니다.");
         }
 
         function showToast(msg, isError = false) {
