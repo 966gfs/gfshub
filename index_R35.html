@@ -2181,15 +2181,14 @@
 
                 // 시뮬레이션 프리셋 Firestore 실시간 리스너 연결
                 if (unsubscribePresets) unsubscribePresets();
-                unsubscribePresets = firestoreDb.collection('calc_presets').onSnapshot((snapshot) => {
+                unsubscribePresets = firestoreDb.collection('calc_presets').onSnapshot({includeMetadataChanges:true}, (snapshot) => {
+                    if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
                     const presetList = [];
                     snapshot.forEach(doc => {
                         presetList.push({ ...doc.data(), id: doc.id });
                     });
-                    if (presetList.length > 0) {
-                        localStorage.setItem('calc_presets', JSON.stringify(presetList));
-                        renderCalcPresetsTable();
-                    }
+                    localStorage.setItem('calc_presets', JSON.stringify(presetList));
+                    renderCalcPresetsTable();
                 }, (err) => console.warn("Presets snapshot:", err));
 
                 // 표시면 교체 내역 Firestore 실시간 리스너 연결
