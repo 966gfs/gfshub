@@ -7175,4 +7175,38 @@ header.module-mobile{position:sticky!important;top:0!important;z-index:45!import
 }
 </style><script id="gfs-mobile-readability-init">
 (()=>{const mq=matchMedia('screen and (max-width:767px)');const seen=new WeakSet();function run(){if(!mq.matches)return;for(const host of document.querySelectorAll('#mainContainer .gfs-r57-host')){const root=host.shadowRoot;if(!root)continue;if(!root.querySelector('style[data-readability-final]')){const st=document.createElement('style');st.dataset.readabilityFinal='1';st.textContent='@media screen and (max-width:767px){article{padding:7px!important;margin-bottom:5px!important}.line,.full{margin:2px 0!important}.field{gap:2px 4px!important}summary{min-height:30px!important;padding:3px 0!important}.primary .value{font-weight:700!important;font-size:14px!important}.value button{min-height:34px!important;padding:3px 6px!important}}';root.append(st)}const bar=host.parentElement?.querySelector(':scope > .gfs-mobile-view-switch');if(bar&&!seen.has(host)){seen.add(host);bar.querySelectorAll('button')[1]?.click()}}}function start(){run();const main=document.getElementById('mainContainer');if(main){let pending=false;new MutationObserver(()=>{if(pending||!mq.matches)return;pending=true;requestAnimationFrame(()=>{pending=false;run()})}).observe(main,{childList:true,subtree:true})}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();window.addEventListener('load',run);mq.addEventListener('change',run)})();
-</script></body></html>
+</script><style id="gfs-approved-mobile">
+.gfs-approved-nav,.gfs-approved-break{display:none}
+@media screen and (max-width:767px){
+body:has(#mainContainer > :is(#viewDefect,#viewReplace,#viewInventory,#viewIssue,#viewShipment,#viewCalc,#viewIssueCalendar):not(.hidden)) #gfsWorkspace .gfs-breadcrumb{display:none!important}
+#headerContainer .r35-brand{flex-wrap:nowrap!important;gap:4px!important}
+#headerContainer .r35-brand>.leading-tight{flex:1;min-width:0;margin:0!important}
+#headerContainer .r35-brand h1{font-size:13px!important}
+#headerContainer .r35-brand p{display:none!important}
+#headerContainer #dbStatusBadge{margin:0!important}
+body:has(#mainContainer > :is(#viewDefect,#viewReplace,#viewInventory,#viewIssue,#viewShipment,#viewCalc,#viewIssueCalendar):not(.hidden)) .gfs-approved-nav{display:flex!important;gap:4px;align-items:center;flex:none;margin:0!important;border-right:1px solid #cbd5e1;padding-right:4px}
+.gfs-approved-nav button{width:32px;height:32px;padding:0!important;border:0;background:transparent;color:#17385e;position:relative}
+.gfs-approved-nav svg{width:32px;height:32px}
+.gfs-approved-nav button:active:after{content:attr(aria-label);position:absolute;top:100%;right:0;white-space:nowrap;background:#17385e;color:white;font-size:12px;padding:4px;z-index:999}
+#mainContainer .gfs-filter-panel.gfs-unified{min-height:0!important;gap:4px!important}
+#mainContainer .gfs-filter-panel.gfs-unified>.gfs-main-search,#mainContainer #viewShipment .shipment-filters>#shipmentSearch{order:-20!important;flex:6 1 0!important;width:0!important;min-width:0!important;max-width:none!important}
+#mainContainer .gfs-filter-panel .gfs-mobile-filter-toggle{order:-19!important;flex:4 1 0!important;width:0!important;max-width:none!important;min-height:34px!important}
+#mainContainer .gfs-approved-break{display:block!important;order:-18!important;flex:0 0 100%!important;height:0!important;margin:-2px 0!important}
+#mainContainer .gfs-filter-panel.gfs-unified>select.gfs-period:not(.gfs-month-native),#mainContainer .gfs-filter-panel.gfs-unified>button.gfs-month-trigger.gfs-period,#mainContainer #viewShipment .shipment-filters>:is(#shipmentYear,#shipmentMonth:not(.gfs-month-native),.gfs-month-trigger){order:-17!important;flex:4 1 0!important;width:0!important;min-width:0!important;height:34px!important;min-height:34px!important;padding:0 4px!important;font-size:12px!important}
+#mainContainer .gfs-filter-panel.gfs-unified>.gfs-auto-save-group,#mainContainer #viewShipment .shipment-filters>.gfs-auto-save-group{order:-16!important;flex:6 1 0!important;width:0!important;min-width:0!important}
+#mainContainer #viewShipment .shipment-filters>.gfs-auto-save-group{flex:12 1 0!important}
+#mainContainer .gfs-filter-panel .gfs-auto-save-buttons{width:100%!important;flex-wrap:nowrap!important}
+#mainContainer .gfs-filter-panel .gfs-auto-save-buttons>button{flex:1 1 0!important;min-width:0!important;padding:0 3px!important;font-size:12px!important;height:34px!important;min-height:34px!important}
+#mainContainer .gfs-filter-panel .gfs-auto-save-note{white-space:normal!important;font-size:10px!important}
+#mainContainer .gfs-filter-panel.gfs-unified>.gfs-extra{order:2!important;flex-basis:100%!important}
+#mainContainer .gfs-filter-panel.gfs-unified>.gfs-filter-meta{order:3!important;flex-basis:100%!important}
+#mainContainer #viewIssueCalendar .issue-cal-filters{grid-template-columns:repeat(16,minmax(0,1fr))!important}
+#mainContainer #viewIssueCalendar #issueCalSearch{grid-column:span 10!important}
+#mainContainer #viewIssueCalendar #issueCalFilter{grid-column:span 6!important}
+#mainContainer #viewIssueCalendar :is(#issueCalYear,#issueCalMonth){grid-column:span 4!important}
+#mainContainer #viewIssueCalendar #issueCalSheet{grid-column:span 6!important}
+#mainContainer #viewIssueCalendar #issueCalRefresh{grid-column:span 2!important}
+#mainContainer #viewCalc .pc-product-control>.gfs-calc-save-note{flex:6 1 0!important;min-width:0!important}
+#mainContainer #viewCalc .pc-product-control>:is(#pcTopReset,#pcTopExport){flex:4 1 0!important;min-width:0!important;padding-inline:3px!important}
+}
+</style><script>(()=>{const mq=matchMedia('screen and (max-width:767px)');function run(){if(!mq.matches)return;const cloud=document.getElementById('dbStatusBadge');if(cloud&&!document.querySelector('.gfs-approved-nav')){const nav=document.createElement('div');nav.className='gfs-approved-nav no-print';for(const [id,label,path] of [['gfsBackArrow','뒤로가기','M19 12H5M12 19l-7-7 7-7'],['gfsBackHome','메인 홈','M3 10L12 3l9 7v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1Z']]){const b=document.createElement('button');b.type='button';b.title=label;b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';b.onclick=()=>document.getElementById(id)?.click();nav.append(b)}cloud.before(nav)}for(const id of ['viewDefect','viewReplace','viewInventory','viewIssue','viewShipment','viewCalc']){const v=document.getElementById(id);const p=v?.querySelector(id==='viewShipment'?'.shipment-filters':'.gfs-filter-panel.gfs-unified');if(p&&!p.querySelector('.gfs-approved-break')&&p.querySelector('.gfs-mobile-filter-toggle')){const b=document.createElement('span');b.className='gfs-approved-break';b.setAttribute('aria-hidden','true');p.append(b)}}}function start(){run();let pending=false;new MutationObserver(()=>{if(pending||!mq.matches)return;pending=true;requestAnimationFrame(()=>{pending=false;run()})}).observe(document.getElementById('mainContainer'),{childList:true,subtree:true})}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();window.addEventListener('load',run);mq.addEventListener('change',run)})();</script></body></html>
