@@ -7253,4 +7253,16 @@ body:has(#mainContainer > :is(#viewDefect,#viewReplace,#viewInventory,#viewIssue
 #mainContainer#mainContainer .gfs-filter-panel.gfs-unified:not(:has(.gfs-auto-save-buttons>button:not([hidden])))>.gfs-mobile-export-proxy{grid-column:9/-1!important}
 #mainContainer#mainContainer #viewIssueCalendar .issue-cal-filters{grid-template-columns:repeat(16,minmax(0,1fr))!important}
 }
+</style><style id="gfs-mobile-targeted-fix-20261214">
+@media screen and (max-width:767px){
+#mainContainer#mainContainer :is(#viewDefect,#viewReplace,#viewInventory) .gfs-filter-panel button:is([onclick="resetDateFilter()"],[onclick="resetReplacementFilter()"],[title="필터 초기화"]){display:none!important}
+#mainContainer#mainContainer :is(#viewDefect,#viewReplace,#viewInventory) .gfs-filter-panel:not(.gfs-mobile-filter-open)>.gfs-extra{display:none!important}
+#mainContainer#mainContainer :is(#viewDefect,#viewReplace,#viewInventory) .gfs-filter-panel>.gfs-extra:not(:has(select:not(.gfs-month-native),button:not([title="필터 초기화"]))){display:none!important}
+#mainContainer#mainContainer #viewShipment .shipment-filters>#shipmentYear{display:block!important;grid-row:2!important;grid-column:1/5!important}
+#mainContainer#mainContainer #viewShipment .shipment-filters>#shipmentMonth{display:block!important;grid-row:2!important;grid-column:5/9!important}
+#mainContainer#mainContainer #viewShipment .shipment-filters>.gfs-month-trigger{display:none!important}
+#mainContainer#mainContainer #viewShipment .shipment-filters>:is(#shipmentYear,#shipmentMonth){width:calc(100% - 4px)!important;min-width:0!important;max-width:none!important;white-space:nowrap!important;font-size:10px!important;padding:0 2px!important;line-height:normal!important}
+#mainContainer#mainContainer #viewShipment .shipment-filters .gfs-auto-save-buttons>button{white-space:nowrap!important;min-width:0!important}
+#mainContainer#mainContainer #viewShipment .gfs-sheet-mobile-title button{height:32px!important;min-height:32px!important;padding:0 6px!important}
+}
 </style></body></html>
