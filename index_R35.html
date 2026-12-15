@@ -7427,4 +7427,12 @@ body :is(#defectForm,#replacementForm,#inventoryForm,#issueForm,#shipmentEditFor
 #defectForm>div:last-child,#replacementForm>div:last-child,#inventoryForm>div:last-child{position:sticky!important;bottom:0!important;z-index:12!important;background:#fff!important;padding:8px 0 max(8px,env(safe-area-inset-bottom))!important;margin-top:8px!important;border-top:1px solid #e2e8f0!important}
 }
 </style>
-</body></html>
+<style id="gfs-mobile-issue-batch-add-layout-fix">
+@media screen and (max-width:767px){
+#issueBatchDialog .issue-batch-list{display:flex!important;flex-direction:column!important;align-items:stretch!important}
+#issueBatchDialog .issue-batch-list-head{order:0!important}
+#issueBatchDialog #issueBatchAdd{order:1!important;position:static!important;inset:auto!important;float:none!important;transform:none!important;align-self:stretch!important;display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:44px!important;margin:0 0 8px!important;z-index:auto!important}
+#issueBatchDialog #issueBatchRows{order:2!important;position:static!important;transform:none!important;width:100%!important}
+#issueBatchDialog #issueBatchFeedback{order:3!important}
+}
+</style></body></html>
