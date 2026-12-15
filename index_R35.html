@@ -1273,7 +1273,7 @@
                             </h4>
                             <span class="text-[11px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full font-medium">여러 품목 일괄 등록 가능</span>
                         </div>
-                        <div class="flex items-center gap-1.5">
+                        <div id="replacementItemControls" class="flex items-center gap-1.5">
                             <button type="button" onclick="openSettingsModal('faceplateItems')" class="px-2.5 py-1.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-semibold flex items-center gap-1 transition shadow-xs">
                                 <i class="fa-solid fa-box-open text-blue-600"></i> 품목 설정
                             </button>
@@ -1283,7 +1283,7 @@
                             <button type="button" onclick="openSettingsModal('erp')" class="px-2.5 py-1.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-semibold flex items-center gap-1 transition shadow-xs">
                                 <i class="fa-solid fa-barcode text-slate-600"></i> ERP 설정
                             </button>
-                            <button type="button" onclick="addModalItemRow(); markReplacementModalDirty()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-sm">
+                            <button id="replacementAddItemButton" type="button" onclick="addModalItemRow(); markReplacementModalDirty()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition shadow-sm">
                                 <i class="fa-solid fa-plus"></i> 품목 추가
                             </button>
                         </div>
@@ -7416,4 +7416,15 @@ body :is(#defectForm,#replacementForm,#inventoryForm,#issueForm,#shipmentEditFor
 #viewCalc .pc-condition .grid:has(#calcSecAssembly){grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
 #viewCalc .pc-condition{padding:12px!important}
 }
-</style></body></html>
+</style><style id="gfs-mobile-registration-layout-fix-20261215">
+@media screen and (max-width:767px){
+#replacementForm .space-y-2\.5>div:first-child{display:flex!important;flex-direction:column!important;align-items:stretch!important}
+#replacementForm .space-y-2\.5>div:first-child>div:first-child{display:flex!important;justify-content:space-between!important;align-items:flex-start!important;gap:6px!important}
+#replacementForm .space-y-2\.5>div:first-child>div:first-child h4{min-width:0!important;white-space:normal!important}
+#replacementItemControls{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;width:100%!important;align-items:stretch!important}
+#replacementItemControls>button{position:static!important;inset:auto!important;transform:none!important;width:100%!important;max-width:100%!important;min-height:40px!important;height:auto!important;white-space:normal!important;justify-content:center!important}
+#replacementItemControls>#replacementAddItemButton{grid-column:1/-1!important;min-height:44px!important}
+#defectForm>div:last-child,#replacementForm>div:last-child,#inventoryForm>div:last-child{position:sticky!important;bottom:0!important;z-index:12!important;background:#fff!important;padding:8px 0 max(8px,env(safe-area-inset-bottom))!important;margin-top:8px!important;border-top:1px solid #e2e8f0!important}
+}
+</style>
+</body></html>
