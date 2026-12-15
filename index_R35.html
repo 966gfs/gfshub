@@ -3370,9 +3370,9 @@ function renderCalcPresetsTable() {
                 // 3. 검색어 필터
                 if (searchVal) {
                     const matchLot = gfsNormalizeLot(item.lotNo,item.date).toLowerCase().includes(searchVal);
-                    const matchCause = (item.defectCause || '').toLowerCase().includes(searchVal);
-                    const matchItem = (item.itemType || '').toLowerCase().includes(searchVal);
-                    const matchRemarks = (item.remarks || '').toLowerCase().includes(searchVal);
+                    const matchCause = gfsSearchTextMatches(item.defectCause,searchVal);
+                    const matchItem = gfsSearchTextMatches(item.itemType,searchVal);
+                    const matchRemarks = gfsSearchTextMatches(item.remarks,searchVal);
                     if (!matchLot && !matchCause && !matchItem && !matchRemarks) return false;
                 }
                 return true;
@@ -3880,12 +3880,12 @@ function renderTable() {
                     if (itemType !== filterType) return false;
                 }
                 if (searchVal) {
-                    const matchItem = (item.item || '').toLowerCase().includes(searchVal);
+                    const matchItem = gfsSearchTextMatches(item.item,searchVal);
                     const matchErp = (item.erpCode || '').toLowerCase().includes(searchVal);
-                    const matchSite = (item.siteName || '').toLowerCase().includes(searchVal);
+                    const matchSite = gfsSearchTextMatches(item.siteName,searchVal);
                     const matchReq = (item.reqNo || '').toLowerCase().includes(searchVal);
-                    const matchDir = (item.direction || '').toLowerCase().includes(searchVal);
-                    const matchRemarks = (item.remarks || '').toLowerCase().includes(searchVal);
+                    const matchDir = gfsSearchTextMatches(item.direction,searchVal);
+                    const matchRemarks = gfsSearchTextMatches(item.remarks,searchVal);
                     if (!matchItem && !matchErp && !matchSite && !matchReq && !matchDir && !matchRemarks) return false;
                 }
                 return true;
@@ -4497,10 +4497,28 @@ function renderTable() {
             }
             return [...groups.values()].sort((a,b) => gfsNewest(a.latestSource,b.latestSource,'requestDate') || a.item.localeCompare(b.item,'ko') || a.type.localeCompare(b.type,'ko'));
         }
+        function gfsSearchTextMatches(value, query) {
+            const rawQuery = String(query || '').normalize('NFKC').toLocaleLowerCase('ko').trim();
+            if (!rawQuery) return true;
+            const compact = value => String(value || '').normalize('NFKC').toLocaleLowerCase('ko').replace(/[^\\p{L}\\p{N}]/gu, '');
+            const q = compact(rawQuery), text = compact(value);
+            if (!q) return true;
+            if (text.includes(q)) return true;
+            // Korean shorthand such as "복벽소" matches the ordered syllables
+            // in "복도, 벽부, 소형" while keeping existing substring search.
+            if (!/^[가-힣]+$/u.test(q) || [...q].length < 2) return false;
+            let at = 0;
+            for (const syllable of text) {
+                if (syllable === q[at]) at++;
+                if (at === q.length) return true;
+            }
+            return false;
+        }
+
         function getFilteredInventory() {
             const q = (document.getElementById('invSearchInput')?.value || '').trim().toLowerCase();
             const year=document.getElementById("invFilterYear").value, month=document.getElementById("invFilterMonth").value;
-            return aggregateRemainingStock(replacements.filter(r=>{const [y,m]=String(r.requestDate||"").split("-");return (!year||y===year)&&(!month||m===month);})).filter(r => [r.item,r.type].join(' ').toLowerCase().includes(q));
+            return aggregateRemainingStock(replacements.filter(r=>{const [y,m]=String(r.requestDate||"").split("-");return (!year||y===year)&&(!month||m===month);})).filter(r => [r.item,r.type].some(value => gfsSearchTextMatches(value,q)));
         }
         function renderInventoryTable() {
             const el=document.getElementById('invFilterYear');
@@ -5230,7 +5248,7 @@ function gfsInspectionThisWeek(value){const t=new Intl.DateTimeFormat("sv-SE",{t
 function gfsIssueSupply(x){if(x.category==="supply")return true;if(x.category==="light"||x.category==="export")return false;return issueErpMap.has(x.item)||[...issueErpMap.values()].includes(x.erp)}
 function gfsIssueInspectionLabel(x){return gfsIssueSupply(x)?"검정 제외":x.inspection||""}
 function gfsManagedInspectionMissing(x){return !gfsIssueSupply(x)&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.date||""))&&x.date>="2026-12-01"&&!String(x.inspection||"").trim()}
-function issueFiltered(){const y=ie('issueYear').value,m=ie('issueMonth').value,q=ie('issueSearch').value.toLowerCase().trim();const f=ie("issueFilterInspection")?.value;return issueRows.filter(x=>(!f||(f==="excluded"?gfsIssueSupply(x):!gfsIssueSupply(x)&&(f==="today"?x.inspection===gfsTodayISO():f==="week"?gfsInspectionThisWeek(x.inspection):f==="managedMissing"?gfsManagedInspectionMissing(x):f==="missing"?!String(x.inspection||"").trim():!!String(x.inspection||"").trim())))&&(!y||String(x.date||'').slice(0,4)===y)&&(!m||String(x.date||'').slice(5,7)===m)&&(!q||[x.item,issueDisplayName(x),issueCode(x),x.lot,x.number,x.note,x.qty].join(' ').toLowerCase().includes(q))).sort((a,b)=>gfsNewest(a,b,'date'))}
+function issueFiltered(){const y=ie('issueYear').value,m=ie('issueMonth').value,q=ie('issueSearch').value.toLowerCase().trim();const f=ie("issueFilterInspection")?.value;return issueRows.filter(x=>(!f||(f==="excluded"?gfsIssueSupply(x):!gfsIssueSupply(x)&&(f==="today"?x.inspection===gfsTodayISO():f==="week"?gfsInspectionThisWeek(x.inspection):f==="managedMissing"?gfsManagedInspectionMissing(x):f==="missing"?!String(x.inspection||"").trim():!!String(x.inspection||"").trim())))&&(!y||String(x.date||'').slice(0,4)===y)&&(!m||String(x.date||'').slice(5,7)===m)&&(!q||[x.item,issueDisplayName(x),issueCode(x),x.lot,x.number,x.note,x.qty].some(value=>gfsSearchTextMatches(value,q)))).sort((a,b)=>gfsNewest(a,b,'date'))}
 function renderIssue(){window.gfsHomeDashboard?.queue();const y=ie('issueYear'),old=y.value;const years=[...new Set([String(new Date().getFullYear()),...issueRows.map(x=>String(x.date||'').slice(0,4)).filter(Boolean)])].sort().reverse();y.replaceChildren(new Option('전체 연도',''),...years.map(v=>new Option(v+'년',v)));y.value=years.includes(old)?old:'';const rows=issueFiltered();ie('issueCount').textContent=rows.length;ie('issuePending').textContent=rows.filter(x=>!gfsIssueSupply(x)&&!x.inspection).length;ie('issueResult').textContent='조회 결과 '+rows.length+'건';const body=ie('issueBody');const fragment=document.createDocumentFragment();let lastDate=null,group=-1;for(const x of rows){const tr=document.createElement('tr');const first=x.date!==lastDate;if(first){group++;lastDate=x.date}tr.className=(group%2?'issue-date-blue':'issue-date-white')+(first?' issue-date-start':'');for(const [i,v] of [x.date,issueDisplayName(x),issueCode(x),x.number,x.qty??"",x.lot||"",gfsIssueInspectionLabel(x),x.note].entries()){const td=document.createElement('td');td.className='px-4 py-3 '+(i===1?'font-semibold whitespace-nowrap':i===6?'min-w-[160px]':'whitespace-nowrap');td.textContent=v||'-';if(i===3)td.setAttribute('data-gfs-request-copy','');tr.append(td)}const td=document.createElement('td');td.className='px-4 py-3 text-center whitespace-nowrap no-print';td.append(gfsManageButton('수정',()=>openIssue(x)),gfsManageButton('삭제',()=>deleteIssue(x)));tr.append(td);fragment.append(tr)}body.replaceChildren(fragment);if(!rows.length){const tr=body.insertRow();const td=tr.insertCell();td.colSpan=9;td.className='text-center py-12 text-slate-500';td.textContent='등록된 불출 내역이 없습니다.'}}
 function issueReset(){ie('issueFilterInspection').value='';ie('issueYear').value=ie('issueMonth').value=ie('issueSearch').value='';renderIssue()}
 function issueBatchToday(){const now=new Date();return [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-')}
