@@ -4500,7 +4500,7 @@ function renderTable() {
         function gfsSearchTextMatches(value, query) {
             const rawQuery = String(query || '').normalize('NFKC').toLocaleLowerCase('ko').trim();
             if (!rawQuery) return true;
-            const compact = value => String(value || '').normalize('NFKC').toLocaleLowerCase('ko').replace(/[^\\p{L}\\p{N}]/gu, '');
+            const compact = value => String(value || '').normalize('NFKC').toLocaleLowerCase('ko').replace(/[^\p{L}\p{N}]/gu, '');
             const q = compact(rawQuery), text = compact(value);
             if (!q) return true;
             if (text.includes(q)) return true;
