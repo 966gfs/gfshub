@@ -180,12 +180,12 @@
         monthSelect.value=String(mobileMonth);weekSelect.value=String(mobileWeek);
         updateMobileView();
     }
-    monthButton.addEventListener('click',()=>{mobileView='month';updateMobileView()});
-    weekButton.addEventListener('click',()=>{mobileView='week';updateMobileView()});
+    monthButton.addEventListener('click',()=>{mobileView='month';render()});
+    weekButton.addEventListener('click',()=>{mobileView='week';render()});
     monthSelect.addEventListener('change',()=>{mobileMonth=Number(monthSelect.value);selectedMonth=mobileMonth;desktopMonthSelect.value=String(selectedMonth);mobileWeek=0;render()});
-    weekSelect.addEventListener('change',()=>{mobileWeek=Number(weekSelect.value);updateMobileView()});
-    prevWeek.addEventListener('click',()=>{mobileWeek=Math.max(0,mobileWeek-1);weekSelect.value=String(mobileWeek);updateMobileView()});
-    nextWeek.addEventListener('click',()=>{const selected=calendar?.months.find(m=>m.number===mobileMonth);if(selected)mobileWeek=Math.min(selected.weeks.length-1,mobileWeek+1);weekSelect.value=String(mobileWeek);updateMobileView()});
+    weekSelect.addEventListener('change',()=>{mobileWeek=Number(weekSelect.value);render()});
+    prevWeek.addEventListener('click',()=>{mobileWeek=Math.max(0,mobileWeek-1);weekSelect.value=String(mobileWeek);render()});
+    nextWeek.addEventListener('click',()=>{const selected=calendar?.months.find(m=>m.number===mobileMonth);if(selected)mobileWeek=Math.min(selected.weeks.length-1,mobileWeek+1);weekSelect.value=String(mobileWeek);render()});
 
     const printDialog = $('issueCalPrintDialog');
     const printMonth = $('issueCalPrintMonth');
@@ -302,7 +302,7 @@
 @media screen and (min-width:768px){#viewIssueCalendar .issue-cal-compact-month{display:none!important}}
 @media print{.issue-cal-compact-month{display:none!important}}
 @media screen and (max-width:767px){
-#viewIssueCalendar .issue-cal-mobile-mode{display:none!important}
+#viewIssueCalendar .issue-cal-mobile-mode{display:flex!important}
 #viewIssueCalendar .issue-cal-month>.issue-cal-scroll{display:none!important}
 #viewIssueCalendar .issue-cal-month .issue-cal-print-month{display:none!important}
 #viewIssueCalendar .issue-cal-compact-month{display:block!important;min-width:0;width:100%;box-sizing:border-box}
@@ -323,15 +323,25 @@
 #viewIssueCalendar .icm-detail-name{flex:1;min-width:0;overflow-wrap:anywhere}
 #viewIssueCalendar .icm-weekend{display:flex;flex-wrap:wrap;gap:4px;padding:4px;background:#f8fafc}
 #viewIssueCalendar .icm-weekend:empty{display:none}
+#viewIssueCalendar .icm-week-list{display:grid;gap:6px}
+#viewIssueCalendar .icm-week-list .icm-day{min-height:0!important;padding:8px!important;border:1px solid #cbd5e1!important;border-radius:8px!important;gap:5px!important}
+#viewIssueCalendar .icm-week-list .icm-date{font-size:13px!important}
+#viewIssueCalendar .icm-week-list .icm-entry{font-size:13px!important;padding:6px!important}
+#viewIssueCalendar .icm-week-list .icm-qty{font-size:12px!important}
+#viewIssueCalendar .icm-week-list .icm-more{color:#2563eb;font-size:12px;font-weight:700}
+#viewIssueCalendar .icm-week-list .icm-empty{font-size:12px;color:#64748b}
+#viewIssueCalendar .icm-more{display:block;padding:2px 1px;color:#2563eb;font-size:9px;font-weight:700;line-height:1.15}
+
 #viewIssueCalendar .icm-weekend .icm-day{flex:1 1 40%}
 }
 `);
     document.head.append(mobileStyle);
     function renderCompactMonth(month,matches){
-        const root=node('div','','issue-cal-compact-month');
+        const root=node('div','','issue-cal-compact-month'+(mobileView==='week'?' is-week-view':''));
         const grid=node('div','','icm-grid');
         const detail=node('div','','icm-detail');
         const weekend=node('div','','icm-weekend');
+        const weekList=node('div','','icm-week-list');
         const days=month.weeks.flatMap(week=>week.days);
         const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());
         const visible=day=>day.slots.filter(entry=>entry&&matches(entry));
@@ -350,30 +360,53 @@
                 detail.append(row);
             }
         };
-        const makeDay=day=>{
+        const makeDay=(day,compact=mobileView==='month')=>{
             const button=node('button','','icm-day'+(day.outside?' is-outside':''));
             button.type='button';
             button.append(node('span',String(day.number)+(day.weekend?' '+WEEKDAYS[day.weekday]:''),'icm-date'+(day.iso===today?' icm-today':'')));
             for(const note of day.notes)button.append(node('span',note,'icm-note'));
-            for(const entry of visible(day)){
-                const item=node('span',(entry.done?'✓ ':'')+entry.name,'icm-entry'+(entry.done?' is-complete':''));
-                item.append(node('span',entry.quantityLabel,'icm-qty'));
-                button.append(item);
+            const entries=visible(day);
+            if(compact){
+                if(entries.length){
+                    const entry=entries[0];
+                    const item=node('span',(entry.done?'✓ ':'')+entry.name,'icm-entry'+(entry.done?' is-complete':''));
+                    item.append(node('span',entry.quantityLabel,'icm-qty'));
+                    button.append(item);
+                    if(entries.length>1)button.append(node('span','+'+(entries.length-1)+'건 더','icm-more'));
+                }
+            }else{
+                for(const entry of entries){
+                    const item=node('span',(entry.done?'✓ ':'')+entry.name,'icm-entry'+(entry.done?' is-complete':''));
+                    item.append(node('span',entry.quantityLabel,'icm-qty'));
+                    button.append(item);
+                }
+                if(!entries.length&&!day.notes.length)button.append(node('span','일정 없음','icm-empty'));
             }
             buttons.push([button,day.iso]);
             button.addEventListener('click',()=>choose(day));
             return button;
         };
-        for(const label of ['월','화','수','목','금'])grid.append(node('div',label,'icm-label'));
-        for(const day of days){
-            if(!day.weekend)grid.append(makeDay(day));
-            else if(!day.outside&&(day.notes.length||visible(day).length))weekend.append(makeDay(day));
+        if(mobileView==='week'){
+            const week=month.weeks[mobileWeek]||month.weeks[0];
+            for(const day of (week?.days||[])){
+                if(day.outside&&!day.notes.length&&!visible(day).length)continue;
+                if(day.weekend&&!day.notes.length&&!visible(day).length)continue;
+                weekList.append(makeDay(day,false));
+            }
+            root.append(weekList);
+        }else{
+            for(const label of ['월','화','수','목','금'])grid.append(node('div',label,'icm-label'));
+            for(const day of days){
+                if(!day.weekend)grid.append(makeDay(day,true));
+                else if(!day.outside&&(day.notes.length||visible(day).length))weekend.append(makeDay(day,true));
+            }
+            root.append(grid,weekend,detail);
         }
-        root.append(grid,weekend,detail);
-        const selected=days.find(day=>day.iso===mobileSelectedDate&&!day.outside&&(!day.weekend||day.notes.length||visible(day).length))
-            ||days.find(day=>day.iso===today&&!day.outside&&!day.weekend)
-            ||days.find(day=>!day.outside&&!day.weekend&&visible(day).length)
-            ||days.find(day=>!day.outside&&!day.weekend);
+        const candidates=mobileView==='week'?(month.weeks[mobileWeek]?.days||days):days;
+        const selected=candidates.find(day=>day.iso===mobileSelectedDate&&!day.outside&&(!day.weekend||day.notes.length||visible(day).length))
+            ||candidates.find(day=>day.iso===today&&!day.outside&&!day.weekend)
+            ||candidates.find(day=>!day.outside&&!day.weekend&&visible(day).length)
+            ||candidates.find(day=>!day.outside&&!day.weekend);
         if(selected)choose(selected);
         return root;
     }
