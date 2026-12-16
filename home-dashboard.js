@@ -320,6 +320,23 @@
             card.setAttribute('aria-label',(card.querySelector('.module-copy strong')?.textContent||'')+' · '+config.label+' '+value+' · '+(period||''));
         }
     }
+    const memoKey='gfs.home.personalMemo.v1';
+    let memoPanel=null;
+    function personalMemo(){
+        if(memoPanel)return memoPanel;
+        const node=el('section','','gd-panel gd-home-memo');
+        node.append(el('h4','업무 메모장'));
+        const field=el('textarea','','gd-memo-input');
+        field.placeholder='업무 메모를 입력하세요.';
+        field.setAttribute('aria-label','개인 업무 메모');
+        field.maxLength=10000;
+        const status=el('small','이 브라우저에 자동저장','gd-memo-status');
+        try{field.value=localStorage.getItem(memoKey)||'';}catch(_){status.textContent='저장소 사용 불가';}
+        field.addEventListener('input',()=>{try{localStorage.setItem(memoKey,field.value);status.textContent='자동저장 완료 · 이 브라우저';}catch(_){status.textContent='저장 실패 · 메모를 복사해 주세요';}});
+        node.append(field,status);
+        memoPanel=node;
+        return node;
+    }
     function render() {
         if ($('gfsPortalHome').hidden) return;
         syncCalendar();
@@ -365,7 +382,11 @@
             toggle.setAttribute('aria-expanded',String(expanded));hint.textContent=expanded?'접기 ▴':'상세 보기 ▾';
             toggle.append(el('span',title),el('strong',value),hint);node.prepend(toggle);
         }
+        content.push(personalMemo());
+        const active=document.activeElement, memoFocused=active===memoPanel.querySelector('textarea');
+        const start=memoFocused?active.selectionStart:0,end=memoFocused?active.selectionEnd:0;
         panels.replaceChildren(...content);
+        if(memoFocused){active.focus({preventScroll:true});active.setSelectionRange(start,end);}
     }
 
     window.gfsHomeDashboard={mount,queue,source,connection,
