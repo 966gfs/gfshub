@@ -123,7 +123,7 @@
             grid.append(column);
             const items=feed?.entries?.filter(item=>item.date===date)??[];
             const notes=feed?.notes?.filter(item=>item.date===date).map(item=>item.text)??[];
-            const replacementItems=dataState.replace==='ready'?replacements.filter(item=>{const due=Date.parse(String(item.dueDate||'').slice(0,10)+'T00:00:00');return Number.isFinite(due)&&monday(iso(due))===selected+i*day;}).sort((a,b)=>String(a.dueDate).localeCompare(String(b.dueDate))):[];
+            const replacementItems=dataState.replace==='ready'?replacements.filter(item=>{if(item.received===true)return false;const due=Date.parse(String(item.dueDate||'').slice(0,10)+'T00:00:00');return Number.isFinite(due)&&monday(iso(due))===selected+i*day;}).sort((a,b)=>String(a.dueDate).localeCompare(String(b.dueDate))):[];
             let message='';
             if (!calendarAvailable || !feed) message='연동 대상 기간 아님';
             else if (feed.failed) message='조회 실패';
