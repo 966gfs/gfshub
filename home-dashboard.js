@@ -320,22 +320,57 @@
             card.setAttribute('aria-label',(card.querySelector('.module-copy strong')?.textContent||'')+' · '+config.label+' '+value+' · '+(period||''));
         }
     }
-    const memoKey='gfs.home.personalMemo.v1';
     let memoPanel=null;
     function personalMemo(){
         if(memoPanel)return memoPanel;
         const node=el('section','','gd-panel gd-home-memo');
         node.append(el('h4','업무 메모장'));
         const field=el('textarea','','gd-memo-input');
-        field.placeholder='업무 메모를 입력하세요.';
-        field.setAttribute('aria-label','개인 업무 메모');
-        field.maxLength=10000;
-        const status=el('small','이 브라우저에 자동저장','gd-memo-status');
-        try{field.value=localStorage.getItem(memoKey)||'';}catch(_){status.textContent='저장소 사용 불가';}
-        field.addEventListener('input',()=>{try{localStorage.setItem(memoKey,field.value);status.textContent='자동저장 완료 · 이 브라우저';}catch(_){status.textContent='저장 실패 · 메모를 복사해 주세요';}});
-        node.append(field,status);
-        memoPanel=node;
-        return node;
+        field.placeholder='공용 업무 메모';field.readOnly=true;field.maxLength=10000;
+        field.setAttribute('aria-label','공용 업무 메모');
+        const status=el('small','클라우드 연결 대기','gd-memo-status');
+        const meta=el('small','','gd-memo-status');
+        const retry=button('다시 연결',()=>connect(),'gd-button');retry.hidden=true;
+        let ref=null,unsubscribe=null,ready=false,dirty=false,saving=false,base='',revision=0,timer=null,conflict=false;
+        const operator=()=>{try{return !!firebase.auth().currentUser&&!!window.gfsRequireOperator;}catch(_){return false;}};
+        const permission=()=>{field.readOnly=!ready||!operator()||conflict;};
+        const connect=()=>{if(unsubscribe)unsubscribe();ready=false;permission();try{
+            ref=firebase.firestore().collection('gfs_home_memos').doc('shared');
+            unsubscribe=ref.onSnapshot({includeMetadataChanges:true},snap=>{
+                if(snap.metadata.hasPendingWrites||snap.metadata.fromCache)return;
+                const d=snap.data()||{}, incoming=String(d.text||''), rev=Number(d.revision||0);
+                if(dirty&&rev!==revision&&incoming!==base&&!saving){conflict=true;status.textContent='다른 사용자가 수정했습니다. 입력 내용을 복사한 후 다시 불러오세요.';retry.hidden=false;permission();return;}
+                if(!dirty&&!saving){field.value=incoming;base=incoming;revision=rev;}
+                ready=true;retry.hidden=false;permission();
+                if(!dirty&&!saving)status.textContent=operator()?'공용 메모 · 자동저장':'공용 메모 · 조회 전용';
+                meta.textContent=d.updatedAt?.toDate?('최종 수정: '+d.updatedAt.toDate().toLocaleString('ko-KR')+' · '+(d.updatedByName||'회원')):'';
+            },()=>{ready=false;permission();status.textContent='공용 메모 연결 실패 · Firebase 권한 확인 필요';retry.hidden=false;});
+        }catch(_){status.textContent='클라우드 연결 대기';retry.hidden=false;}};
+        retry.onclick=()=>{if(dirty&&!confirm('저장되지 않은 입력을 버리고 최신 메모를 불러올까요?'))return;dirty=false;conflict=false;clearTimeout(timer);connect();};
+        async function save(){
+            if(!dirty||saving||conflict||!ready||!operator())return;
+            const value=field.value, expected=revision, user=firebase.auth().currentUser;
+            saving=true;status.textContent='저장 중…';
+            try{
+                await firebase.firestore().runTransaction(async tx=>{
+                    const snap=await tx.get(ref),d=snap.data()||{};
+                    if(Number(d.revision||0)!==expected)throw Error('memo-conflict');
+                    const profile=await tx.get(firebase.firestore().collection('gfs_users').doc(user.uid));
+                    const p=profile.data()||{};
+                    if(p.active!==true||!['admin','editor'].includes(p.role))throw Error('memo-permission');
+                    if(snap.exists)tx.set(ref.collection('history').doc(String(expected)),d);
+                    tx.set(ref,{text:value,revision:expected+1,updatedBy:user.uid,updatedByName:String(p.name||'회원'),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+                });
+                base=value;revision=expected+1;dirty=field.value!==value;status.textContent='공용 메모 · 자동저장 완료';
+            }catch(e){conflict=e.message==='memo-conflict';status.textContent=conflict?'동시 수정 충돌 · 입력을 복사 후 다시 연결하세요':'저장 실패 · 입력 내용 유지';retry.hidden=false;}
+            finally{saving=false;permission();if(dirty&&!conflict&&field.value!==value)timer=setTimeout(save,700);}
+        }
+        field.addEventListener('input',()=>{dirty=true;status.textContent='저장 대기…';clearTimeout(timer);timer=setTimeout(save,700);});
+        field.addEventListener('blur',()=>{clearTimeout(timer);save();});
+        node.append(field,status,meta,retry);memoPanel=node;
+        let lastUser=null;
+        setInterval(()=>{try{const uid=firebase.auth().currentUser?.uid||'';if(uid!==lastUser){lastUser=uid;if(!dirty&&!saving)connect();}permission();}catch(_){}},1000);
+        connect();return node;
     }
     function render() {
         if ($('gfsPortalHome').hidden) return;
