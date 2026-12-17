@@ -327,7 +327,11 @@
         node.append(el('h4','업무 메모장'));
         const field=el('textarea','','gd-memo-input');
         field.placeholder='공용 업무 메모';field.readOnly=true;field.maxLength=10000;
+        field.wrap='soft';field.setAttribute('enterkeyhint','enter');
+        field.style.whiteSpace='pre-wrap';field.style.overflowWrap='break-word';
         field.setAttribute('aria-label','공용 업무 메모');
+        const hint=el('small','Enter로 줄바꿈 · 입력 내용 자동저장','gd-memo-status');
+        hint.id='gfs-memo-linebreak-hint';field.setAttribute('aria-describedby',hint.id);
         const status=el('small','클라우드 연결 대기','gd-memo-status');
         const meta=el('small','','gd-memo-status');
         const retry=button('다시 연결',()=>connect(),'gd-button');retry.hidden=true;
@@ -369,7 +373,7 @@
         }
         field.addEventListener('input',()=>{dirty=true;status.textContent='저장 대기…';clearTimeout(timer);timer=setTimeout(save,700);});
         field.addEventListener('blur',()=>{clearTimeout(timer);save();});
-        node.append(field,status,meta,retry);memoPanel=node;
+        node.append(field,hint,status,meta,retry);memoPanel=node;
         let lastUser=null;
         setInterval(()=>{try{const uid=firebase.auth().currentUser?.uid||'';if(uid!==lastUser){if(lastUser!==null){clearTimeout(timer);dirty=false;conflict=false;field.value='';meta.textContent='';base='';revision=0;}lastUser=uid;approvedUid=null;if(uid)firebase.firestore().collection('gfs_users').doc(uid).get({source:'server'}).then(s=>{const p=s.data()||{};if(firebase.auth().currentUser?.uid===uid&&p.active===true&&['admin','editor'].includes(p.role))approvedUid=uid;permission();}).catch(()=>{});if(!dirty&&!saving)connect();}permission();}catch(_){}},1000);
         connect();return node;
