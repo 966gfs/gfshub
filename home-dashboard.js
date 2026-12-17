@@ -324,21 +324,54 @@
     function personalMemo(){
         if(memoPanel)return memoPanel;
         const node=el('section','','gd-panel gd-home-memo');
-        node.append(el('h4','업무 메모장'));
+        const header=el('div','','gd-memo-header');
+        const heading=el('div','','gd-memo-heading');
+        const icon=el('span','✎','gd-memo-icon');icon.setAttribute('aria-hidden','true');
+        heading.append(icon,el('h4','업무 메모장'));header.append(heading);
         const field=el('textarea','','gd-memo-input');
         field.placeholder='공용 업무 메모';field.readOnly=true;field.maxLength=10000;
         field.wrap='soft';field.setAttribute('enterkeyhint','enter');
         field.style.whiteSpace='pre-wrap';field.style.overflowWrap='break-word';
         field.setAttribute('aria-label','공용 업무 메모');
-        const hint=el('small','Enter로 줄바꿈 · 입력 내용 자동저장','gd-memo-status');
+        const hint=el('small','Enter로 줄바꿈 · 줄 선택 후 목록 편집','gd-memo-hint');
         hint.id='gfs-memo-linebreak-hint';field.setAttribute('aria-describedby',hint.id);
-        const status=el('small','클라우드 연결 대기','gd-memo-status');
+        const status=el('small','클라우드 연결 대기','gd-memo-badge');
+        status.setAttribute('role','status');status.setAttribute('aria-live','polite');header.append(status);
+        const toolbar=el('div','','gd-memo-toolbar');toolbar.setAttribute('role','group');toolbar.setAttribute('aria-label','메모 줄 편집');
+        const count=el('small','','gd-memo-count');
+        const updateCount=()=>{count.textContent=field.value.length.toLocaleString('ko-KR')+' / 10,000';};
+        const editLine=(kind)=>{
+            if(field.readOnly)return;
+            const start=field.selectionStart,end=field.selectionEnd;
+            const from=start===0?0:field.value.lastIndexOf('\n',start-1)+1;
+            const stop=field.value.indexOf('\n',end>start&&field.value[end-1]==='\n'?end-1:end);
+            const to=stop<0?field.value.length:stop;
+            const lines=field.value.slice(from,to).split('\n');
+            const mapped=lines.map(line=>{
+                if(kind==='done'){
+                    if(line.startsWith('□ '))return '☑ '+line.slice(2);
+                    if(line.startsWith('☑ '))return '□ '+line.slice(2);
+                    return '☑ '+line.replace(/^• /,'');
+                }
+                return (kind==='bullet'?'• ':'□ ')+line.replace(/^(?:• |□ |☑ )/,'');
+            }).join('\n');
+            if(field.value.length-(to-from)+mapped.length>field.maxLength)return;
+            field.setRangeText(mapped,from,to,'end');
+            field.dispatchEvent(new Event('input',{bubbles:true}));field.focus();
+        };
+        const tools=[['• 목록','bullet','선택한 줄에 글머리 추가'],['□ 할 일','task','선택한 줄에 할 일 표시'],['☑ 완료 전환','done','선택한 줄의 완료 표시 전환']].map(([label,kind,tip])=>{
+            const b=button(label,()=>editLine(kind),'gd-memo-tool');b.type='button';b.title=tip;
+            b.addEventListener('mousedown',e=>e.preventDefault());toolbar.append(b);return b;
+        });
         const meta=el('small','','gd-memo-status');
         const retry=button('다시 연결',()=>connect(),'gd-button');retry.hidden=true;
         let ref=null,unsubscribe=null,ready=false,dirty=false,saving=false,base='',revision=0,timer=null,conflict=false;
         let approvedUid=null;
         const operator=()=>{try{return !!approvedUid&&firebase.auth().currentUser?.uid===approvedUid;}catch(_){return false;}};
-        const permission=()=>{field.readOnly=!ready||!operator()||conflict;};
+        const permission=()=>{field.readOnly=!ready||!operator()||conflict;
+            tools.forEach(b=>b.disabled=field.readOnly);updateCount();
+            if(!field.readOnly&&status.textContent==='공용 메모 · 조회 전용')status.textContent='공용 메모 · 자동저장';
+        };
         const connect=()=>{if(unsubscribe)unsubscribe();ready=false;permission();try{
             if(!firebase.auth().currentUser){field.value='';meta.textContent='';status.textContent='로그인 후 공용 메모를 조회할 수 있습니다.';retry.hidden=true;return;}
             ref=firebase.firestore().collection('gfs_home_memos').doc('shared');
@@ -347,7 +380,7 @@
                 const d=snap.data()||{}, incoming=String(d.text||''), rev=Number(d.revision||0);
                 if(dirty&&rev!==revision&&incoming!==base&&!saving){conflict=true;status.textContent='다른 사용자가 수정했습니다. 입력 내용을 복사한 후 다시 불러오세요.';retry.hidden=false;permission();return;}
                 if(!dirty&&!saving){field.value=incoming;base=incoming;revision=rev;}
-                ready=true;retry.hidden=false;permission();
+                ready=true;retry.hidden=true;permission();
                 if(!dirty&&!saving)status.textContent=operator()?'공용 메모 · 자동저장':'공용 메모 · 조회 전용';
                 meta.textContent=d.updatedAt?.toDate?('최종 수정: '+d.updatedAt.toDate().toLocaleString('ko-KR')+' · '+(d.updatedByName||'회원')):'';
             },e=>{ready=false;permission();status.textContent=e.code==='permission-denied'?'공용 메모 접근 권한 확인 필요 · 승인 상태 및 Firebase 규칙 확인':'공용 메모 연결 실패 · '+(e.code||'연결 오류');retry.hidden=false;});
@@ -371,9 +404,14 @@
             }catch(e){conflict=e.message==='memo-conflict';status.textContent=conflict?'동시 수정 충돌 · 입력을 복사 후 다시 연결하세요':'저장 실패 · 입력 내용 유지';retry.hidden=false;}
             finally{saving=false;permission();if(dirty&&!conflict&&field.value!==value)timer=setTimeout(save,700);}
         }
-        field.addEventListener('input',()=>{dirty=true;status.textContent='저장 대기…';clearTimeout(timer);timer=setTimeout(save,700);});
+        field.addEventListener('input',()=>{updateCount();dirty=true;status.textContent='저장 대기…';clearTimeout(timer);timer=setTimeout(save,700);});
         field.addEventListener('blur',()=>{clearTimeout(timer);save();});
-        node.append(field,hint,status,meta,retry);memoPanel=node;
+        const footer=el('div','','gd-memo-footer');footer.append(hint,count);
+        node.append(header,toolbar,field,footer,meta,retry);updateCount();memoPanel=node;
+        const statusObserver=new MutationObserver(()=>{
+            const t=status.textContent;
+            status.dataset.tone=/실패|충돌|권한|확인 필요/.test(t)?'warn':/저장 완료|자동저장$/.test(t)?'ok':/저장 중|저장 대기/.test(t)?'busy':'muted';
+        });statusObserver.observe(status,{childList:true,characterData:true,subtree:true});
         let lastUser=null;
         setInterval(()=>{try{const uid=firebase.auth().currentUser?.uid||'';if(uid!==lastUser){if(lastUser!==null){clearTimeout(timer);dirty=false;conflict=false;field.value='';meta.textContent='';base='';revision=0;}lastUser=uid;approvedUid=null;if(uid)firebase.firestore().collection('gfs_users').doc(uid).get({source:'server'}).then(s=>{const p=s.data()||{};if(firebase.auth().currentUser?.uid===uid&&p.active===true&&['admin','editor'].includes(p.role))approvedUid=uid;permission();}).catch(()=>{});if(!dirty&&!saving)connect();}permission();}catch(_){}},1000);
         connect();return node;
