@@ -336,6 +336,7 @@
         const operator=()=>{try{return !!approvedUid&&firebase.auth().currentUser?.uid===approvedUid;}catch(_){return false;}};
         const permission=()=>{field.readOnly=!ready||!operator()||conflict;};
         const connect=()=>{if(unsubscribe)unsubscribe();ready=false;permission();try{
+            if(!firebase.auth().currentUser){field.value='';meta.textContent='';status.textContent='로그인 후 공용 메모를 조회할 수 있습니다.';retry.hidden=true;return;}
             ref=firebase.firestore().collection('gfs_home_memos').doc('shared');
             unsubscribe=ref.onSnapshot({includeMetadataChanges:true},snap=>{
                 if(snap.metadata.hasPendingWrites||snap.metadata.fromCache)return;
@@ -345,7 +346,7 @@
                 ready=true;retry.hidden=false;permission();
                 if(!dirty&&!saving)status.textContent=operator()?'공용 메모 · 자동저장':'공용 메모 · 조회 전용';
                 meta.textContent=d.updatedAt?.toDate?('최종 수정: '+d.updatedAt.toDate().toLocaleString('ko-KR')+' · '+(d.updatedByName||'회원')):'';
-            },e=>{ready=false;permission();status.textContent=e.code==='permission-denied'?'공용 메모 권한 미설정 · 관리자 확인 필요':'공용 메모 연결 실패 · '+(e.code||'연결 오류');retry.hidden=false;});
+            },e=>{ready=false;permission();status.textContent=e.code==='permission-denied'?'공용 메모 접근 권한 확인 필요 · 승인 상태 및 Firebase 규칙 확인':'공용 메모 연결 실패 · '+(e.code||'연결 오류');retry.hidden=false;});
         }catch(_){status.textContent='클라우드 연결 대기';retry.hidden=false;}};
         retry.onclick=()=>{if(dirty&&!confirm('저장되지 않은 입력을 버리고 최신 메모를 불러올까요?'))return;dirty=false;conflict=false;clearTimeout(timer);connect();};
         async function save(){
@@ -370,7 +371,7 @@
         field.addEventListener('blur',()=>{clearTimeout(timer);save();});
         node.append(field,status,meta,retry);memoPanel=node;
         let lastUser=null;
-        setInterval(()=>{try{const uid=firebase.auth().currentUser?.uid||'';if(uid!==lastUser){lastUser=uid;approvedUid=null;if(uid)firebase.firestore().collection('gfs_users').doc(uid).get({source:'server'}).then(s=>{const p=s.data()||{};if(firebase.auth().currentUser?.uid===uid&&p.active===true&&['admin','editor'].includes(p.role))approvedUid=uid;permission();}).catch(()=>{});if(!dirty&&!saving)connect();}permission();}catch(_){}},1000);
+        setInterval(()=>{try{const uid=firebase.auth().currentUser?.uid||'';if(uid!==lastUser){if(lastUser!==null){clearTimeout(timer);dirty=false;conflict=false;field.value='';meta.textContent='';base='';revision=0;}lastUser=uid;approvedUid=null;if(uid)firebase.firestore().collection('gfs_users').doc(uid).get({source:'server'}).then(s=>{const p=s.data()||{};if(firebase.auth().currentUser?.uid===uid&&p.active===true&&['admin','editor'].includes(p.role))approvedUid=uid;permission();}).catch(()=>{});if(!dirty&&!saving)connect();}permission();}catch(_){}},1000);
         connect();return node;
     }
     function render() {
