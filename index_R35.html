@@ -6469,7 +6469,7 @@ new MutationObserver(attach).observe(document.body,{childList:true,subtree:true}
 #viewShipment .shipment-top3 li{overflow-wrap:anywhere}
 </style>
 <link rel="stylesheet" href="./home-dashboard.css?v=20261210-home-layout1">
-<script src="./home-dashboard.js?v=20261218-memo-simple"></script>
+<script src="./home-dashboard.js?v=20261218-four-columns"></script>
 <style id="gfs-mobile-density-navigation">
 @media screen and (max-width:767px){
  .gfs-mobile-back{display:inline-grid;place-items:center;width:44px;min-width:44px;height:44px;padding:0;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#17385e;font-size:25px;font-weight:700;line-height:1}
@@ -7463,9 +7463,20 @@ body :is(#defectForm,#replacementForm,#inventoryForm,#issueForm,#shipmentEditFor
 .gfs-inventory-source-note{display:flex;align-items:flex-start;gap:6px;margin:0 0 8px;padding:8px 10px;border:1px solid #dbe4ee;border-radius:8px;background:#f8fafc;color:#475569;font-size:12px;line-height:1.45}
 .gfs-inventory-source-note>span{flex:0 0 auto;color:#2563eb;font-weight:800}
 </style><style id="gfs-home-memo-style">
-#gfsPortalHome .gd-grid>.gd-work-memo-row{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch;min-width:0}
-#gfsPortalHome .gd-work-memo-row>.gd-work-check,#gfsPortalHome .gd-work-memo-row>.gd-home-memo{box-sizing:border-box;min-width:0;align-self:stretch;height:auto;grid-column:auto;grid-row:auto}
-#gfsPortalHome .gd-home-memo{display:flex;flex-direction:column;gap:9px;padding:16px;border:1px solid #d8e3ef;border-radius:14px;background:#fff;box-shadow:0 2px 8px #163b6510;min-width:0}
+/* 홈 현황 카드 4열 */
+#gfsPortalHome .gd-grid{display:grid;align-items:stretch;gap:10px!important}
+#gfsPortalHome .gd-grid>.gd-plan{grid-column:1/-1!important}
+#gfsPortalHome .gd-grid>:is(.gd-summary-card,.gd-work-check,.gd-home-memo){min-width:0;align-self:stretch;box-sizing:border-box}
+@media screen and (min-width:1024px){
+ #gfsPortalHome .gd-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-auto-flow:row}
+ #gfsPortalHome .gd-grid>:is(.gd-summary-card,.gd-work-check,.gd-home-memo){grid-column:span 1!important;grid-row:span 3!important}
+}
+@media screen and (max-width:1023px){
+ #gfsPortalHome .gd-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #gfsPortalHome .gd-grid>:is(.gd-summary-card,.gd-work-check,.gd-home-memo){grid-column:span 1!important;grid-row:auto!important}
+ #gfsPortalHome .gd-grid>.gd-mobile-compact.gd-mobile-expanded{grid-column:1/-1!important}
+}
+#gfsPortalHome .gd-home-memo{display:flex;flex-direction:column;gap:9px;padding:clamp(10px,1vw,16px);border:1px solid #d8e3ef;border-radius:14px;background:#fff;box-shadow:0 2px 8px #163b6510}
 #gfsPortalHome .gd-memo-header,#gfsPortalHome .gd-memo-heading,#gfsPortalHome .gd-memo-footer{display:flex;align-items:center;gap:8px;min-width:0}
 #gfsPortalHome .gd-memo-header,#gfsPortalHome .gd-memo-footer{justify-content:space-between;flex-wrap:wrap}
 #gfsPortalHome .gd-memo-heading h4{margin:0;font-size:18px;font-weight:700;color:#17385b}
@@ -7479,8 +7490,7 @@ body :is(#defectForm,#replacementForm,#inventoryForm,#issueForm,#shipmentEditFor
 #gfsPortalHome .gd-memo-input[readonly]{background:#f4f6f9;color:#475569}
 #gfsPortalHome .gd-memo-hint,#gfsPortalHome .gd-home-memo .gd-memo-status{font-size:11px;color:#64748b;line-height:1.4}
 #gfsPortalHome .gd-memo-clear{font:inherit;font-size:12px;font-weight:600;color:#a43737;background:#fff;border:1px solid #e6caca;border-radius:7px;padding:6px 10px;cursor:pointer}
-#gfsPortalHome .gd-memo-clear:hover:not(:disabled){background:#fff1f1}
 #gfsPortalHome .gd-memo-clear:disabled{opacity:.45;cursor:default}
 #gfsPortalHome .gd-home-memo [hidden]{display:none!important}
-@media screen and (max-width:767px){#gfsPortalHome .gd-grid>.gd-work-memo-row{grid-template-columns:minmax(0,1fr);gap:8px}#gfsPortalHome .gd-home-memo{padding:12px}#gfsPortalHome .gd-memo-input{font-size:16px;min-height:130px}#gfsPortalHome .gd-memo-clear{min-height:40px}}
+@media screen and (max-width:767px){#gfsPortalHome .gd-memo-input{font-size:16px}#gfsPortalHome .gd-memo-clear{min-height:40px}}
 </style></body></html>
