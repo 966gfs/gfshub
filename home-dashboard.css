@@ -306,3 +306,16 @@ body.gfs-layout-admin .gd-admin{display:block}
 .gd-dashboard .gd-defect-header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .gd-dashboard .gd-defect-header h4{margin:0}
 @media(min-width:901px){.gd-dashboard .gd-plan .gd-day{min-height:176px}}
+
+/* Home work checks and shared memo */
+.gd-mobile-work-group,.gd-mobile-work-body{display:contents}
+.gd-mobile-work-toggle{display:none!important}
+@media screen and (max-width:767px){
+ .gd-mobile-work-group{display:block;grid-column:1/-1;border:1px solid #cbd5e1;border-radius:14px;background:#fff;overflow:hidden}
+ .gd-mobile-work-toggle{display:flex!important;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:46px;padding:10px 13px;border:0;background:#f8fafc;color:#17385e;text-align:left;cursor:pointer}
+ .gd-mobile-work-toggle strong{font-size:14px}
+ .gd-mobile-work-toggle span{font-size:12px;color:#42658a;white-space:nowrap}
+ .gd-mobile-work-body{display:none}
+ .gd-mobile-work-group.is-expanded .gd-mobile-work-body{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:8px;border-top:1px solid #e2e8f0}
+ .gd-mobile-work-body .gd-panel{min-width:0}
+}
