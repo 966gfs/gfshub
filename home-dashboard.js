@@ -393,6 +393,25 @@
         setInterval(()=>{try{const uid=firebase.auth().currentUser?.uid||'';if(uid!==lastUser){if(lastUser!==null){clearTimeout(timer);dirty=false;conflict=false;field.value='';base='';revision=0;}lastUser=uid;approvedUid=null;if(uid)firebase.firestore().collection('gfs_users').doc(uid).get({source:'server'}).then(s=>{const p=s.data()||{};if(firebase.auth().currentUser?.uid===uid&&p.active===true&&['admin','editor'].includes(p.role))approvedUid=uid;permission();}).catch(()=>{});if(!dirty&&!saving)connect();}permission();}catch(_){}},1000);
         connect();return node;
     }
+    let mobileWorkExpanded=false;
+    function mobileWorkGroup(work,hasWork){
+        const group=el('div','','gd-mobile-work-group');
+        const body=el('div','','gd-mobile-work-body');body.id='gd-mobile-work-body';
+        const toggle=button('',()=>{
+            mobileWorkExpanded=!mobileWorkExpanded;
+            sync();
+        },'gd-mobile-work-toggle');
+        const label=el('strong','업무 확인 · 업무 메모');
+        const hint=el('span','');
+        function sync(){
+            group.classList.toggle('is-expanded',mobileWorkExpanded);
+            toggle.setAttribute('aria-expanded',String(mobileWorkExpanded));
+            hint.textContent=mobileWorkExpanded?'접기 ▴':'상세 보기 ▾';
+        }
+        toggle.setAttribute('aria-controls',body.id);toggle.append(label,hint);sync();
+        if(hasWork)body.append(work);
+        body.append(personalMemo());group.append(toggle,body);return group;
+    }
     function render() {
         if ($('gfsPortalHome').hidden) return;
         syncCalendar();
@@ -439,8 +458,7 @@
             toggle.setAttribute('aria-expanded',String(expanded));hint.textContent=expanded?'접기 ▴':'상세 보기 ▾';
             toggle.append(el('span',title),el('strong',value),hint);node.prepend(toggle);
         }
-        if(hasWork)content.push(work);
-        content.push(personalMemo());
+        content.push(mobileWorkGroup(work,hasWork));
         const active=document.activeElement, memoFocused=active===memoPanel.querySelector('textarea');
         const start=memoFocused?active.selectionStart:0,end=memoFocused?active.selectionEnd:0;
         panels.replaceChildren(...content);
