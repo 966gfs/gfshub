@@ -530,6 +530,9 @@
                                 <option value="11">11월</option>
                                 <option value="12">12월</option>
                             </select>
+                            <select id="filterDefectCause" onchange="renderTable()" aria-label="불량 원인 필터" title="불량 원인 필터" class="px-3 py-2.5 border border-slate-300 rounded-xl text-sm bg-white font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs cursor-pointer" style="max-width:min(220px,80vw)">
+                                <option value="">전체 불량 원인</option>
+                            </select>
                         </div>
                         <div class="relative w-full sm:flex-1 sm:min-w-[180px]">
                             <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 text-sm">
@@ -2415,6 +2418,7 @@
             
             document.getElementById('filterYear').value = '';
             document.getElementById('filterMonth').value = '';
+            document.getElementById('filterDefectCause').value = '';
             document.getElementById('searchInput').value = '';
             renderTable();
             showToast("기간 및 검색 필터가 초기화되었습니다.");
@@ -3321,7 +3325,7 @@ function renderCalcPresetsTable() {
 
         function prepareReportPrint() {
             const configs = [
-                ['viewDefect','불량 관리 대장',['filterYear','filterMonth'],'searchInput'],
+                ['viewDefect','불량 관리 대장',['filterYear','filterMonth','filterDefectCause'],'searchInput'],
                 ['viewCalc','생산·인원 계산기',['calcFilterYear','calcFilterMonth'],'calcSearchInput'],
                 ['viewReplace','표시면 교체 리스트',['replaceFilterYear','replaceFilterMonth','replaceFilterStock','replaceFilterType','replaceFilterReceipt'],'replaceSearchInput'],
                 ['viewInventory','표시면 재고관리',['invFilterYear','invFilterMonth'],'invSearchInput'],['viewIssue','불출 내역 관리',['issueYear','issueMonth','issueFilterInspection'],'issueSearch'],
@@ -3350,12 +3354,47 @@ function renderCalcPresetsTable() {
         // ==========================================
         // TABLE RENDERING (년/월 필터 및 통계 연동)
         // ==========================================
+        // 불량 원인에 여러 항목이 입력된 경우 쉼표 기준으로 각각 조회합니다.
+        function gfsDefectCauseParts(value) {
+            return String(value ?? '').split(/[,，\n]+/).map(v=>v.trim()).filter(Boolean);
+        }
+        function gfsDefectCauseKey(value) {
+            return 'cause:' + String(value ?? '').normalize('NFKC').toLocaleLowerCase('ko').replace(/\s+/g,' ').trim();
+        }
+        function gfsUpdateDefectCauseFilter() {
+            const select=document.getElementById('filterDefectCause');
+            if(!select)return;
+            const causes=new Map();
+            let missing=false;
+            for(const row of defects) {
+                const parts=gfsDefectCauseParts(row.defectCause);
+                if(!parts.length)missing=true;
+                for(const part of parts) {
+                    const key=gfsDefectCauseKey(part);
+                    if(!causes.has(key))causes.set(key,part);
+                }
+            }
+            const options=[...causes].sort((a,b)=>a[1].localeCompare(b[1],'ko'));
+            if(missing)options.push(['missing:','미등록']);
+            const signature=JSON.stringify(options);
+            if(select.dataset.optionsSignature===signature)return;
+            const selected=select.value;
+            select.replaceChildren(new Option('전체 불량 원인',''), ...options.map(([key,label])=>new Option(label,key)));
+            select.value=options.some(([key])=>key===selected)?selected:'';
+            select.dataset.optionsSignature=signature;
+        }
+
         function getFilteredDefects() {
             const searchVal = document.getElementById('searchInput').value.toLowerCase().trim();
             const filterYear = document.getElementById('filterYear').value;
             const filterMonth = document.getElementById('filterMonth').value;
+            const filterCause = document.getElementById('filterDefectCause')?.value || '';
 
             return defects.filter(item => {
+                if(filterCause) {
+                    const parts=gfsDefectCauseParts(item.defectCause);
+                    if(filterCause==='missing:' ? parts.length>0 : !parts.some(p=>gfsDefectCauseKey(p)===filterCause))return false;
+                }
                 
                 // 1. 년도 필터
                 if (filterYear) {
@@ -3383,6 +3422,7 @@ function renderCalcPresetsTable() {
         function gfsRepeatDefects(rows){const map=new Map();for(const d of rows){const cause=String(d.defectCause||'미분류').trim()||'미분류';const a=map.get(cause)||{cause,count:0,qty:0,lots:new Set()};a.count++;a.qty+=Number(d.defectQty)||0;if(d.lotNo)a.lots.add(String(d.lotNo));map.set(cause,a)}return [...map.values()].sort((a,b)=>b.count-a.count||b.qty-a.qty);}
 function gfsRenderRepeatDefects(rows){const body=document.getElementById('gfsRepeatBody');if(!body)return;body.replaceChildren();const data=gfsRepeatDefects(rows);for(const a of data){const tr=body.insertRow();for(const value of [a.cause,a.count.toLocaleString()+'건',a.qty.toLocaleString()+' EA',a.lots.size+'개']){const td=tr.insertCell();td.textContent=value;td.style.padding='8px';td.style.borderBottom='1px solid #e2e8f0';}}if(!data.length){const td=body.insertRow().insertCell();td.colSpan=4;td.textContent='조회된 불량 내역이 없습니다.';}}
 function renderTable() {
+            gfsUpdateDefectCauseFilter();
             window.gfsHomeDashboard?.queue();
             const tbody = document.getElementById('defectTableBody');
             tbody.innerHTML = '';
@@ -4862,7 +4902,7 @@ function renderTable() {
 })();
 </script><script>window.addEventListener("DOMContentLoaded",()=>refreshGlobalSaveIndicator());</script><script>
 (()=>{
-const configs=[{body:'defectTableBody',search:'searchInput',filters:['filterYear','filterMonth'],get:()=>getFilteredDefects(),render:()=>renderTable(),reset:()=>resetDateFilter(),unit:'건'},{body:'replacementTableBody',search:'replaceSearchInput',filters:['replaceFilterYear','replaceFilterMonth','replaceFilterStock','replaceFilterType','replaceFilterReceipt'],get:()=>getFilteredReplacements(),render:()=>renderReplacementTable(),reset:()=>resetReplacementFilter(),unit:'건'},{body:'inventoryTableBody',search:'invSearchInput',filters:['invFilterYear','invFilterMonth'],get:()=>getFilteredInventory(),render:()=>renderInventoryTable(),reset:()=>resetInventoryFilter(),unit:'종'}];
+const configs=[{body:'defectTableBody',search:'searchInput',filters:['filterYear','filterMonth','filterDefectCause'],get:()=>getFilteredDefects(),render:()=>renderTable(),reset:()=>resetDateFilter(),unit:'건'},{body:'replacementTableBody',search:'replaceSearchInput',filters:['replaceFilterYear','replaceFilterMonth','replaceFilterStock','replaceFilterType','replaceFilterReceipt'],get:()=>getFilteredReplacements(),render:()=>renderReplacementTable(),reset:()=>resetReplacementFilter(),unit:'건'},{body:'inventoryTableBody',search:'invSearchInput',filters:['invFilterYear','invFilterMonth'],get:()=>getFilteredInventory(),render:()=>renderInventoryTable(),reset:()=>resetInventoryFilter(),unit:'종'}];
 let compact=false;try{compact=localStorage.getItem('gfs_r19_compact')==='1'}catch(e){};const buttons=[];
 function density(){document.body.classList.toggle('r19-compact',compact);buttons.forEach(b=>{b.setAttribute('aria-pressed',String(compact));b.textContent=compact?'기본 행 높이':'촘촘하게 보기'});}
 function button(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b;}
