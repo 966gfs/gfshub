@@ -55,7 +55,9 @@
     root.setAttribute('aria-label','주간 불출 계획 및 연간 제조 실적');
     root.setAttribute('aria-live','off');
     const panels=el('div','','gd-grid');
-    root.append(panels);
+    const release=el('small','최종 업데이트 2026.12.18　|　Ver. 1.0.0','gd-release-info');
+    release.style.cssText='display:block;box-sizing:border-box;width:100%;text-align:right;font-size:12px;font-weight:400;color:#64748b;line-height:1.5;padding:8px 2px 4px;flex:none';
+    root.append(panels,release);
 
     function mount() {
         $('gfsPortalHome').append(root);
