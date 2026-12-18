@@ -440,7 +440,7 @@
         const head=el('div');head.style.cssText='position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;background:white;padding:12px 0';
         head.append(el('strong',label+' · '+items.length+'건'),button('닫기',()=>dlg.close()));
         dlg.setAttribute('aria-label',label);
-        dlg.append(head,el('p',repeat?'오늘 포함 최근 30일 중 동일 품목·원인이 3일 이상 발생한 경우':'표시면 교체 요청일로부터 14일 이상 경과한 미입고 건'));
+        dlg.append(head,el('p',label==='일신비츠온 납기 임박'?'오늘부터 3일 이내 납기인 출하요청 기준입니다. 출하 완료 여부는 반영하지 않습니다.':repeat?'오늘 포함 최근 30일 중 동일 품목·원인이 3일 이상 발생한 경우':'표시면 교체 요청일로부터 14일 이상 경과한 미입고 건'));
         if(!items.length)dlg.append(el('p','해당 내역이 없습니다.'));
         for(const item of items){
             const card=el('div');card.style.cssText='border-top:1px solid #dbe5f0;margin-top:12px;padding-top:12px';
@@ -482,6 +482,12 @@
             if(!allowed(key))continue;
             const items=dataState[key]==='ready'?workItems(filter==='repeat',today(),key==='defect'?defects:replacements):[];
             addCheck(key,label,()=>items.length,filter,items);
+        }
+        if(!$('tabShipmentBtn').hidden){
+            const due=window.gfsShipment?.dueSoon?.();
+            const b=button('',()=>{if(due?.ready)showWorkItems('일신비츠온 납기 임박',false,due.items)},'gd-work-action');
+            b.dataset.tone=due?.items?.length?'blue':'zero';b.disabled=!due?.ready;
+            b.append(el('span','일신비츠온 납기 임박','gd-work-label'),el('strong',due?.ready?fmt.format(due.items.length)+'건':due?.error?'조회 실패':'조회 중','gd-work-value'),el('span','›','gd-work-arrow'));work.append(b);
         }
         const hasWork=work.children.length>1;
         if(hasWork)work.append(el('small','항목 클릭 시 상세 내역 조회','gd-empty'));
