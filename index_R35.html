@@ -7759,4 +7759,14 @@ body :is(#defectForm,#replacementForm,#inventoryForm,#issueForm,#shipmentEditFor
 #gfsPortalHome .gd-memo-clear:disabled{opacity:.45;cursor:default}
 #gfsPortalHome .gd-home-memo [hidden]{display:none!important}
 @media screen and (max-width:767px){#gfsPortalHome .gd-memo-input{font-size:16px}#gfsPortalHome .gd-memo-clear{min-height:40px}}
+</style><style id="gfs-home-card-size-final">
+@media screen and (min-width:1024px){
+ #gfsPortalHome .gd-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-auto-rows:auto!important;align-items:stretch!important}
+ #gfsPortalHome .gd-grid>.gd-plan{grid-column:1/-1!important;grid-row:auto!important}
+ #gfsPortalHome .gd-grid .gd-mobile-work-group,#gfsPortalHome .gd-grid .gd-mobile-work-body{display:contents!important}
+ #gfsPortalHome .gd-grid .gd-mobile-work-toggle{display:none!important}
+ #gfsPortalHome .gd-grid :is(.gd-summary-card,.gd-work-check,.gd-home-memo){grid-column:span 1!important;grid-row:auto!important;min-width:0!important;min-height:0!important;height:auto!important;align-self:stretch!important;box-sizing:border-box!important}
+ #gfsPortalHome .gd-grid .gd-summary-card{display:flex!important;flex-direction:column!important;justify-content:flex-start!important}
+ #gfsPortalHome .gd-grid .gd-summary-card>.gd-defect-header,#gfsPortalHome .gd-grid .gd-summary-card>h4{min-height:0!important;align-self:auto!important}
+}
 </style></body></html>
