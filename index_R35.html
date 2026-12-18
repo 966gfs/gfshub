@@ -6507,7 +6507,7 @@ new MutationObserver(attach).observe(document.body,{childList:true,subtree:true}
 #viewShipment .shipment-top3 li{overflow-wrap:anywhere}
 </style>
 <link rel="stylesheet" href="./home-dashboard.css?v=20261210-home-layout1">
-<script src="./home-dashboard.js?v=20261218-four-columns"></script>
+<script src="./home-dashboard.js?v=20261218-clean-memo"></script>
 <style id="gfs-mobile-density-navigation">
 @media screen and (max-width:767px){
  .gfs-mobile-back{display:inline-grid;place-items:center;width:44px;min-width:44px;height:44px;padding:0;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#17385e;font-size:25px;font-weight:700;line-height:1}
@@ -7531,15 +7531,13 @@ body :is(#defectForm,#replacementForm,#inventoryForm,#issueForm,#shipmentEditFor
  #gfsPortalHome .gd-grid>.gd-mobile-compact.gd-mobile-expanded{grid-column:1/-1!important}
 }
 #gfsPortalHome .gd-home-memo{display:flex;flex-direction:column;gap:9px;padding:clamp(10px,1vw,16px);border:1px solid #d8e3ef;border-radius:14px;background:#fff;box-shadow:0 2px 8px #163b6510}
-#gfsPortalHome .gd-memo-header,#gfsPortalHome .gd-memo-heading,#gfsPortalHome .gd-memo-footer{display:flex;align-items:center;gap:8px;min-width:0}
-#gfsPortalHome .gd-memo-header,#gfsPortalHome .gd-memo-footer{justify-content:space-between;flex-wrap:wrap}
+#gfsPortalHome .gd-memo-header,#gfsPortalHome .gd-memo-heading{display:flex;align-items:center;gap:8px;min-width:0}
+#gfsPortalHome .gd-memo-header{justify-content:space-between;flex-wrap:wrap}
 #gfsPortalHome .gd-memo-heading h4{margin:0;font-size:18px;font-weight:700;color:#17385b}
 #gfsPortalHome .gd-memo-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#e8f0ff;color:#2459a7;font-size:20px;line-height:1}
-#gfsPortalHome .gd-memo-badge{display:inline-flex;align-items:center;max-width:100%;padding:4px 8px;border-radius:999px;background:#eef2f7;color:#475569;font-size:11px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
-#gfsPortalHome .gd-memo-badge[data-tone="ok"]{background:#e5f5eb;color:#17613a}
-#gfsPortalHome .gd-memo-badge[data-tone="warn"]{background:#fff0dc;color:#934810}
-#gfsPortalHome .gd-memo-badge[data-tone="busy"]{background:#e8f0ff;color:#2459a7}
-#gfsPortalHome .gd-memo-input{display:block;box-sizing:border-box;width:100%;flex:1;min-height:130px;resize:vertical;border:1px solid #cbd9e8;border-radius:9px;padding:10px;font:inherit;font-size:15px;line-height:1.65;background:#fbfdff;color:#17385b;white-space:pre-wrap;overflow-wrap:break-word}
+#gfsPortalHome .gd-home-memo .gd-memo-badge{display:none}
+#gfsPortalHome .gd-home-memo .gd-memo-badge[data-tone="warn"]{display:block;padding:6px 8px;border-radius:8px;background:#fff0dc;color:#934810;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+#gfsPortalHome .gd-memo-input{display:block;box-sizing:border-box;width:100%;flex:1 1 auto;min-height:150px;resize:vertical;border:1px solid #cbd9e8;border-radius:9px;padding:10px;font:inherit;font-size:15px;line-height:1.65;background:#fbfdff;color:#17385b;white-space:pre-wrap;overflow-wrap:break-word}
 #gfsPortalHome .gd-memo-input:focus{outline:2px solid #7ba8e8;outline-offset:1px;background:#fff}
 #gfsPortalHome .gd-memo-input[readonly]{background:#f4f6f9;color:#475569}
 #gfsPortalHome .gd-memo-hint,#gfsPortalHome .gd-home-memo .gd-memo-status{font-size:11px;color:#64748b;line-height:1.4}
