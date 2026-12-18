@@ -412,6 +412,41 @@
         if(hasWork)body.append(work);
         body.append(personalMemo());group.append(toggle,body);return group;
     }
+    function workItems(repeat,now,rows){
+        const time=Date.parse(now),groups=new Map(),items=[];
+        for(const r of rows){
+            const date=String(repeat?r.date:r.requestDate),ms=Date.parse(date);
+            if(!/^\d{4}-\d\d-\d\d$/.test(date)||!Number.isFinite(ms)||iso(ms)!==date)continue;
+            const age=(time-ms)/day;
+            if(!repeat){
+                if(r.received!==true&&age>=14)items.push({name:[r.erpCode,r.item].filter(Boolean).join(' ')||'품목 미등록',detail:'요청일 '+date+' · '+age+'일 경과 · 납기 '+(r.dueDate||'미등록'),age});
+                continue;
+            }
+            const name=String(r.itemType||'').trim(),cause=String(r.defectCause||'').trim();
+            if(age<0||age>=30||!name||!cause||!(Number(r.defectQty)>0))continue;
+            const key=JSON.stringify([name,cause.replace(/\s*,\s*/g,',')]);
+            if(!groups.has(key))groups.set(key,{name,cause,dates:new Set(),total:0});
+            const g=groups.get(key);g.dates.add(date);g.total+=Number(r.defectQty);
+        }
+        if(!repeat)return items.sort((a,b)=>b.age-a.age);
+        return [...groups.values()].filter(g=>g.dates.size>=3).sort((a,b)=>b.dates.size-a.dates.size||b.total-a.total)
+            .map(g=>({name:g.name,detail:g.cause+' · '+g.dates.size+'일 발생 · '+g.total+' EA\n'+[...g.dates].sort().join(', ')}));
+    }
+    function showWorkItems(label,repeat,items){
+        const dlg=el('dialog');
+        dlg.style.cssText='margin:auto;width:min(92vw,580px);max-height:80dvh;overflow:auto;border:1px solid #d8e3ef;border-radius:15px;padding:0 18px 16px;color:#17385b;background:white;overflow-wrap:anywhere';
+        const head=el('div');head.style.cssText='position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;background:white;padding:12px 0';
+        head.append(el('strong',label+' · '+items.length+'건'),button('닫기',()=>dlg.close()));
+        dlg.setAttribute('aria-label',label);
+        dlg.append(head,el('p',repeat?'오늘 포함 최근 30일 중 동일 품목·원인이 3일 이상 발생한 경우':'표시면 교체 요청일로부터 14일 이상 경과한 미입고 건'));
+        if(!items.length)dlg.append(el('p','해당 내역이 없습니다.'));
+        for(const item of items){
+            const card=el('div');card.style.cssText='border-top:1px solid #dbe5f0;margin-top:12px;padding-top:12px';
+            const info=el('p',item.detail);info.style.cssText='white-space:pre-line;font-size:14px;color:#475569;margin-top:5px';
+            card.append(el('strong',item.name),info);dlg.append(card);
+        }
+        dlg.onclose=()=>dlg.remove();document.body.append(dlg);dlg.showModal();
+    }
     function render() {
         if ($('gfsPortalHome').hidden) return;
         syncCalendar();
@@ -427,22 +462,25 @@
         }
         const work=el('section','','gd-panel gd-work-check');
         work.append(el('h4','업무 확인 사항'));
-        function addCheck(key,label,value,filter){
+        function addCheck(key,label,value,filter,items){
             if(!allowed(key))return;
             const ready=dataState[key]==='ready';
-            const b=button('',()=>{if(!allowed(key))return;window.switchTab?.(key);if(key==='replace'){resetReplacementFilter();$('replaceFilterReceipt').value=filter;renderReplacementTable()}else{issueReset();$('issueFilterInspection').value=filter;renderIssue()}},'gd-work-action');
+            const b=button('',()=>{if(!allowed(key))return;if(items)return showWorkItems(label,filter==="repeat",items);window.switchTab?.(key);if(key==='replace'){resetReplacementFilter();$('replaceFilterReceipt').value=filter;renderReplacementTable()}else{issueReset();$('issueFilterInspection').value=filter;renderIssue()}},'gd-work-action');
             const count=ready?value():null;
             const labelBox=el('span','','gd-work-label');labelBox.append(el('span',label));
             if(filter==='managedMissing')labelBox.append(el('small','2026.12.01 이후 요청 건'));
-            b.dataset.tone=count===0||count===null?'zero':filter==='late'?'danger':filter==='week'||filter==='today'?'blue':'warn';
+            b.dataset.tone=count===0||count===null?'zero':filter==='late'?'danger':'warn';
             const arrow=el('span','›','gd-work-arrow');arrow.setAttribute('aria-hidden','true');
             b.append(labelBox,el('strong',ready?fmt.format(count)+'건':statusText(key),'gd-work-value'),arrow);b.disabled=!ready;work.append(b);
         }
         addCheck('replace','제품 미입고',()=>replacements.filter(x=>x.received!==true).length,'pending');
         addCheck('issue','검정일 미등록',()=>issueRows.filter(gfsManagedInspectionMissing).length,'managedMissing');
         addCheck('replace','납기 경과·미입고',()=>replacements.filter(x=>x.received!==true&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.dueDate||''))&&x.dueDate<today()).length,'late');
-        addCheck('issue','금주 검정 예정',()=>issueRows.filter(x=>!gfsIssueSupply(x)&&gfsInspectionThisWeek(x.inspection)).length,'week');
-        addCheck('issue','금일 검정 예정',()=>issueRows.filter(x=>!gfsIssueSupply(x)&&x.inspection===today()).length,'today');
+        for(const [key,label,filter] of [['defect','반복 불량 발생','repeat'],['replace','장기 미입고','aged']]){
+            if(!allowed(key))continue;
+            const items=dataState[key]==='ready'?workItems(filter==='repeat',today(),key==='defect'?defects:replacements):[];
+            addCheck(key,label,()=>items.length,filter,items);
+        }
         addCheck('replace','납기 임박·미입고',()=>replacements.filter(gfsDueSoon).length,'soon');
         const hasWork=work.children.length>1;
         if(hasWork)work.append(el('small','항목 클릭 시 상세 내역 조회','gd-empty'));
