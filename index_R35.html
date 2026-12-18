@@ -530,7 +530,7 @@
                                 <option value="11">11월</option>
                                 <option value="12">12월</option>
                             </select>
-                            <select id="filterDefectCause" onchange="renderTable()" aria-label="불량 원인 필터" title="불량 원인 필터" class="px-3 py-2.5 border border-slate-300 rounded-xl text-sm bg-white font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs cursor-pointer" style="max-width:min(220px,80vw)">
+                            <select id="filterDefectCause" onchange="this.title=this.selectedOptions[0]?.textContent || '불량 원인 필터';renderTable()" aria-label="불량 원인 필터" title="불량 원인 필터" class="px-3 py-2.5 border border-slate-300 rounded-xl text-sm bg-white font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs cursor-pointer" style="max-width:min(340px,80vw)">
                                 <option value="">전체 불량 원인</option>
                             </select>
                         </div>
@@ -3354,12 +3354,12 @@ function renderCalcPresetsTable() {
         // ==========================================
         // TABLE RENDERING (년/월 필터 및 통계 연동)
         // ==========================================
-        // 불량 원인에 여러 항목이 입력된 경우 쉼표 기준으로 각각 조회합니다.
-        function gfsDefectCauseParts(value) {
-            return String(value ?? '').split(/[,，\n]+/).map(v=>v.trim()).filter(Boolean);
+        // 등록된 불량 원인 전체를 하나의 선택 항목으로 사용합니다.
+        function gfsDefectCauseValue(value) {
+            return String(value ?? '').trim();
         }
         function gfsDefectCauseKey(value) {
-            return 'cause:' + String(value ?? '').normalize('NFKC').toLocaleLowerCase('ko').replace(/\s+/g,' ').trim();
+            return 'cause:' + gfsDefectCauseValue(value);
         }
         function gfsUpdateDefectCauseFilter() {
             const select=document.getElementById('filterDefectCause');
@@ -3367,12 +3367,9 @@ function renderCalcPresetsTable() {
             const causes=new Map();
             let missing=false;
             for(const row of defects) {
-                const parts=gfsDefectCauseParts(row.defectCause);
-                if(!parts.length)missing=true;
-                for(const part of parts) {
-                    const key=gfsDefectCauseKey(part);
-                    if(!causes.has(key))causes.set(key,part);
-                }
+                const cause=gfsDefectCauseValue(row.defectCause);
+                if(!cause){missing=true;continue;}
+                causes.set(gfsDefectCauseKey(cause),cause);
             }
             const options=[...causes].sort((a,b)=>a[1].localeCompare(b[1],'ko'));
             if(missing)options.push(['missing:','미등록']);
@@ -3381,6 +3378,7 @@ function renderCalcPresetsTable() {
             const selected=select.value;
             select.replaceChildren(new Option('전체 불량 원인',''), ...options.map(([key,label])=>new Option(label,key)));
             select.value=options.some(([key])=>key===selected)?selected:'';
+            select.title=select.selectedOptions[0]?.textContent || '불량 원인 필터';
             select.dataset.optionsSignature=signature;
         }
 
@@ -3392,8 +3390,8 @@ function renderCalcPresetsTable() {
 
             return defects.filter(item => {
                 if(filterCause) {
-                    const parts=gfsDefectCauseParts(item.defectCause);
-                    if(filterCause==='missing:' ? parts.length>0 : !parts.some(p=>gfsDefectCauseKey(p)===filterCause))return false;
+                    const cause=gfsDefectCauseValue(item.defectCause);
+                    if(filterCause==='missing:' ? !!cause : gfsDefectCauseKey(cause)!==filterCause)return false;
                 }
                 
                 // 1. 년도 필터
