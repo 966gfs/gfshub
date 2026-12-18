@@ -333,19 +333,16 @@
         field.wrap='soft';field.setAttribute('enterkeyhint','enter');
         field.style.whiteSpace='pre-wrap';field.style.overflowWrap='break-word';
         field.setAttribute('aria-label','공용 업무 메모');
-        const hint=el('small','Enter로 줄바꿈 · 자동저장','gd-memo-hint');
-        hint.id='gfs-memo-linebreak-hint';field.setAttribute('aria-describedby',hint.id);
         const status=el('small','클라우드 연결 대기','gd-memo-badge');
-        status.setAttribute('role','status');status.setAttribute('aria-live','polite');header.append(status);
+        status.setAttribute('role','status');status.setAttribute('aria-live','polite');
         const clearButton=button('메모 지우기',()=>{
             if(field.readOnly||!field.value)return;
             if(!confirm('공용 메모 내용을 모두 지울까요?'))return;
             field.value='';field.dispatchEvent(new Event('input',{bubbles:true}));
             clearTimeout(timer);save();
         },'gd-memo-clear');
-        clearButton.disabled=true;
+        clearButton.disabled=true;header.append(clearButton);
         const syncClear=()=>{clearButton.disabled=field.readOnly||!field.value;};
-        const meta=el('small','','gd-memo-status');
         const retry=button('다시 연결',()=>connect(),'gd-button');retry.hidden=true;
         let ref=null,unsubscribe=null,ready=false,dirty=false,saving=false,base='',revision=0,timer=null,conflict=false;
         let approvedUid=null;
@@ -355,7 +352,7 @@
             if(!field.readOnly&&status.textContent==='공용 메모 · 조회 전용')status.textContent='공용 메모 · 자동저장';
         };
         const connect=()=>{if(unsubscribe)unsubscribe();ready=false;permission();try{
-            if(!firebase.auth().currentUser){field.value='';meta.textContent='';status.textContent='로그인 후 공용 메모를 조회할 수 있습니다.';retry.hidden=true;return;}
+            if(!firebase.auth().currentUser){field.value='';status.textContent='로그인 후 공용 메모를 조회할 수 있습니다.';retry.hidden=true;return;}
             ref=firebase.firestore().collection('gfs_home_memos').doc('shared');
             unsubscribe=ref.onSnapshot({includeMetadataChanges:true},snap=>{
                 if(snap.metadata.hasPendingWrites||snap.metadata.fromCache)return;
@@ -364,7 +361,6 @@
                 if(!dirty&&!saving){field.value=incoming;base=incoming;revision=rev;}
                 ready=true;retry.hidden=true;permission();
                 if(!dirty&&!saving)status.textContent=operator()?'공용 메모 · 자동저장':'공용 메모 · 조회 전용';
-                meta.textContent=d.updatedAt?.toDate?('최종 수정: '+d.updatedAt.toDate().toLocaleString('ko-KR')+' · '+(d.updatedByName||'회원')):'';
             },e=>{ready=false;permission();status.textContent=e.code==='permission-denied'?'공용 메모 접근 권한 확인 필요 · 승인 상태 및 Firebase 규칙 확인':'공용 메모 연결 실패 · '+(e.code||'연결 오류');retry.hidden=false;});
         }catch(_){status.textContent='클라우드 연결 대기';retry.hidden=false;}};
         retry.onclick=()=>{if(dirty&&!confirm('저장되지 않은 입력을 버리고 최신 메모를 불러올까요?'))return;dirty=false;conflict=false;clearTimeout(timer);connect();};
@@ -388,14 +384,13 @@
         }
         field.addEventListener('input',()=>{syncClear();dirty=true;status.textContent='저장 대기…';clearTimeout(timer);timer=setTimeout(save,700);});
         field.addEventListener('blur',()=>{clearTimeout(timer);save();});
-        const footer=el('div','','gd-memo-footer');footer.append(hint,clearButton);
-        node.append(header,field,footer,meta,retry);memoPanel=node;
+        node.append(header,field,status,retry);memoPanel=node;
         const statusObserver=new MutationObserver(()=>{
             const t=status.textContent;
-            status.dataset.tone=/실패|충돌|권한|확인 필요/.test(t)?'warn':/저장 완료|자동저장$/.test(t)?'ok':/저장 중|저장 대기/.test(t)?'busy':'muted';
+            status.dataset.tone=/실패|충돌|권한|확인 필요|로그인|연결 대기/.test(t)?'warn':/저장 완료|자동저장$/.test(t)?'ok':/저장 중|저장 대기/.test(t)?'busy':'muted';
         });statusObserver.observe(status,{childList:true,characterData:true,subtree:true});
         let lastUser=null;
-        setInterval(()=>{try{const uid=firebase.auth().currentUser?.uid||'';if(uid!==lastUser){if(lastUser!==null){clearTimeout(timer);dirty=false;conflict=false;field.value='';meta.textContent='';base='';revision=0;}lastUser=uid;approvedUid=null;if(uid)firebase.firestore().collection('gfs_users').doc(uid).get({source:'server'}).then(s=>{const p=s.data()||{};if(firebase.auth().currentUser?.uid===uid&&p.active===true&&['admin','editor'].includes(p.role))approvedUid=uid;permission();}).catch(()=>{});if(!dirty&&!saving)connect();}permission();}catch(_){}},1000);
+        setInterval(()=>{try{const uid=firebase.auth().currentUser?.uid||'';if(uid!==lastUser){if(lastUser!==null){clearTimeout(timer);dirty=false;conflict=false;field.value='';base='';revision=0;}lastUser=uid;approvedUid=null;if(uid)firebase.firestore().collection('gfs_users').doc(uid).get({source:'server'}).then(s=>{const p=s.data()||{};if(firebase.auth().currentUser?.uid===uid&&p.active===true&&['admin','editor'].includes(p.role))approvedUid=uid;permission();}).catch(()=>{});if(!dirty&&!saving)connect();}permission();}catch(_){}},1000);
         connect();return node;
     }
     function render() {
