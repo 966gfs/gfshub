@@ -483,7 +483,6 @@
             const items=dataState[key]==='ready'?workItems(filter==='repeat',today(),key==='defect'?defects:replacements):[];
             addCheck(key,label,()=>items.length,filter,items);
         }
-        addCheck('replace','납기 임박·미입고',()=>replacements.filter(gfsDueSoon).length,'soon');
         const hasWork=work.children.length>1;
         if(hasWork)work.append(el('small','항목 클릭 시 상세 내역 조회','gd-empty'));
         for(const node of content){
