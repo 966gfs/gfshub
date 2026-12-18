@@ -439,7 +439,6 @@
         '검정일 미등록':'2026년 12월 1일 이후 요청 건 중 검정일이 등록되지 않은 건입니다.',
         '납기 경과·미입고':'납기일이 지났고 아직 입고되지 않은 표시면 교체 건입니다.',
         '반복 불량 발생':'최근 30일 중 동일 품목·원인이 3일 이상 발생한 경우입니다.',
-        '장기 미입고':'표시면 교체 요청 후 14일 이상 입고되지 않은 건입니다.',
         '일신비츠온 납기 임박':'오늘부터 3일 이내 납기인 출하요청입니다. 출하 완료 여부는 반영하지 않습니다.'
     };
     function showWorkItems(label,repeat,items,navigate,count=items.length){
@@ -490,7 +489,7 @@
         addCheck('replace','제품 미입고',()=>replacements.filter(x=>x.received!==true).length,'pending');
         addCheck('issue','검정일 미등록',()=>issueRows.filter(gfsManagedInspectionMissing).length,'managedMissing');
         addCheck('replace','납기 경과·미입고',()=>replacements.filter(x=>x.received!==true&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.dueDate||''))&&x.dueDate<today()).length,'late');
-        for(const [key,label,filter] of [['defect','반복 불량 발생','repeat'],['replace','장기 미입고','aged']]){
+        for(const [key,label,filter] of [['defect','반복 불량 발생','repeat']]){
             if(!allowed(key))continue;
             const items=dataState[key]==='ready'?workItems(filter==='repeat',today(),key==='defect'?defects:replacements):[];
             addCheck(key,label,()=>items.length,filter,items);
