@@ -434,14 +434,26 @@
         return [...groups.values()].filter(g=>g.dates.size>=3).sort((a,b)=>b.dates.size-a.dates.size||b.total-a.total)
             .map(g=>({name:g.name,detail:g.cause+' · '+g.dates.size+'일 발생 · '+g.total+' EA\n'+[...g.dates].sort().join(', ')}));
     }
-    function showWorkItems(label,repeat,items){
+    const workDescriptions={
+        '제품 미입고':'표시면 교체 요청 중 입고 완료로 표시되지 않은 건입니다.',
+        '검정일 미등록':'2026년 12월 1일 이후 요청 건 중 검정일이 등록되지 않은 건입니다.',
+        '납기 경과·미입고':'납기일이 지났고 아직 입고되지 않은 표시면 교체 건입니다.',
+        '반복 불량 발생':'최근 30일 중 동일 품목·원인이 3일 이상 발생한 경우입니다.',
+        '장기 미입고':'표시면 교체 요청 후 14일 이상 입고되지 않은 건입니다.',
+        '일신비츠온 납기 임박':'오늘부터 3일 이내 납기인 출하요청입니다. 출하 완료 여부는 반영하지 않습니다.'
+    };
+    function showWorkItems(label,repeat,items,navigate,count=items.length){
         const dlg=el('dialog');
         dlg.style.cssText='margin:auto;width:min(92vw,580px);max-height:80dvh;overflow:auto;border:1px solid #d8e3ef;border-radius:15px;padding:0 18px 16px;color:#17385b;background:white;overflow-wrap:anywhere';
         const head=el('div');head.style.cssText='position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;background:white;padding:12px 0';
-        head.append(el('strong',label+' · '+items.length+'건'),button('닫기',()=>dlg.close()));
+        head.append(el('strong',label+' · '+count+'건'),button('닫기',()=>dlg.close()));
         dlg.setAttribute('aria-label',label);
-        dlg.append(head,el('p',label==='일신비츠온 납기 임박'?'오늘부터 3일 이내 납기인 출하요청 기준입니다. 출하 완료 여부는 반영하지 않습니다.':repeat?'오늘 포함 최근 30일 중 동일 품목·원인이 3일 이상 발생한 경우':'표시면 교체 요청일로부터 14일 이상 경과한 미입고 건'));
-        if(!items.length)dlg.append(el('p','해당 내역이 없습니다.'));
+        dlg.append(head,el('p',workDescriptions[label]||'해당 업무의 등록 내역입니다.'));
+        if(navigate){
+            const link=button('상세 내역 보기',()=>{dlg.close();navigate()});
+            link.style.cssText='margin-top:12px;padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;color:#17385b';dlg.append(link);
+        }
+        if(!navigate&&!items.length)dlg.append(el('p','해당 내역이 없습니다.'));
         for(const item of items){
             const card=el('div');card.style.cssText='border-top:1px solid #dbe5f0;margin-top:12px;padding-top:12px';
             const info=el('p',item.detail);info.style.cssText='white-space:pre-line;font-size:14px;color:#475569;margin-top:5px';
@@ -467,7 +479,7 @@
         function addCheck(key,label,value,filter,items){
             if(!allowed(key))return;
             const ready=dataState[key]==='ready';
-            const b=button('',()=>{if(!allowed(key))return;if(items)return showWorkItems(label,filter==="repeat",items);window.switchTab?.(key);if(key==='replace'){resetReplacementFilter();$('replaceFilterReceipt').value=filter;renderReplacementTable()}else{issueReset();$('issueFilterInspection').value=filter;renderIssue()}},'gd-work-action');
+            const b=button('',()=>{if(!allowed(key))return;if(items)return showWorkItems(label,filter==="repeat",items);return showWorkItems(label,false,[],()=>{window.switchTab?.(key);if(key==='replace'){resetReplacementFilter();$('replaceFilterReceipt').value=filter;renderReplacementTable()}else{issueReset();$('issueFilterInspection').value=filter;renderIssue()}},value())},'gd-work-action');
             const count=ready?value():null;
             const labelBox=el('span','','gd-work-label');labelBox.append(el('span',label));
             if(filter==='managedMissing')labelBox.append(el('small','2026.12.01 이후 요청 건'));
