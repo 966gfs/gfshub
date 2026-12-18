@@ -444,8 +444,8 @@
             toggle.setAttribute('aria-expanded',String(expanded));hint.textContent=expanded?'접기 ▴':'상세 보기 ▾';
             toggle.append(el('span',title),el('strong',value),hint);node.prepend(toggle);
         }
-        if(hasWork){const row=el('div','','gd-work-memo-row');row.append(work,personalMemo());content.push(row);}
-        else content.push(personalMemo());
+        if(hasWork)content.push(work);
+        content.push(personalMemo());
         const active=document.activeElement, memoFocused=active===memoPanel.querySelector('textarea');
         const start=memoFocused?active.selectionStart:0,end=memoFocused?active.selectionEnd:0;
         panels.replaceChildren(...content);
