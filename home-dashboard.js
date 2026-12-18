@@ -333,43 +333,25 @@
         field.wrap='soft';field.setAttribute('enterkeyhint','enter');
         field.style.whiteSpace='pre-wrap';field.style.overflowWrap='break-word';
         field.setAttribute('aria-label','공용 업무 메모');
-        const hint=el('small','Enter로 줄바꿈 · 줄 선택 후 목록 편집','gd-memo-hint');
+        const hint=el('small','Enter로 줄바꿈 · 자동저장','gd-memo-hint');
         hint.id='gfs-memo-linebreak-hint';field.setAttribute('aria-describedby',hint.id);
         const status=el('small','클라우드 연결 대기','gd-memo-badge');
         status.setAttribute('role','status');status.setAttribute('aria-live','polite');header.append(status);
-        const toolbar=el('div','','gd-memo-toolbar');toolbar.setAttribute('role','group');toolbar.setAttribute('aria-label','메모 줄 편집');
-        const count=el('small','','gd-memo-count');
-        const updateCount=()=>{count.textContent=field.value.length.toLocaleString('ko-KR')+' / 10,000';};
-        const editLine=(kind)=>{
-            if(field.readOnly)return;
-            const start=field.selectionStart,end=field.selectionEnd;
-            const from=start===0?0:field.value.lastIndexOf('\n',start-1)+1;
-            const stop=field.value.indexOf('\n',end>start&&field.value[end-1]==='\n'?end-1:end);
-            const to=stop<0?field.value.length:stop;
-            const lines=field.value.slice(from,to).split('\n');
-            const mapped=lines.map(line=>{
-                if(kind==='done'){
-                    if(line.startsWith('□ '))return '☑ '+line.slice(2);
-                    if(line.startsWith('☑ '))return '□ '+line.slice(2);
-                    return '☑ '+line.replace(/^• /,'');
-                }
-                return (kind==='bullet'?'• ':'□ ')+line.replace(/^(?:• |□ |☑ )/,'');
-            }).join('\n');
-            if(field.value.length-(to-from)+mapped.length>field.maxLength)return;
-            field.setRangeText(mapped,from,to,'end');
-            field.dispatchEvent(new Event('input',{bubbles:true}));field.focus();
-        };
-        const tools=[['• 목록','bullet','선택한 줄에 글머리 추가'],['□ 할 일','task','선택한 줄에 할 일 표시'],['☑ 완료 전환','done','선택한 줄의 완료 표시 전환']].map(([label,kind,tip])=>{
-            const b=button(label,()=>editLine(kind),'gd-memo-tool');b.type='button';b.title=tip;
-            b.addEventListener('mousedown',e=>e.preventDefault());toolbar.append(b);return b;
-        });
+        const clearButton=button('메모 지우기',()=>{
+            if(field.readOnly||!field.value)return;
+            if(!confirm('공용 메모 내용을 모두 지울까요?'))return;
+            field.value='';field.dispatchEvent(new Event('input',{bubbles:true}));
+            clearTimeout(timer);save();
+        },'gd-memo-clear');
+        clearButton.disabled=true;
+        const syncClear=()=>{clearButton.disabled=field.readOnly||!field.value;};
         const meta=el('small','','gd-memo-status');
         const retry=button('다시 연결',()=>connect(),'gd-button');retry.hidden=true;
         let ref=null,unsubscribe=null,ready=false,dirty=false,saving=false,base='',revision=0,timer=null,conflict=false;
         let approvedUid=null;
         const operator=()=>{try{return !!approvedUid&&firebase.auth().currentUser?.uid===approvedUid;}catch(_){return false;}};
         const permission=()=>{field.readOnly=!ready||!operator()||conflict;
-            tools.forEach(b=>b.disabled=field.readOnly);updateCount();
+            syncClear();
             if(!field.readOnly&&status.textContent==='공용 메모 · 조회 전용')status.textContent='공용 메모 · 자동저장';
         };
         const connect=()=>{if(unsubscribe)unsubscribe();ready=false;permission();try{
@@ -404,10 +386,10 @@
             }catch(e){conflict=e.message==='memo-conflict';status.textContent=conflict?'동시 수정 충돌 · 입력을 복사 후 다시 연결하세요':'저장 실패 · 입력 내용 유지';retry.hidden=false;}
             finally{saving=false;permission();if(dirty&&!conflict&&field.value!==value)timer=setTimeout(save,700);}
         }
-        field.addEventListener('input',()=>{updateCount();dirty=true;status.textContent='저장 대기…';clearTimeout(timer);timer=setTimeout(save,700);});
+        field.addEventListener('input',()=>{syncClear();dirty=true;status.textContent='저장 대기…';clearTimeout(timer);timer=setTimeout(save,700);});
         field.addEventListener('blur',()=>{clearTimeout(timer);save();});
-        const footer=el('div','','gd-memo-footer');footer.append(hint,count);
-        node.append(header,toolbar,field,footer,meta,retry);updateCount();memoPanel=node;
+        const footer=el('div','','gd-memo-footer');footer.append(hint,clearButton);
+        node.append(header,field,footer,meta,retry);memoPanel=node;
         const statusObserver=new MutationObserver(()=>{
             const t=status.textContent;
             status.dataset.tone=/실패|충돌|권한|확인 필요/.test(t)?'warn':/저장 완료|자동저장$/.test(t)?'ok':/저장 중|저장 대기/.test(t)?'busy':'muted';
@@ -448,10 +430,11 @@
         addCheck('issue','금주 검정 예정',()=>issueRows.filter(x=>!gfsIssueSupply(x)&&gfsInspectionThisWeek(x.inspection)).length,'week');
         addCheck('issue','금일 검정 예정',()=>issueRows.filter(x=>!gfsIssueSupply(x)&&x.inspection===today()).length,'today');
         addCheck('replace','납기 임박·미입고',()=>replacements.filter(gfsDueSoon).length,'soon');
-        if(work.children.length>1){work.append(el('small','항목 클릭 시 상세 내역 조회','gd-empty'));content.push(work);}
+        const hasWork=work.children.length>1;
+        if(hasWork)work.append(el('small','항목 클릭 시 상세 내역 조회','gd-empty'));
         for(const node of content){
             const kind=node.classList.contains('gd-trend')?'trend':node.classList.contains('gd-use')?'use':node.classList.contains('gd-work-check')?'work':null;
-            if(!kind)continue;
+            if(!kind||kind==='work')continue;
             const title={trend:'연간 불량 현황',use:'표시면 재사용 가능 재고',work:'업무 확인 사항'}[kind];
             const value=kind==='trend'?(node.querySelector('.gd-summary-ring-label')?.textContent||node.querySelector('.gd-empty')?.textContent||'조회 중'):kind==='use'?(node.querySelector('.gd-stock-total strong')?.textContent||node.querySelector('.gd-empty')?.textContent||'조회 중'):'상세 확인';
             const toggle=button('',()=>{const expanded=node.classList.toggle('gd-mobile-expanded');toggle.setAttribute('aria-expanded',String(expanded));hint.textContent=expanded?'접기 ▴':'상세 보기 ▾';},'gd-mobile-summary-toggle');
@@ -461,7 +444,8 @@
             toggle.setAttribute('aria-expanded',String(expanded));hint.textContent=expanded?'접기 ▴':'상세 보기 ▾';
             toggle.append(el('span',title),el('strong',value),hint);node.prepend(toggle);
         }
-        content.push(personalMemo());
+        if(hasWork){const row=el('div','','gd-work-memo-row');row.append(work,personalMemo());content.push(row);}
+        else content.push(personalMemo());
         const active=document.activeElement, memoFocused=active===memoPanel.querySelector('textarea');
         const start=memoFocused?active.selectionStart:0,end=memoFocused?active.selectionEnd:0;
         panels.replaceChildren(...content);
