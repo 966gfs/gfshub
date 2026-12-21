@@ -71,6 +71,15 @@
                     month.weeks.push({label:'W'+String(sourceWeek-gap+missing).padStart(2,'0'),days});
                 }
             }
+            // Rows belong to this week until the next week or month heading.
+            // Keep empty rows inside the week so slot identifiers stay stable.
+            let end=index+1;
+            while(end<rows.length && !/^W\s*\d+$/i.test(get(rows[end],1)) &&
+                !(get(rows[end],1)===year+'년' && /^\d{1,2}월$/.test(get(rows[end],2)))) end++;
+            let slotCount=end-index-1;
+            while(slotCount>0 && !dateColumns.some((column,weekday)=>weekday>0&&weekday<6&&
+                [column,column+1,...(compact?[]:[column+2])].some(c=>get(rows[index+slotCount],c)))) slotCount--;
+            slotCount=Math.max(4,slotCount);
             const days = dateColumns.map((column,weekday) => {
                 const date = new Date(month.start+(month.weeks.length*7+weekday)*DAY);
                 const iso = date.toISOString().slice(0,10);
@@ -81,7 +90,7 @@
                 const weekend = weekday===0 || weekday===6;
                 const outside = date.getUTCMonth()+1!==month.number;
                 const notes = [written[2],...(!weekend?(compact?[get(row,column+1)]:[get(row,column+1),get(row,column+2)]):[])].filter(Boolean);
-                const slots = Array.from({length:4},(_,slot) => {
+                const slots = Array.from({length:slotCount},(_,slot) => {
                     if (weekend) return null;
                     const sourceRow = rows[index+1+slot];
                     let name = get(sourceRow,column+1), quantityLabel = compact ? '' : get(sourceRow,column+2);
