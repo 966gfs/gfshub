@@ -359,7 +359,22 @@
 #viewCalc .gfs-sticky-table-wrap:has(#pcHistoryTable),#viewCalc div:has(> #pcHistoryTable){height:auto!important;max-height:560px!important;overflow:auto!important}
 </style><style>
 html body:not(.gfs-layout-admin) :is(details.r15-settings,button[onclick*="openSettingsModal"],button[onclick*="openDbConfigModal"],#settingsModal,#dbConfigModal,#gfsAnalysis,#r35Dialog,#gfsPermissionMenu){display:none!important}
-</style></head>
+</style><meta name="gfs-release" content="1.0.1-20261221">
+<style>
+#gfsUpdateBanner{display:none}
+@media screen and (max-width:767px){
+ #gfsUpdateBanner:not([hidden]){display:flex;position:fixed;z-index:10000;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));align-items:center;gap:8px;padding:10px;border-radius:12px;background:#172033;color:white;box-shadow:0 4px 18px #0003;font-family:inherit}
+ #gfsUpdateBanner .gfs-update-icon{font-size:21px;color:#60a5fa;flex:none}
+ #gfsUpdateBanner .gfs-update-copy{flex:1;min-width:0;line-height:1.35}
+ #gfsUpdateBanner strong,#gfsUpdateBanner small{display:block}
+ #gfsUpdateBanner strong{font-size:14px}
+ #gfsUpdateBanner small{font-size:11px;color:#cbd5e1}
+ #gfsUpdateBanner button{border:0;border-radius:8px;min-height:36px;cursor:pointer;flex:none}
+ #gfsUpdateBanner .gfs-update-go{background:#2563eb;color:white;padding:6px 10px;font-weight:700;font-size:13px}
+ #gfsUpdateBanner .gfs-update-close{background:transparent;color:#cbd5e1;font-size:19px;width:28px}
+}
+</style>
+</head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
     <!-- Header Navigation -->
@@ -7794,4 +7809,45 @@ body :is(#defectForm,#replacementForm,#inventoryForm,#issueForm,#shipmentEditFor
  #gfsPortalHome .gd-grid .gd-summary-card{display:flex!important;flex-direction:column!important;justify-content:flex-start!important}
  #gfsPortalHome .gd-grid .gd-summary-card>.gd-defect-header,#gfsPortalHome .gd-grid .gd-summary-card>h4{min-height:0!important;align-self:auto!important}
 }
-</style></body></html>
+</style><aside id="gfsUpdateBanner" hidden role="status" aria-live="polite">
+ <span class="gfs-update-icon" aria-hidden="true">↻</span>
+ <div class="gfs-update-copy"><strong>새 업데이트가 배포됐습니다</strong><small id="gfsUpdateVersion">최신 버전을 적용하려면 새로고침해 주세요.</small></div>
+ <button type="button" class="gfs-update-go">지금 새로고침</button>
+ <button type="button" class="gfs-update-close" aria-label="업데이트 알림 닫기">×</button>
+</aside>
+<script id="gfs-update-check">
+(()=>{ 'use strict';
+ const banner=document.getElementById('gfsUpdateBanner'),release=document.querySelector('meta[name="gfs-release"]')?.content||'';
+ let baseline=null,latest='',dismissed='',busy=false;
+ const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return (h>>>0).toString(16)};
+ async function read(url){
+  const u=new URL(url,location.href);u.searchParams.set('_gfs_check',Date.now());
+  const r=await fetch(u,{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(15000)});
+  if(!r.ok)throw Error('update check');return r.text();
+ }
+ async function check(){
+  if(busy||document.visibilityState==='hidden')return;
+  busy=true;
+  try{
+   const html=await read(location.pathname),doc=new DOMParser().parseFromString(html,'text/html');
+   const remote=doc.querySelector('meta[name="gfs-release"]')?.content||'';
+   const urls=[...new Set([...doc.querySelectorAll('script[src],link[rel="stylesheet"][href]')].map(n=>n.getAttribute('src')||n.getAttribute('href')).filter(v=>v&&v.startsWith('./')&&!v.includes('/vendor/')).map(v=>new URL(v,location.href).href))];
+   const assets=await Promise.all(urls.map(async u=>u+'#'+hash(await read(u))));
+   const fingerprint=hash(html+'\n'+assets.join('\n'));
+   if(baseline===null)baseline=fingerprint;
+   if(remote!==release||fingerprint!==baseline){
+    latest=fingerprint;
+    banner.querySelector('small').textContent=remote&&remote!==release?'최신 버전 v'+remote.split('-')[0]+' · 새로고침해 주세요.':'최신 업데이트 적용을 위해 새로고침해 주세요.';
+    banner.hidden=latest===dismissed;
+   }
+  }catch(_){ /* Offline or a deployment in progress: retry later. */ }
+  finally{busy=false}
+ }
+ banner.querySelector('.gfs-update-close').onclick=()=>{dismissed=latest;banner.hidden=true};
+ banner.querySelector('.gfs-update-go').onclick=()=>{const u=new URL(location.href);u.searchParams.set('update',Date.now());location.assign(u.href)};
+ window.addEventListener('online',check);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)void check()});
+ window.addEventListener('load',()=>{void check();setInterval(check,300000)},{once:true});
+})();
+</script>
+</body></html>
