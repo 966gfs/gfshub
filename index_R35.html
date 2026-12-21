@@ -7847,7 +7847,10 @@ body :is(#defectForm,#replacementForm,#inventoryForm,#issueForm,#shipmentEditFor
  banner.querySelector('.gfs-update-go').onclick=()=>{const u=new URL(location.href);u.searchParams.set('update',Date.now());location.assign(u.href)};
  window.addEventListener('online',check);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void check()});
- window.addEventListener('load',()=>{void check();setInterval(check,300000)},{once:true});
+ window.addEventListener('pageshow',check);
+ window.addEventListener('focus',check);
+ if(document.readyState==='complete')void check();
+ else window.addEventListener('load',check,{once:true});
 })();
 </script>
 </body></html>
