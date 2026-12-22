@@ -509,6 +509,7 @@
             b.dataset.tone=due?.items?.length?'blue':'zero';b.disabled=!due?.ready;
             b.append(el('span','일신비츠온 납기 임박','gd-work-label'),el('strong',due?.ready?fmt.format(due.items.length)+'건':due?.error?'조회 실패':'조회 중','gd-work-value'),el('span','›','gd-work-arrow'));work.append(b);
         }
+        const hasWork=work.children.length>1;
         for(const node of content){
             const kind=node.classList.contains('gd-trend')?'trend':node.classList.contains('gd-use')?'use':node.classList.contains('gd-work-check')?'work':null;
             if(!kind||kind==='work')continue;
