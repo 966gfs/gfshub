@@ -482,7 +482,12 @@
         function addCheck(key,label,value,filter,items){
             if(!allowed(key))return;
             const ready=dataState[key]==='ready';
-            const b=button('',()=>{if(!allowed(key))return;if(items)return showWorkItems(label,filter==="repeat",items);return showWorkItems(label,false,[],()=>{window.switchTab?.(key);if(key==='replace'){resetReplacementFilter();$('replaceFilterReceipt').value=filter;renderReplacementTable()}else{issueReset();$('issueFilterInspection').value=filter;renderIssue()}},value())},'gd-work-action');
+            const b=button('',()=>{if(!allowed(key))return;
+                if(items)return showWorkItems(label,filter==="repeat",items,()=>window.switchTab?.(key));
+                window.switchTab?.(key);
+                if(key==='replace'){resetReplacementFilter();$('replaceFilterReceipt').value=filter;renderReplacementTable()}
+                else{issueReset();$('issueFilterInspection').value=filter;renderIssue()}
+            },'gd-work-action');
             const count=ready?value():null;
             const labelBox=el('span','','gd-work-label');labelBox.append(el('span',label));
             if(filter==='managedMissing')labelBox.append(el('small','2026.12.01 이후 요청 건'));
@@ -500,7 +505,7 @@
         }
         if(!$('tabShipmentBtn').hidden){
             const due=window.gfsShipment?.dueSoon?.();
-            const b=button('',()=>{if(due?.ready)showWorkItems('일신비츠온 납기 임박',false,due.items)},'gd-work-action');
+            const b=button('',()=>{if(due?.ready)showWorkItems('일신비츠온 납기 임박',false,due.items,()=>window.switchTab?.('shipment'))},'gd-work-action');
             b.dataset.tone=due?.items?.length?'blue':'zero';b.disabled=!due?.ready;
             b.append(el('span','일신비츠온 납기 임박','gd-work-label'),el('strong',due?.ready?fmt.format(due.items.length)+'건':due?.error?'조회 실패':'조회 중','gd-work-value'),el('span','›','gd-work-arrow'));work.append(b);
         }
