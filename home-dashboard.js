@@ -138,7 +138,7 @@
                 for (const item of items) {
                     const card=el('div','','gd-plan-item'+(item.done?' gd-done':''));
                     card.style.cssText='display:block;padding:3px 6px;margin-top:3px;line-height:1.25';
-                    card.append(el('strong',item.name),document.createTextNode(' · '+item.quantityLabel+' · '+(item.done?'✓ 제작 완료':'제작 예정')));
+                    card.append(el('strong',item.name),el('small',' · '+item.quantityLabel+' · '+(item.done?'✓ 제작 완료':'제작 예정')));
                     column.append(card);
                 }
             }
