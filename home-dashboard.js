@@ -358,7 +358,6 @@
             if(!field.readOnly&&status.textContent==='공용 메모 · 조회 전용')status.textContent='공용 메모 · 자동저장';
         };
         const connect=()=>{if(unsubscribe)unsubscribe();ready=false;permission();try{
-            if(!firebase.auth().currentUser){field.value='';status.textContent='로그인 후 공용 메모를 조회할 수 있습니다.';retry.hidden=true;return;}
             ref=firebase.firestore().collection('gfs_home_memos').doc('shared');
             unsubscribe=ref.onSnapshot({includeMetadataChanges:true},snap=>{
                 if(snap.metadata.hasPendingWrites||snap.metadata.fromCache)return;
