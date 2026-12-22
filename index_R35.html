@@ -374,7 +374,15 @@ html body:not(.gfs-layout-admin) :is(details.r15-settings,button[onclick*="openS
  #gfsUpdateBanner .gfs-update-close{background:transparent;color:#cbd5e1;font-size:19px;width:28px}
 }
 </style>
-</head>
+<style>
+.gfs-shared-request[hidden]{display:none!important}
+.gfs-shared-request{border:1px solid #cbdcf0;background:#f2f7ff;border-radius:12px;padding:10px 12px}
+.gfs-shared-request-label{display:flex;align-items:flex-start;gap:10px;cursor:pointer;color:#23446b}
+.gfs-shared-request-label input{width:17px;height:17px;flex:none;accent-color:#2563eb;margin-top:2px}
+.gfs-shared-request-label strong{display:block;font-size:13px;font-weight:700;line-height:1.45}
+.gfs-shared-request-label small{display:block;font-size:11px;line-height:1.5;color:#526782;margin-top:3px;overflow-wrap:anywhere}
+@media(max-width:767px){.gfs-shared-request-label{min-height:36px;align-items:center}.gfs-shared-request-label strong{font-size:14px}.gfs-shared-request-label small{font-size:12px}}
+</style></head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
     <!-- Header Navigation -->
@@ -1284,6 +1292,13 @@ html body:not(.gfs-layout-admin) :is(details.r15-settings,button[onclick*="openS
                     </div>
                 </div>
 
+                <div id="replaceSharedRequestOption" hidden class="gfs-shared-request">
+                    <label class="gfs-shared-request-label">
+                        <input type="checkbox" id="replaceSharedRequestCheck">
+                        <span><strong>동일 현장에도 출고이동요청번호 적용</strong>
+                        <small id="replaceSharedRequestHint"></small></span>
+                    </label>
+                </div>
                 <!-- 2. 교체 요청 품목 누적 테이블 섹션 -->
                 <div class="space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -4293,6 +4308,21 @@ function renderTable() {
             if (stockEl) stockEl.innerText = stockUsedQty.toLocaleString();
         }
 
+        function replacementSharedTargets(){
+            const id=document.getElementById('replaceEditId').value;
+            const site=document.getElementById('replaceFormSiteName').value.trim();
+            const date=document.getElementById('replaceFormDate').value;
+            if(!id||!site||!date)return [];
+            return replacements.filter(r=>r.id!==id&&String(r.siteName||'').trim()===site&&r.requestDate===date&&!String(r.reqNo||'').trim());
+        }
+        function syncReplacementSharedOption(){
+            const box=document.getElementById('replaceSharedRequestOption');
+            const check=document.getElementById('replaceSharedRequestCheck');
+            const count=replacementSharedTargets().length;
+            box.hidden=!count;
+            if(!count)check.checked=false;
+            document.getElementById('replaceSharedRequestHint').textContent='같은 현장·요청일의 번호 미등록 품목 '+count+'건에 함께 적용합니다. 기존 번호는 유지됩니다.';
+        }
         function openReplacementModal(id = null) {
             if (blockWorkEdit('faceplate_replacements')) return;
             const form = document.getElementById('replacementForm');
@@ -4336,6 +4366,8 @@ function renderTable() {
                 addModalItemRow();
             }
             isReplacementModalDirty = false;
+            document.getElementById('replaceSharedRequestCheck').checked=false;
+            syncReplacementSharedOption();
             document.getElementById('replacementModal').classList.remove('hidden');
         }
 
@@ -4377,6 +4409,11 @@ function renderTable() {
                 return;
             }
 
+            if(editId&&document.getElementById('replaceSharedRequestCheck').checked&&!reqNo){
+                replacementMessage('공통 적용할 출고이동요청번호를 입력해주세요.');
+                document.getElementById('replaceFormReqNo').focus();
+                return;
+            }
             const tbody = document.getElementById('modalItemTableBody');
             const rows = tbody ? Array.from(tbody.querySelectorAll('tr')) : [];
             if (rows.length === 0) {
@@ -4449,6 +4486,12 @@ function renderTable() {
                 replacements[existing] = {...replacements[existing], ...first, id:editId};
             }
             replacements.unshift(...newRows);
+            if(editId&&reqNo&&document.getElementById('replaceSharedRequestCheck').checked){
+                for(const target of replacementSharedTargets()){
+                    target.reqNo=reqNo;
+                    changedIds.push(target.id);
+                }
+            }
             markReplacementDirty(itemsToSave.length);
             closeReplacementModal(true);
             updateReplacementFilterOptions();
@@ -4873,6 +4916,13 @@ function renderTable() {
             replacementMessage('');
             document.getElementById('replacementActionMessage').dataset.confirmClose = '';
             saveReplacement(e).catch(err => { console.error(err); replacementMessage('저장 실패: ' + (err.message || err)); });
+        });
+        document.getElementById('replacementForm').addEventListener('input',e=>{
+            if(['replaceFormDate','replaceFormSiteName'].includes(e.target.id)){
+                document.getElementById('replaceSharedRequestCheck').checked=false;
+                syncReplacementSharedOption();
+            }
+            if(e.target.id==='replaceSharedRequestCheck')markReplacementModalDirty();
         });
         document.getElementById('replacementForm').addEventListener('submit', function(e) {
             e.preventDefault(); document.getElementById('replacementSaveButton').click();
