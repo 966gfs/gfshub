@@ -137,8 +137,8 @@
                 if(!items.length&&!notes.length)column.append(el('p','등록된 일정 없음','gd-empty'));
                 for (const item of items) {
                     const card=el('div','','gd-plan-item'+(item.done?' gd-done':''));
-                    card.append(el('strong',item.name),el('span',item.quantityLabel),
-                        el('small',item.done?'✓ 제작 완료':'제작 예정'));
+                    card.style.cssText='display:block;padding:3px 6px;margin-top:3px;line-height:1.25';
+                    card.append(el('strong',item.name),document.createTextNode(' · '+item.quantityLabel+' · '+(item.done?'✓ 제작 완료':'제작 예정')));
                     column.append(card);
                 }
             }
@@ -151,8 +151,8 @@
                 const badge=el('span','표시면','gd-replacement-badge');
                 badge.style.cssText='display:inline-block;background:#e5dbff;color:#6334b6;border-radius:5px;padding:1px 5px;font-size:10px;font-weight:700;margin-right:5px;vertical-align:baseline';
                 heading.append(badge,el('strong',name));
-                card.append(heading,el('span',(item.direction||'')+' · '+(item.quantity||item.qty||0)+' EA'),
-                    el('small',due+' 납기 · '+(item.useInventory?'사용':'미사용')));
+                card.style.cssText='display:grid;gap:1px;padding:3px 6px;margin-top:3px;line-height:1.25';
+                card.append(heading,el('small',[(item.direction||''),(item.quantity||item.qty||0)+' EA',due+' 납기',item.useInventory?'사용':'미사용'].filter(Boolean).join(' · ')));
                 column.append(card);
             }
         }
