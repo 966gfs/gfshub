@@ -36,15 +36,30 @@
 .laptop td:nth-child(5),.laptop td:nth-child(8),.laptop td:nth-child(9),.laptop td:nth-child(10){white-space:nowrap;word-break:normal}
 .laptop td:nth-child(9){word-break:normal}
 .laptop td small{display:block;word-break:keep-all;line-height:1.4}
+
+.layout{width:100%;max-width:none;display:grid;grid-template-columns:210px minmax(0,1fr);align-items:start}
+.layout.collapsed{grid-template-columns:64px minmax(0,1fr)}
+.laptop .layout{grid-template-columns:210px minmax(0,1fr)}
+.laptop .layout.collapsed{grid-template-columns:64px minmax(0,1fr)}
+.layout nav,.laptop nav{width:100%;min-width:0}
+.layout.collapsed nav .menu-name{display:none}
+.layout.collapsed nav button{text-align:center}
+.layout.collapsed nav b{margin:0}
+.layout main,.layout .table{width:100%;min-width:0;max-width:none}
+.layout table,.laptop table{width:100%;table-layout:fixed}
+.wide .table{overflow-x:auto}
+.wide table{min-width:900px}
+.mobile .layout{display:block}.mobile nav{display:none}
 </style><header><b style="font-size:21px">🟢 GFS　유도등 제조 종합 관리 시스템</b><span class="tag">미리보기 · 예시 데이터</span></header><div id="notice" class="toolbar"><label>화면 모드 <select id="mode"><option value="auto">자동</option><option value="mobile">모바일</option><option value="laptop">노트북</option><option value="wide">대형 모니터</option></select></label><b id="status"></b><small>노트북은 전체 열을 작은 간격으로 표시합니다. 창 크기를 바꿔 보세요.</small></div><div class="layout"><nav id="nav"></nav><main><h2>표시면 교체 리스트</h2><div class="stats"><article>교체 요청<b>38건</b></article><article>요청 수량<b>274 EA</b></article><article>잔여재고 사용<b>103 EA</b></article><article>활용률<b>37.6%</b></article></div><div class="bar"><input placeholder="🔍 통합 검색" id="search"><select><option>전체 연도</option></select><select><option>전체 월</option></select><select><option>입고 상태 전체</option></select><button class="active" id="register">＋ 교체 요청 등록</button><button onclick="window.print()">인쇄</button></div><div class="table"><table id="table"></table></div><div id="cards"></div></main></div><footer>🏠 홈　　 ⇄ 교체　　 ▣ 재고　　 ☰ 전체</footer><script>
 const menus=['홈','달력','불출','생산성','교체','재고','불량','출하'],icons=['🏠','▦','▤','▥','⇄','▣','⚠','➜'];
 const rows=[['PLESC-2101','피난구, 천장, 소형','216-G0210','단면','우방향',1],['PLESC-2201','피난구, 천장, 소형','216-G0210','양면','한방향',4],['PLEMC-3100','피난구, 천장, 중형','216-G020P','단면','우방향',2]];
 let current='';
-function draw(){let w=innerWidth,m=mode.value==='auto'?(w<768?'mobile':w<1600?'laptop':'wide'):mode.value;if(m===current)return;current=m;document.body.className=m;statusEl.textContent=({mobile:'모바일',laptop:'노트북',wide:'대형 모니터'})[m]+' · '+w+'px';nav.innerHTML=menus.map((a,i)=>'<button class="'+(i===4?'active':'')+'"><b>'+icons[i]+'</b>'+a+'</button>').join('');
+function draw(){let w=innerWidth,m=mode.value==='auto'?(w<768?'mobile':w<1600?'laptop':'wide'):mode.value;if(m===current)return;current=m;document.body.className=m;statusEl.textContent=({mobile:'모바일',laptop:'노트북',wide:'대형 모니터'})[m]+' · '+w+'px';nav.innerHTML='<button id="sideToggle" onclick="toggleSide()" aria-label="사이드바 접기 또는 펼치기">◀ <span class="menu-name">사이드바 접기</span></button>'+menus.map((a,i)=>'<button class="'+(i===4?'active':'')+'"><b>'+icons[i]+'</b><span class="menu-name">'+a+'</span></button>').join('');
 let wide=m!=='mobile',heads=wide?['입고 확인','요청일','재고 사용','품목','ERP 코드','구분','교체방향','수량','출고이동요청번호','납기일','현장명','비고','관리']:['입고','품목 · 구분','ERP 코드','방향','수량','납기일','현장명'];
 table.innerHTML=(m==='laptop'?'<colgroup>'+[6,6,6,15,10,5,7,5,17,6,9,3,5].map(n=>'<col style="width:'+n+'%">').join('')+'</colgroup>':'')+'<tr>'+heads.map(a=>'<th>'+(m==='laptop'?({'입고 확인':'입고<br>확인','재고 사용':'재고<br>사용','출고이동요청번호':'출고이동<br>요청번호','교체방향':'교체<br>방향'}[a]||a):a)+'</th>').join('')+'</tr>'+rows.map(([id,name,erp,kind,dir,q],i)=>{let cells=wide?['미입고','12/22','미사용',id+'<br><small>'+name+'</small>',erp,kind,dir,q+' EA',mv,'12/28','국문이엔지','–','수정<br>삭제']:['미입고','<b>'+id+'</b><br><small>'+name+' · '+kind+'</small>',erp,dir,q+' EA','12/28','국문이엔지'];return '<tr>'+cells.map(v=>'<td>'+v+'</td>').join('')+'</tr>'+(wide?'':'<tr hidden id="r'+i+'" class="detail"><td colspan="8">요청일 12/22 · 재고 미사용 · 출고번호 '+mv+' · 비고 없음</td></tr>')}).join('');
 cards.innerHTML=rows.map(([id,name,erp,kind,dir,q])=>'<article><b>미입고 · '+id+'　　 '+q+' EA</b><br>국문이엔지 · 납기 12/28<br>'+name+' · '+kind+' · '+dir+'<br>ERP '+erp+'<br>요청일 12/22 · 재고 미사용<br>출고번호 '+mv+'<br>비고 없음</article>').join('')}
 const mode=document.getElementById('mode'),statusEl=document.getElementById('status'),nav=document.getElementById('nav'),table=document.getElementById('table'),cards=document.getElementById('cards'),mv='MV20261222000003';
 
+function toggleSide(){let layout=document.querySelector('.layout');let closed=layout.classList.toggle('collapsed');let b=document.getElementById('sideToggle');b.innerHTML=closed?'▶':'◀ <span class="menu-name">사이드바 접기</span>';b.setAttribute('aria-expanded',String(!closed));b.setAttribute('aria-label',closed?'사이드바 펼치기':'사이드바 접기');}
 mode.onchange=draw;onresize=()=>{draw();statusEl.textContent=({mobile:'모바일',laptop:'노트북',wide:'대형 모니터'})[current]+' · '+innerWidth+'px'};draw();
 </script></html>
