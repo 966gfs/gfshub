@@ -319,3 +319,9 @@ body.gfs-layout-admin .gd-admin{display:block}
  .gd-mobile-work-group.is-expanded .gd-mobile-work-body{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:8px;border-top:1px solid #e2e8f0}
  .gd-mobile-work-body .gd-panel{min-width:0}
 }
+
+/* Weekly plan typography */
+#gfsPortalHome .gd-plan .gd-plan-item{font-size:13px!important}
+#gfsPortalHome .gd-plan .gd-plan-item strong{font-size:13px!important;font-weight:700!important}
+#gfsPortalHome .gd-plan .gd-plan-item small{font-size:12px!important}
+#gfsPortalHome .gd-plan .gd-plan-item .gd-replacement-badge{font-size:12px!important}
