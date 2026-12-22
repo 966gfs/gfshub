@@ -17,10 +17,10 @@ const menus=['홈','달력','불출','생산성','교체','재고','불량','출
 const rows=[['PLESC-2101','피난구, 천장, 소형','216-G0210','단면','우방향',1],['PLESC-2201','피난구, 천장, 소형','216-G0210','양면','한방향',4],['PLEMC-3100','피난구, 천장, 중형','216-G020P','단면','우방향',2]];
 let current='';
 function draw(){let w=innerWidth,m=mode.value==='auto'?(w<768?'mobile':w<1600?'laptop':'wide'):mode.value;if(m===current)return;current=m;document.body.className=m;statusEl.textContent=({mobile:'모바일',laptop:'노트북',wide:'대형 모니터'})[m]+' · '+w+'px';nav.innerHTML=menus.map((a,i)=>'<button class="'+(i===4?'active':'')+'"><b>'+icons[i]+'</b>'+a+'</button>').join('');
-let wide=m!=='mobile',heads=wide?['입고 확인','요청일','재고 사용','품목','ERP 코드','구분','교체방향','수량','출고이동요청번호','납기일','현장명','비고','관리']:['입고','품목 · 구분','ERP 코드','방향','수량','납기일','현장명','상세'];
-table.innerHTML='<tr>'+heads.map(a=>'<th>'+a+'</th>').join('')+'</tr>'+rows.map(([id,name,erp,kind,dir,q],i)=>{let cells=wide?['미입고','12/22','미사용',id+'<br><small>'+name+'</small>',erp,kind,dir,q+' EA',mv,'12/28','국문이엔지','–','수정 · 삭제']:['미입고','<b>'+id+'</b><br><small>'+name+' · '+kind+'</small>',erp,dir,q+' EA','12/28','국문이엔지','<button onclick="expand('+i+')">▾</button>'];return '<tr>'+cells.map(v=>'<td>'+v+'</td>').join('')+'</tr>'+(wide?'':'<tr hidden id="r'+i+'" class="detail"><td colspan="8">요청일 12/22 · 재고 미사용 · 출고번호 '+mv+' · 비고 없음</td></tr>')}).join('');
-cards.innerHTML=rows.map(([id,name,erp,kind,dir,q])=>'<article><b>미입고 · '+id+'　　 '+q+' EA</b><br>국문이엔지 · 납기 12/28<details><summary>상세 보기</summary>'+name+' · '+kind+' · '+dir+'<br>'+erp+'<br>'+mv+'</details></article>').join('')}
+let wide=m!=='mobile',heads=wide?['입고 확인','요청일','재고 사용','품목','ERP 코드','구분','교체방향','수량','출고이동요청번호','납기일','현장명','비고','관리']:['입고','품목 · 구분','ERP 코드','방향','수량','납기일','현장명'];
+table.innerHTML='<tr>'+heads.map(a=>'<th>'+a+'</th>').join('')+'</tr>'+rows.map(([id,name,erp,kind,dir,q],i)=>{let cells=wide?['미입고','12/22','미사용',id+'<br><small>'+name+'</small>',erp,kind,dir,q+' EA',mv,'12/28','국문이엔지','–','수정 · 삭제']:['미입고','<b>'+id+'</b><br><small>'+name+' · '+kind+'</small>',erp,dir,q+' EA','12/28','국문이엔지'];return '<tr>'+cells.map(v=>'<td>'+v+'</td>').join('')+'</tr>'+(wide?'':'<tr hidden id="r'+i+'" class="detail"><td colspan="8">요청일 12/22 · 재고 미사용 · 출고번호 '+mv+' · 비고 없음</td></tr>')}).join('');
+cards.innerHTML=rows.map(([id,name,erp,kind,dir,q])=>'<article><b>미입고 · '+id+'　　 '+q+' EA</b><br>국문이엔지 · 납기 12/28<br>'+name+' · '+kind+' · '+dir+'<br>ERP '+erp+'<br>요청일 12/22 · 재고 미사용<br>출고번호 '+mv+'<br>비고 없음</article>').join('')}
 const mode=document.getElementById('mode'),statusEl=document.getElementById('status'),nav=document.getElementById('nav'),table=document.getElementById('table'),cards=document.getElementById('cards'),mv='MV20261222000003';
-function expand(i){let r=document.getElementById('r'+i);r.hidden=!r.hidden}
+
 mode.onchange=draw;onresize=()=>{draw();statusEl.textContent=({mobile:'모바일',laptop:'노트북',wide:'대형 모니터'})[current]+' · '+innerWidth+'px'};draw();
 </script></html>
