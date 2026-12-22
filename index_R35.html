@@ -4502,10 +4502,9 @@ function renderTable() {
             }
             replacements.unshift(...newRows);
             if(editId&&reqNo&&document.getElementById('replaceSharedRequestCheck').checked){
-                for(const target of replacementSharedTargets()){
-                    target.reqNo=reqNo;
-                    changedIds.push(target.id);
-                }
+                const targetIds=new Set(replacementSharedTargets().map(target=>target.id));
+                replacements=replacements.map(row=>targetIds.has(row.id)?{...row,reqNo}:row);
+                changedIds.push(...targetIds);
             }
             markReplacementDirty(itemsToSave.length);
             closeReplacementModal(true);
