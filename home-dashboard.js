@@ -147,7 +147,11 @@
                 const model=String(item.item||'').trim();
                 const name=model.replace(/^\s*[A-Z][A-Z0-9-]*\s*/i,'').replace(/^\s*\d+\s*/,'').replace(/^[_,-]+\s*/,'').trim()||model;
                 const due=String(item.dueDate).slice(5,10).replace('-','/');
-                card.append(el('strong',name),el('span',(item.direction||'')+' · '+(item.quantity||item.qty||0)+' EA'),
+                const heading=el('div','','gd-replacement-heading');
+                const badge=el('span','표시면','gd-replacement-badge');
+                badge.style.cssText='display:inline-block;background:#e5dbff;color:#6334b6;border-radius:5px;padding:1px 5px;font-size:10px;font-weight:700;margin-right:5px;vertical-align:baseline';
+                heading.append(badge,el('strong',name));
+                card.append(heading,el('span',(item.direction||'')+' · '+(item.quantity||item.qty||0)+' EA'),
                     el('small',due+' 납기 · '+(item.useInventory?'사용':'미사용')));
                 column.append(card);
             }
