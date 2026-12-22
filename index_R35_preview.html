@@ -12,6 +12,22 @@
 .laptop th,.laptop td{padding:7px 4px;overflow-wrap:anywhere}
 .laptop th{white-space:normal}.laptop .table{overflow:visible}
 .laptop td:nth-child(9){white-space:normal;word-break:break-all}
+
+/* Laptop typography across the entire preview */
+.laptop{font-size:13px;line-height:1.35}
+.laptop header>b{font-size:17px!important}
+.laptop header .tag,.laptop #notice,.laptop #notice small,.laptop #notice label{font-size:11px}
+.laptop #notice{padding:6px 12px}
+.laptop .stats article{font-size:12px}
+.laptop .stats b{font-size:17px}
+.laptop h2{font-size:17px}
+.laptop button,.laptop select,.laptop input{font-size:11px;padding:5px 7px}
+.laptop nav button{font-size:10px;padding:4px 1px}
+.laptop nav b{font-size:16px}
+.laptop table,.laptop th,.laptop td{font-size:11px;line-height:1.3}
+.laptop td small{font-size:10px}
+.laptop th,.laptop td{padding:5px 3px}
+.laptop .stats article,.laptop .layout{border-radius:8px}
 </style><header><b style="font-size:21px">🟢 GFS　유도등 제조 종합 관리 시스템</b><span class="tag">미리보기 · 예시 데이터</span></header><div id="notice" class="toolbar"><label>화면 모드 <select id="mode"><option value="auto">자동</option><option value="mobile">모바일</option><option value="laptop">노트북</option><option value="wide">대형 모니터</option></select></label><b id="status"></b><small>노트북은 전체 열을 작은 간격으로 표시합니다. 창 크기를 바꿔 보세요.</small></div><div class="layout"><nav id="nav"></nav><main><h2>표시면 교체 리스트</h2><div class="stats"><article>교체 요청<b>38건</b></article><article>요청 수량<b>274 EA</b></article><article>잔여재고 사용<b>103 EA</b></article><article>활용률<b>37.6%</b></article></div><div class="bar"><input placeholder="🔍 통합 검색" id="search"><select><option>전체 연도</option></select><select><option>전체 월</option></select><select><option>입고 상태 전체</option></select><button class="active" id="register">＋ 교체 요청 등록</button><button onclick="window.print()">인쇄</button></div><div class="table"><table id="table"></table></div><div id="cards"></div></main></div><footer>🏠 홈　　 ⇄ 교체　　 ▣ 재고　　 ☰ 전체</footer><script>
 const menus=['홈','달력','불출','생산성','교체','재고','불량','출하'],icons=['🏠','▦','▤','▥','⇄','▣','⚠','➜'];
 const rows=[['PLESC-2101','피난구, 천장, 소형','216-G0210','단면','우방향',1],['PLESC-2201','피난구, 천장, 소형','216-G0210','양면','한방향',4],['PLEMC-3100','피난구, 천장, 중형','216-G020P','단면','우방향',2]];
