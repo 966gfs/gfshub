@@ -382,6 +382,18 @@ html body:not(.gfs-layout-admin) :is(details.r15-settings,button[onclick*="openS
 .gfs-shared-request-label strong{display:block;font-size:13px;font-weight:700;line-height:1.45}
 .gfs-shared-request-label small{display:block;font-size:11px;line-height:1.5;color:#526782;margin-top:3px;overflow-wrap:anywhere}
 @media(max-width:767px){.gfs-shared-request-label{min-height:36px;align-items:center}.gfs-shared-request-label strong{font-size:14px}.gfs-shared-request-label small{font-size:12px}}
+</style><style>
+.gfs-request-inline{display:flex;align-items:flex-end;gap:8px;min-width:0}
+.gfs-request-inline-field{flex:1 1 0;min-width:0}
+.gfs-request-inline .gfs-shared-request{flex:0 0 auto;padding:5px 7px;border-radius:9px;min-height:34px;background:#f2f6fc}
+.gfs-request-inline .gfs-shared-request-label{align-items:center;gap:5px}
+.gfs-request-inline .gfs-shared-request-label input{width:15px;height:15px;margin:0}
+.gfs-request-inline .gfs-shared-request-label strong{font-size:11px;white-space:nowrap;line-height:1.25}
+.gfs-request-inline .gfs-shared-request-label small{font-size:10px;margin:1px 0 0;line-height:1.2}
+@media(min-width:1024px){
+#replacementForm .grid:has(.gfs-request-inline .gfs-shared-request:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) minmax(0,1fr) minmax(0,2fr)!important}
+}
+@media(max-width:767px){.gfs-request-inline .gfs-shared-request-label strong{font-size:12px}.gfs-request-inline .gfs-shared-request-label small{font-size:11px}}
 </style></head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
@@ -1285,20 +1297,23 @@ html body:not(.gfs-layout-admin) :is(details.r15-settings,button[onclick*="openS
                             <label class="block text-xs font-bold text-slate-700 mb-1">납기요청일</label>
                             <input type="date" id="replaceFormDueDate" onclick="try { if (this.showPicker) this.showPicker(); } catch (e) {}" oninput="markReplacementModalDirty()" class="w-full px-3 py-1.5 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-blue-500 bg-white">
                         </div>
-                        <div>
+                        <div class="gfs-request-inline">
+                        <div class="gfs-request-inline-field">
                             <label class="block text-xs font-bold text-slate-700 mb-1">출고이동요청번호</label>
                             <input type="text" id="replaceFormReqNo" oninput="markReplacementModalDirty()" placeholder="예: REQ-202611-001" class="w-full px-3 py-1.5 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-blue-500 bg-white">
+                        </div>
+                                        <div id="replaceSharedRequestOption" hidden class="gfs-shared-request">
+                    <label class="gfs-shared-request-label">
+                        <input type="checkbox" id="replaceSharedRequestCheck">
+                        <span><strong>동일 현장 적용</strong>
+                        <small id="replaceSharedRequestHint"></small></span>
+                    </label>
+                </div>
+
                         </div>
                     </div>
                 </div>
 
-                <div id="replaceSharedRequestOption" hidden class="gfs-shared-request">
-                    <label class="gfs-shared-request-label">
-                        <input type="checkbox" id="replaceSharedRequestCheck">
-                        <span><strong>동일 현장에도 출고이동요청번호 적용</strong>
-                        <small id="replaceSharedRequestHint"></small></span>
-                    </label>
-                </div>
                 <!-- 2. 교체 요청 품목 누적 테이블 섹션 -->
                 <div class="space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -4321,7 +4336,7 @@ function renderTable() {
             const count=replacementSharedTargets().length;
             box.hidden=!count;
             if(!count)check.checked=false;
-            document.getElementById('replaceSharedRequestHint').textContent='같은 현장·요청일의 번호 미등록 품목 '+count+'건에 함께 적용합니다. 기존 번호는 유지됩니다.';
+            document.getElementById('replaceSharedRequestHint').textContent='미등록 '+count+'건';
         }
         function openReplacementModal(id = null) {
             if (blockWorkEdit('faceplate_replacements')) return;
