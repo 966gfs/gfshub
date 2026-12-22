@@ -6615,7 +6615,7 @@ new MutationObserver(attach).observe(document.body,{childList:true,subtree:true}
 #viewShipment .shipment-top3 li{overflow-wrap:anywhere}
 </style>
 <link rel="stylesheet" href="./home-dashboard.css?v=20261218-mobile-work-collapse">
-<script src="./home-dashboard.js?v=20261223-work-navigation"></script>
+<script src="./home-dashboard.js?v=20261223-work-spacing"></script>
 <style id="gfs-mobile-density-navigation">
 @media screen and (max-width:767px){
  .gfs-mobile-back{display:inline-grid;place-items:center;width:44px;min-width:44px;height:44px;padding:0;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#17385e;font-size:25px;font-weight:700;line-height:1}
@@ -7928,4 +7928,12 @@ body :is(#defectForm,#replacementForm,#inventoryForm,#issueForm,#shipmentEditFor
  else window.addEventListener('load',check,{once:true});
 })();
 </script>
+<style id="gfs-work-check-spacing">
+@media screen and (min-width:768px){
+ #gfsPortalHome .gd-work-check{display:flex!important;flex-direction:column!important;gap:0!important}
+ #gfsPortalHome .gd-work-check>h4{margin:0 0 5px!important;flex:0 0 auto}
+ #gfsPortalHome .gd-work-check>.gd-work-action{flex:1 1 auto!important;min-height:42px!important;padding:9px 5px!important;font-size:clamp(14px,1vw,16px)!important;line-height:1.45!important}
+ #gfsPortalHome .gd-work-check .gd-work-label small{line-height:1.4!important}
+}
+</style>
 </body></html>
