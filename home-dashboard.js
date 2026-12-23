@@ -55,9 +55,17 @@
     root.setAttribute('aria-label','주간 불출 계획 및 연간 제조 실적');
     root.setAttribute('aria-live','off');
     const panels=el('div','','gd-grid');
-    const release=el('small','최종 업데이트 2026.12.18　|　Ver. 1.0.0','gd-release-info');
+    const footer=el('div','','gd-release-footer');
+    const releaseMeta=document.querySelector('meta[name="gfs-release"]')?.content||'';
+    const releaseParts=releaseMeta.match(/^(\d+\.\d+\.\d+)-(\d{4})(\d{2})(\d{2})$/);
+    const build=document.querySelector('meta[name="gfs-build-version"]')?.content||'';
+    const release=el('small',releaseParts?'최종 업데이트 '+releaseParts.slice(2).join('.')+'　|　Ver. '+releaseParts[1]+(build?' ('+build+')':''):build||'버전 정보 없음','gd-release-info');
+    const serverStatus=el('small','','gd-server-status');serverStatus.id='gfsHomeServerStatus';serverStatus.hidden=true;
+    serverStatus.style.cssText='display:none;white-space:pre-line;font-size:12px;color:#64748b;line-height:1.5';
+    footer.style.cssText='width:100%;text-align:right;flex:none';
+    footer.append(serverStatus,release);
     release.style.cssText='display:block;box-sizing:border-box;width:100%;text-align:right;font-size:12px;font-weight:400;color:#64748b;line-height:1.5;padding:8px 2px 4px;flex:none';
-    root.append(panels,release);
+    root.append(panels,footer);
 
     function mount() {
         $('gfsPortalHome').append(root);
