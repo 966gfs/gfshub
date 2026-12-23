@@ -248,8 +248,17 @@
             stage.append(page);
             return {page, content};
         };
-        const measure = ({page,content}) => Math.min(1, (page.clientHeight-2)/content.offsetHeight);
         let current = makePage(selected);
+        // Use the widest quantity in this print job so quantities stay on one line.
+        const quantities = [...current.content.querySelectorAll('.issue-cal-qty')];
+        const canvas = doc.createElement('canvas'), context = canvas.getContext('2d');
+        if (context && quantities.length) {
+            const style = printFrame.contentWindow.getComputedStyle(quantities[0]);
+            context.font = style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
+            const width = Math.max(68, ...quantities.map(q => Math.ceil(context.measureText(q.textContent).width)+8));
+            stage.style.setProperty('--print-qty-width', width+'px');
+        }
+        const measure = ({page,content}) => Math.min(1, (page.clientHeight-2)/content.offsetHeight, (page.clientWidth-2)/Math.max(content.offsetWidth,content.scrollWidth));
         if (selected.length>1 && measure(current)<minimumPrintScale) {
             current.page.remove();
             current = makePage([]);
@@ -265,10 +274,13 @@
             let scale = measure({page,content});
             content.style.zoom = scale;
             // Zoom can change font rounding and line wrapping in the print document.
-            for (let height = content.getBoundingClientRect().height; height>available;
-                height = content.getBoundingClientRect().height) {
-                scale *= (available-1)/height;
-                content.style.zoom = scale;
+            for (let attempt=0; attempt<8; attempt++) {
+                const rect=content.getBoundingClientRect();
+                const width=Math.max(rect.width,content.scrollWidth*scale);
+                const fit=Math.min(1,(available-1)/rect.height,(page.clientWidth-2)/width);
+                if(fit>=1)break;
+                scale*=fit;
+                content.style.zoom=scale;
             }
         }
         const count = stage.children.length;
@@ -303,7 +315,7 @@
         printFrame.contentWindow.focus();
         printFrame.contentWindow.print();
     });
-    printFrame.srcdoc = '<!doctype html><html lang="ko"><meta charset="utf-8"><title>불출 달력 인쇄</title><link rel="stylesheet" href="./issue-calendar-print.css?v=20261207"><body><div class="issue-print-preview"><main></main></div></body></html>';
+    printFrame.srcdoc = '<!doctype html><html lang="ko"><meta charset="utf-8"><title>불출 달력 인쇄</title><link rel="stylesheet" href="./issue-calendar-print.css?v=20261223-fit"><body><div class="issue-print-preview"><main></main></div></body></html>';
 
     // Mobile-only monthly overview. The original desktop and print grids remain intact.
     let mobileSelectedDate='';
