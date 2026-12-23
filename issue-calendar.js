@@ -286,6 +286,19 @@
                 scale*=fit;
                 content.style.zoom=scale;
             }
+            // Fill unused horizontal space at the established print zoom.
+            // Keep the original layout if expansion affects the page height.
+            const originalWidth = content.style.width;
+            const availableWidth = page.clientWidth - 2;
+            const rect = content.getBoundingClientRect();
+            if (scale > 0 && rect.width < availableWidth - 2) {
+                content.style.width = Math.floor(availableWidth / scale) + 'px';
+                const expanded = content.getBoundingClientRect();
+                if (expanded.height > available || expanded.width > availableWidth + 1 ||
+                    content.scrollWidth > content.clientWidth + 1) {
+                    content.style.width = originalWidth;
+                }
+            }
         }
         const count = stage.children.length;
         printStatus.textContent = count===1 ? '가로 · 자동 배율 · 1페이지' :
