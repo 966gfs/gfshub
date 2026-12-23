@@ -468,8 +468,18 @@
         if(!navigate&&!items.length)dlg.append(el('p','해당 내역이 없습니다.'));
         for(const item of items){
             const card=el('div');card.style.cssText='border-top:1px solid #dbe5f0;margin-top:12px;padding-top:12px';
-            const info=el('p',item.detail);info.style.cssText='white-space:pre-line;font-size:14px;color:#475569;margin-top:5px';
-            card.append(el('strong',item.name),info);dlg.append(card);
+            if(label==='일신비츠온 납기 임박'){
+                const line=el('div');line.style.cssText='display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px';
+                const spec=el('strong',String(item.spec||'').trim().replace(/\s*,\s*|\n+/g,' · ')||'규격 미등록');
+                const code=el('span',item.code||item.name);const amount=el('strong',fmt.format(qty(item.quantity))+' '+(item.unit||''));
+                line.append(spec,code,amount);
+                const due=el('p','납기 '+(item.dueDate?item.dueDate.slice(5).replace('-','/'):'미등록')+' · '+(item.daysLeft===0?'오늘':item.daysLeft+'일 남음'));
+                due.style.cssText='font-size:14px;color:#475569;margin-top:5px';card.append(line,due);
+            }else{
+                const info=el('p',item.detail);info.style.cssText='white-space:pre-line;font-size:14px;color:#475569;margin-top:5px';
+                card.append(el('strong',item.name),info);
+            }
+            dlg.append(card);
         }
         dlg.onclose=()=>dlg.remove();document.body.append(dlg);dlg.showModal();
     }
