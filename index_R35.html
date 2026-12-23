@@ -6896,11 +6896,14 @@ body.gfs-clean-print #gfsPrintCopy{display:block!important;width:100%!important;
 #gfsPrintCopy tr{height:9mm;break-inside:avoid}
 #gfsPrintCopy thead{display:table-header-group}
 #gfsPrintCopy img{max-width:100%;max-height:15mm;object-fit:contain}
+#gfsPrintCopy .gfs-defect-print-photos{display:flex;flex-flow:row nowrap;align-items:center;justify-content:center;gap:1mm;width:100%}
+#gfsPrintCopy .gfs-defect-print-photos img{display:block;flex:0 1 calc((100% - 1mm)/2);width:calc((100% - 1mm)/2);min-width:0;height:15mm;object-fit:contain}
+#gfsPrintCopy .gfs-defect-print-photos img:only-child{flex-basis:20mm;width:20mm;max-width:100%}
 @page{size:A4 landscape;margin:12mm}
 }
 </style><script>
 (()=>{
-const widths={viewIssue:[11,28,12,9,18,11,11],viewDefect:[10,23,8,8,8,8,13,8,14],viewCalc:[30,12,20,16,11,11],viewReplace:[8,9,7,20,6,8,9,5,12,11,7,6],viewInventory:[48,16,14,22],viewShipment:[9,10,11,10,19,12,5,7,8,9]};
+const widths={viewIssue:[11,28,12,9,18,11,11],viewDefect:[9,21,7,7,7,7,12,16,14],viewCalc:[30,12,20,16,11,11],viewReplace:[8,9,7,20,6,8,9,5,12,11,7,6],viewInventory:[48,16,14,22],viewShipment:[9,10,11,10,19,12,5,7,8,9]};
 function clean(){document.getElementById('gfsPrintCopy')?.remove();document.body.classList.remove('gfs-clean-print')}
 window.addEventListener('beforeprint',()=>{
 clean();const id=document.body.dataset.printView;if(!widths[id])return;
@@ -6910,7 +6913,7 @@ if(!keep.length)return;
 const root=document.createElement('section');root.id='gfsPrintCopy';const title=document.createElement('h1');title.textContent=document.getElementById('printReportTitle').textContent;const meta=document.createElement('p');meta.textContent=document.getElementById('printFilterNotice').textContent+' · 인쇄일시: '+document.getElementById('printDateStr').textContent;root.append(title,meta);
 const table=document.createElement('table'),cg=document.createElement('colgroup');const ws=widths[id];const sum=keep.reduce((n,k)=>n+(ws[Number(k.key)]||10),0);keep.forEach((k)=>{const col=document.createElement('col');col.style.width=((ws[Number(k.key)]||10)/sum*100)+'%';cg.append(col)});table.append(cg);
 const head=table.createTHead().insertRow();for(const {c} of keep){const th=document.createElement('th');th.textContent=c.textContent.replace(/클릭 시 복사|클릭 시 확대/g,'').trim();head.append(th)}
-const body=table.createTBody();for(const row of src.tBodies[0].rows){const tr=body.insertRow();if(row.cells.length===1&&row.cells[0].colSpan>1){const td=tr.insertCell();td.colSpan=keep.length;td.textContent=row.cells[0].textContent;continue}const cells=Array.from(row.cells);const keyed=new Map(cells.map((c,i)=>[c.dataset.gfsColumn??String(i),c]));for(const {key} of keep){const td=tr.insertCell(),cell=keyed.get(key);if(!cell)continue;const copy=cell.cloneNode(true);copy.querySelectorAll('input,.no-print,script,style,.gfs-col-resize').forEach(n=>n.remove());td.textContent=copy.textContent.trim();if(td.textContent==='비고 입력')td.textContent='-';for(const img of copy.querySelectorAll('img')){const pic=document.createElement('img');pic.src=img.src;td.append(pic)}}}
+const body=table.createTBody();for(const row of src.tBodies[0].rows){const tr=body.insertRow();if(row.cells.length===1&&row.cells[0].colSpan>1){const td=tr.insertCell();td.colSpan=keep.length;td.textContent=row.cells[0].textContent;continue}const cells=Array.from(row.cells);const keyed=new Map(cells.map((c,i)=>[c.dataset.gfsColumn??String(i),c]));for(const {key} of keep){const td=tr.insertCell(),cell=keyed.get(key);if(!cell)continue;const copy=cell.cloneNode(true);copy.querySelectorAll('input,.no-print,script,style,.gfs-col-resize').forEach(n=>n.remove());td.textContent=copy.textContent.trim();if(td.textContent==='비고 입력')td.textContent='-';const images=Array.from(copy.querySelectorAll('img'));let target=td;if(id==='viewDefect'&&images.length){target=document.createElement('div');target.className='gfs-defect-print-photos';td.append(target)}for(const img of images){const pic=document.createElement('img');pic.src=img.src;pic.alt=img.alt||'불량 사진';target.append(pic)}}}
 root.append(table);document.body.append(root);document.body.classList.add('gfs-clean-print');
 });window.addEventListener('afterprint',clean);
 })();
