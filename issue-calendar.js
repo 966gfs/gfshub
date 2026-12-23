@@ -238,6 +238,10 @@
 
         const section = renderMonth(month, undefined, true);
         const weeks = [...section.querySelectorAll('.issue-cal-week-row')];
+        for (const week of weeks) {
+            const counts=[...week.querySelectorAll('.issue-cal-day')].map(day=>day.querySelectorAll('.issue-cal-slot').length);
+            week.style.setProperty('--slot-count',Math.max(4,...counts));
+        }
         const selected = printScope.value==='week' ? [weeks[Number(printWeek.value)]] : weeks;
         const makePage = rows => {
             const page = node('div', '', 'issue-print-page');
@@ -315,7 +319,7 @@
         printFrame.contentWindow.focus();
         printFrame.contentWindow.print();
     });
-    printFrame.srcdoc = '<!doctype html><html lang="ko"><meta charset="utf-8"><title>불출 달력 인쇄</title><link rel="stylesheet" href="./issue-calendar-print.css?v=20261223-fit"><body><div class="issue-print-preview"><main></main></div></body></html>';
+    printFrame.srcdoc = '<!doctype html><html lang="ko"><meta charset="utf-8"><title>불출 달력 인쇄</title><link rel="stylesheet" href="./issue-calendar-print.css?v=20261223-dynamic-slots"><body><div class="issue-print-preview"><main></main></div></body></html>';
 
     // Mobile-only monthly overview. The original desktop and print grids remain intact.
     let mobileSelectedDate='';
