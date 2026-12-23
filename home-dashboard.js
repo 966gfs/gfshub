@@ -445,7 +445,7 @@
         '반복 불량 발생':'최근 30일 중 동일 품목·원인이 3일 이상 발생한 경우입니다.',
         '일신비츠온 납기 임박':'오늘부터 3일 이내 납기인 출하요청입니다. 출하 완료 여부는 반영하지 않습니다.'
     };
-    function showWorkItems(label,repeat,items,navigate,count=items.length){
+    function showWorkItems(label,repeat,items,navigate,count=items.length,navigateLabel='상세 내역 보기'){
         const dlg=el('dialog');
         dlg.style.cssText='margin:auto;width:min(92vw,580px);max-height:80dvh;overflow:auto;border:1px solid #d8e3ef;border-radius:15px;padding:0 18px 16px;color:#17385b;background:white;overflow-wrap:anywhere';
         const head=el('div');head.style.cssText='position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;background:white;padding:12px 0';
@@ -453,7 +453,7 @@
         dlg.setAttribute('aria-label',label);
         dlg.append(head,el('p',workDescriptions[label]||'해당 업무의 등록 내역입니다.'));
         if(navigate){
-            const link=button('상세 내역 보기',()=>{dlg.close();navigate()});
+            const link=button(navigateLabel,()=>{dlg.close();navigate()});
             link.style.cssText='margin-top:12px;padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;color:#17385b';dlg.append(link);
         }
         if(!navigate&&!items.length)dlg.append(el('p','해당 내역이 없습니다.'));
@@ -483,10 +483,13 @@
             if(!allowed(key))return;
             const ready=dataState[key]==='ready';
             const b=button('',()=>{if(!allowed(key))return;
-                if(items)return showWorkItems(label,filter==="repeat",items,()=>window.switchTab?.(key));
-                window.switchTab?.(key);
-                if(key==='replace'){resetReplacementFilter();$('replaceFilterReceipt').value=filter;renderReplacementTable()}
-                else{issueReset();$('issueFilterInspection').value=filter;renderIssue()}
+                const navigate=()=>{
+                    window.switchTab?.(key);
+                    if(key==='replace'){resetReplacementFilter();$('replaceFilterReceipt').value=filter;renderReplacementTable()}
+                    else{issueReset();$('issueFilterInspection').value=filter;renderIssue()}
+                };
+                if(items)return showWorkItems(label,filter==="repeat",items,filter==='pending'?navigate:()=>window.switchTab?.(key),items.length,filter==='pending'?'교체 리스트 상세 보기':'상세 내역 보기');
+                navigate();
             },'gd-work-action');
             const count=ready?value():null;
             const labelBox=el('span','','gd-work-label');labelBox.append(el('span',label));
@@ -495,7 +498,11 @@
             const arrow=el('span','›','gd-work-arrow');arrow.setAttribute('aria-hidden','true');
             b.append(labelBox,el('strong',ready?fmt.format(count)+'건':statusText(key),'gd-work-value'),arrow);b.disabled=!ready;work.append(b);
         }
-        addCheck('replace','제품 미입고',()=>replacements.filter(x=>x.received!==true).length,'pending');
+        const pendingProducts=dataState.replace==='ready'?replacements.filter(x=>x.received!==true).map(x=>({
+            name:String(x.item||'품목 미등록'),
+            detail:[fmt.format(qty(x.qty))+' EA · 납기 '+(x.dueDate||'미등록'),'현장 '+(x.siteName||'미등록'),'출고이동요청번호 '+(x.reqNo||'미등록')].join('\n')
+        })):[];
+        addCheck('replace','제품 미입고',()=>pendingProducts.length,'pending',pendingProducts);
         addCheck('issue','검정일 미등록',()=>issueRows.filter(gfsManagedInspectionMissing).length,'managedMissing');
         addCheck('replace','납기 경과·미입고',()=>replacements.filter(x=>x.received!==true&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.dueDate||''))&&x.dueDate<today()).length,'late');
         for(const [key,label,filter] of [['defect','반복 불량 발생','repeat']]){
