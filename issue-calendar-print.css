@@ -45,13 +45,13 @@ body[data-paper="a3"] {
     grid-template-columns: var(--weekend-width) 4.5% repeat(5, minmax(0, 1fr)) var(--weekend-width);
     break-inside: avoid;
 }
-.issue-cal-week-row { grid-template-rows: minmax(25px,auto) repeat(4,minmax(var(--slot-height),auto)) }
+.issue-cal-week-row { grid-template-rows: minmax(25px,auto) repeat(var(--slot-count,4),minmax(var(--slot-height),auto)) }
 .issue-cal-labels { background: #f4f4f4; font-size: 11.5pt; font-weight: 750; break-after: avoid }
 .issue-cal-labels > div { padding: 3px 1px; text-align: center; border-right: 1.5px solid #626262 }
 .issue-cal-weekno {
     display: grid;
     place-items: center;
-    grid-row: span 5;
+    grid-row: 1 / -1;
     background: #dedede;
     border: solid #626262;
     border-width: 1.5px 1.5px 0 0;
@@ -62,7 +62,7 @@ body[data-paper="a3"] {
 .issue-cal-day {
     display: grid;
     grid-template-rows: subgrid;
-    grid-row: span 5;
+    grid-row: 1 / -1;
     min-width: 0;
     border-right: 1.5px solid #626262;
 }
@@ -107,7 +107,7 @@ body[data-paper="a3"] {
 .issue-cal-slot .issue-cal-check { padding-inline: 0 }
 .issue-cal-item { min-width: 0; overflow-wrap: anywhere; word-break: keep-all }
 .issue-cal-slot .issue-cal-qty { font-size: 10.5pt; font-variant-numeric: tabular-nums; white-space: nowrap; overflow-wrap: normal; word-break: normal; padding-inline: 3px }
-.issue-cal-day.is-weekend .issue-cal-slot { grid-row: span 4; display: block }
+.issue-cal-day.is-weekend .issue-cal-slot { grid-row: span var(--slot-count,4); display: block }
 .issue-cal-day.is-weekend .issue-cal-slot:not(:nth-child(2)), .issue-cal-day.is-weekend .issue-cal-slot > span { display: none }
 .issue-cal-slot.is-complete { background: #fff3c8 }
 .issue-cal-check input {
