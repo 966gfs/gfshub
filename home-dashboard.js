@@ -336,6 +336,7 @@
         heading.append(icon,el('h4','업무 메모장'));header.append(heading);
         const field=el('textarea','','gd-memo-input');
         field.placeholder='공용 업무 메모';field.readOnly=true;field.maxLength=10000;
+        field.spellcheck=false;field.setAttribute('spellcheck','false');
         field.wrap='soft';field.setAttribute('enterkeyhint','enter');
         field.style.whiteSpace='pre-wrap';field.style.overflowWrap='break-word';
         field.setAttribute('aria-label','공용 업무 메모');
