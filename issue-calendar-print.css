@@ -89,7 +89,7 @@ body[data-paper="a3"] {
 .issue-cal-day.is-weekend { background: #fafafa }
 .issue-cal-slot {
     display: grid;
-    grid-template-columns: 19px minmax(0, 1fr) minmax(60px, 29%);
+    grid-template-columns: 19px minmax(0, 1fr) var(--print-qty-width, 68px);
     border-top: 1px solid #aaa;
     font-size: 10.5pt;
     font-weight: 700;
@@ -105,7 +105,8 @@ body[data-paper="a3"] {
 }
 .issue-cal-slot > span:last-child { border-right: 0 }
 .issue-cal-slot .issue-cal-check { padding-inline: 0 }
-.issue-cal-qty { font-size: 11pt; font-variant-numeric: tabular-nums }
+.issue-cal-item { min-width: 0; overflow-wrap: anywhere; word-break: keep-all }
+.issue-cal-slot .issue-cal-qty { font-size: 10.5pt; font-variant-numeric: tabular-nums; white-space: nowrap; overflow-wrap: normal; word-break: normal; padding-inline: 3px }
 .issue-cal-day.is-weekend .issue-cal-slot { grid-row: span 4; display: block }
 .issue-cal-day.is-weekend .issue-cal-slot:not(:nth-child(2)), .issue-cal-day.is-weekend .issue-cal-slot > span { display: none }
 .issue-cal-slot.is-complete { background: #fff3c8 }
