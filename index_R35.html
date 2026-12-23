@@ -6433,7 +6433,7 @@ let attempts=0;const start=()=>{if(r38Cloud()){load();return;}if(++attempts<30)s
  const source=k=>document.getElementById(ids[k]),copyOf=b=>b&&b.querySelector('.module-copy');
  const activeKey=()=>Object.keys(ids).find(k=>source(k)&&source(k).getAttribute('aria-pressed')==='true')||'defect';
  function makeCard(key,isSide){const original=source(key);if(!original||original.hidden)return null;const copy=copyOf(original);if(!copy)return null;const button=document.createElement(isSide?'button':'div');if(isSide)button.type='button';else{button.setAttribute('role','button');button.tabIndex=0;button.dataset.moduleKey=key;button.addEventListener('keydown',e=>{if(e.target===button&&(e.key==='Enter'||e.key===' ')){e.preventDefault();button.click()}})}button.className=isSide?'gfs-sidebar-link':'gfs-portal-tile';const style=getComputedStyle(original);button.style.setProperty('--accent',style.getPropertyValue('--accent'));button.style.setProperty('--tint',style.getPropertyValue('--tint'));const icon=original.querySelector('.module-icon');if(icon)button.append(icon.cloneNode(true));button.append(copy.cloneNode(true));if(isSide){button.title=copy.querySelector('strong')?.textContent?.trim()||'';button.setAttribute('aria-label',button.title);const mark=document.createElement('span');mark.className='gfs-sidebar-check';mark.setAttribute('aria-hidden','true');mark.textContent='✓';button.append(mark)}button.addEventListener('click',()=>window.switchTab&&window.switchTab(key));return button}
- function render(){const selected=activeKey();home.replaceChildren();side.replaceChildren();const heading=document.createElement('div');heading.className='gfs-portal-heading';const title=document.createElement('h2');title.textContent='\uC720\uB3C4\uB4F1 \uC81C\uC870 \uC885\uD569 \uAD00\uB9AC \uC2DC\uC2A4\uD15C';const hint=document.createElement('p');hint.textContent='\uC5C5\uBB34\uB97C \uC120\uD0DD\uD574 \uC2DC\uC791\uD558\uC138\uC694.';heading.append(title,hint);home.append(heading);const homeGroups=document.createElement('div');homeGroups.className='gfs-portal-groups';groups.forEach(group=>{const section=document.createElement('section');section.className='gfs-portal-group';const h=document.createElement('h3');h.textContent=group.name;section.append(h);const cards=document.createElement('div');cards.className='gfs-portal-cards';const sideGroup=document.createElement('section');sideGroup.className='gfs-sidebar-group';const sideHeading=document.createElement('h3');sideHeading.textContent=group.name;sideGroup.append(sideHeading);group.items.forEach(key=>{const card=makeCard(key,false),link=makeCard(key,true);if(card){card.classList.toggle('is-current',selected===key);cards.append(card)}if(link){link.classList.toggle('is-current',selected===key);sideGroup.append(link)}});if(cards.childElementCount){section.append(cards);homeGroups.append(section)}if(sideGroup.querySelector('.gfs-sidebar-link'))side.append(sideGroup)});const shortcuts=document.createElement('nav');shortcuts.className='gfs-home-shortcuts';shortcuts.setAttribute('aria-label','업무 바로가기');groups.flatMap(group=>group.items).forEach(key=>{const card=makeCard(key,false);if(card)shortcuts.append(card)});const shortcutTitle=document.createElement('h3');shortcutTitle.className='gfs-home-shortcuts-title';shortcutTitle.textContent='업무 바로가기';home.append(shortcutTitle,shortcuts);window.gfsHomeDashboard?.mount();const current=source(selected),label=copyOf(current)?.querySelector('strong')?.textContent||'';const parent=groups.find(g=>g.items.includes(selected));document.getElementById('gfsBreadcrumb').textContent=(parent?parent.name+' / ':'')+label}
+ function render(){const selected=activeKey();home.replaceChildren();side.replaceChildren();const heading=document.createElement('div');heading.className='gfs-portal-heading';const title=document.createElement('h2');title.textContent='\uC720\uB3C4\uB4F1 \uC81C\uC870 \uC885\uD569 \uAD00\uB9AC \uC2DC\uC2A4\uD15C';const hint=document.createElement('p');hint.textContent='\uC5C5\uBB34\uB97C \uC120\uD0DD\uD574 \uC2DC\uC791\uD558\uC138\uC694.';heading.append(title,hint);home.append(heading);const homeGroups=document.createElement('div');homeGroups.className='gfs-portal-groups';groups.forEach(group=>{const section=document.createElement('section');section.className='gfs-portal-group';const h=document.createElement('h3');h.textContent=group.name;section.append(h);const cards=document.createElement('div');cards.className='gfs-portal-cards';const sideGroup=document.createElement('section');sideGroup.className='gfs-sidebar-group';const sideHeading=document.createElement('h3');sideHeading.textContent=group.name;sideGroup.append(sideHeading);group.items.forEach(key=>{const card=makeCard(key,false),link=makeCard(key,true);if(card){card.classList.toggle('is-current',selected===key);cards.append(card)}if(link){link.classList.toggle('is-current',selected===key);sideGroup.append(link)}});if(cards.childElementCount){section.append(cards);homeGroups.append(section)}if(sideGroup.querySelector('.gfs-sidebar-link'))side.append(sideGroup)});const shortcuts=document.createElement('nav');shortcuts.className='gfs-home-shortcuts';shortcuts.setAttribute('aria-label','업무 바로가기');groups.flatMap(group=>group.items).forEach(key=>{const card=makeCard(key,false);if(card)shortcuts.append(card)});const shortcutTitle=document.createElement('h3');shortcutTitle.className='gfs-home-shortcuts-title';shortcutTitle.textContent='업무 바로가기';shortcutTitle.style.display='flex';shortcutTitle.style.alignItems='center';shortcutTitle.style.gap='10px';shortcutTitle.style.flexWrap='wrap';const annualButton=document.createElement('button');annualButton.type='button';annualButton.className='gfs-annual-open no-print';annualButton.style.cssText='display:inline-flex;align-items:center;gap:5px;border:1px solid #b9cde3;background:#f0f6ff;color:#20558d;border-radius:8px;padding:4px 9px;font:600 13px/1.4 system-ui,sans-serif;cursor:pointer';annualButton.textContent='연간 달력';annualButton.setAttribute('aria-haspopup','dialog');annualButton.onclick=()=>window.gfsOpenAnnualCalendar();shortcutTitle.append(annualButton);home.append(shortcutTitle,shortcuts);window.gfsHomeDashboard?.mount();const current=source(selected),label=copyOf(current)?.querySelector('strong')?.textContent||'';const parent=groups.find(g=>g.items.includes(selected));document.getElementById('gfsBreadcrumb').textContent=(parent?parent.name+' / ':'')+label}
  function showHome(){home.hidden=false;workspace.hidden=true;currentRoute='home';window.gfsHomeDashboard?.setHome(true)}
  function showWorkspace(key){if(!ids[key])return;home.hidden=true;workspace.hidden=false;window.gfsHomeDashboard?.setHome(false);render();requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')))}
  const isMobile=()=>matchMedia('(max-width:767px)').matches;
@@ -8064,4 +8064,97 @@ body :is(#defectForm,#replacementForm,#inventoryForm,#issueForm,#shipmentEditFor
 #gfsRepeatDialog th{padding:8px;background:#f1f5f9;text-align:left}
 @media screen and (max-width:767px){#mainContainer .gfs-filter-panel.gfs-unified>.gfs-repeat-open{grid-column:1/-1!important;grid-row:auto!important;width:100%!important;height:32px!important}}
 @media print{#gfsRepeatDialog,.gfs-repeat-open{display:none!important}}
-</style></body></html>
+</style>
+<script id="gfs-annual-calendar-init">
+(()=>{
+const holidays={
+'01-01':'신정','02-06':'설 연휴','02-07':'설날','02-08':'설 연휴','02-09':'설 대체공휴일',
+'03-01':'삼일절','05-01':'노동절','05-03':'노동절 대체공휴일','05-05':'어린이날','05-13':'부처님오신날',
+'06-06':'현충일','07-17':'제헌절','07-19':'제헌절 대체공휴일','08-15':'광복절','08-16':'광복절 대체공휴일',
+'09-14':'추석 연휴','09-15':'추석','09-16':'추석 연휴','10-03':'개천절','10-04':'개천절 대체공휴일',
+'10-09':'한글날','10-11':'한글날 대체공휴일','12-25':'성탄절','12-27':'성탄절 대체공휴일'};
+const day=86400000;
+function iso(d){const t=new Date(d);t.setUTCDate(t.getUTCDate()+4-(t.getUTCDay()||7));const y=t.getUTCFullYear();return {year:y,week:Math.ceil(((t-Date.UTC(y,0,1))/day+1)/7)}}
+function node(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
+function key(d){return String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')}
+function makeMonth(m){
+ const card=node('section',undefined,'gfs-ac-card');card.dataset.month=m;
+ card.append(node('h3',m+'월'));
+ const table=node('table'),head=table.createTHead().insertRow();
+ for(const label of ['주차','월','화','수','목','금','토','일'])head.append(node('th',label));
+ const body=table.createTBody(),first=new Date(Date.UTC(2027,m-1,1));
+ let start=first.getTime()-((first.getUTCDay()+6)%7)*day;
+ const end=Date.UTC(2027,m,1);
+ while(start<end){
+  const tr=body.insertRow(),w=iso(start),th=node('th','W'+w.week);
+  th.scope='row';th.title=w.year+'년 W'+w.week;tr.append(th);
+  for(let j=0;j<7;j++){
+   const d=new Date(start+j*day),td=tr.insertCell(),inMonth=d.getUTCMonth()===m-1&&d.getUTCFullYear()===2027;
+   const name=inMonth?holidays[key(d)]:null;
+   td.textContent=d.getUTCDate();td.className=!inMonth?'outside':name?(name.includes('대체')?'sub':'holiday'):j===5?'sat':j===6?'holiday':'';
+   if(name)td.title=name;
+  }
+  start+=7*day;
+ }
+ card.append(table);
+ const list=node('div',undefined,'gfs-ac-holidays');
+ for(const [k,name] of Object.entries(holidays)){
+  if(Number(k.slice(0,2))!==m)continue;
+  list.append(node('span',m+'/'+Number(k.slice(3))+' '+name,name.includes('대체')?'sub':'holiday'));
+ }
+ if(list.children.length)card.append(list);
+ return card;
+}
+function ensure(){
+ let dialog=document.getElementById('gfsAnnualDialog');if(dialog)return dialog;
+ const style=node('style');style.textContent=`
+ #gfsPortalHome .gfs-home-shortcuts-title{display:flex!important;align-items:center;gap:10px;flex-wrap:wrap}
+ #gfsPortalHome .gfs-annual-open{display:inline-flex;align-items:center;gap:5px;border:1px solid #b9cde3;background:#f0f6ff;color:#20558d;border-radius:8px;padding:4px 9px;font:600 13px/1.4 system-ui,sans-serif;cursor:pointer}
+ #gfsAnnualDialog{box-sizing:border-box;width:min(1400px,95vw);max-width:95vw;max-height:92vh;padding:0;border:1px solid #b8cbe0;border-radius:16px;background:#edf2f7;color:#17385e;font:16px/1.45 system-ui,'Malgun Gothic',sans-serif;overflow:hidden}
+ #gfsAnnualDialog[open]{display:flex;flex-direction:column}
+ #gfsAnnualDialog::backdrop{background:#0f172a80}
+ #gfsAnnualDialog *{box-sizing:border-box}
+ #gfsAnnualDialog .gfs-ac-head{background:#17385e;color:white;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+ #gfsAnnualDialog h2{font-size:1.5em;font-weight:700;margin:0;color:white}
+ #gfsAnnualDialog .gfs-ac-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+ #gfsAnnualDialog :is(button,select){font:inherit;background:white;color:#17385e;border:1px solid #b9cde3;border-radius:7px;padding:5px 10px;cursor:pointer}
+ #gfsAnnualDialog .gfs-ac-scroll{overflow:auto;min-height:0;flex:1 1 auto;padding:14px 18px}
+ #gfsAnnualDialog .gfs-ac-legend{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;font-size:.9em}
+ #gfsAnnualDialog .gfs-ac-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+ #gfsAnnualDialog .gfs-ac-card{background:white;border:1px solid #c7d5e5;border-radius:12px;padding:12px;min-width:0;overflow:auto}
+ #gfsAnnualDialog .gfs-ac-card[hidden]{display:none!important}
+ #gfsAnnualDialog h3{font-size:1.35em;font-weight:700;margin:0 0 7px;border-bottom:2px solid #d6e2ef;padding-bottom:5px}
+ #gfsAnnualDialog table{border-collapse:collapse;width:100%;min-width:17em;text-align:center;table-layout:fixed;font-variant-numeric:tabular-nums}
+ #gfsAnnualDialog th,#gfsAnnualDialog td{padding:5px 1px;border-bottom:1px solid #dbe4ef}
+ #gfsAnnualDialog thead th{background:#e6edf6;font-size:.9em}
+ #gfsAnnualDialog th:first-child{width:18%}
+ #gfsAnnualDialog tbody th{background:#f0f5fa;font-size:.9em}
+ #gfsAnnualDialog td{font-size:1.2em;font-weight:600}
+ #gfsAnnualDialog .sat{color:#175a9d}#gfsAnnualDialog .holiday{color:#a11d31}#gfsAnnualDialog .sub{color:#6d358e}#gfsAnnualDialog .outside{color:#8391a2}
+ #gfsAnnualDialog .gfs-ac-holidays{display:flex;gap:5px 9px;flex-wrap:wrap;font-size:.9em;margin-top:8px;font-weight:600}
+ #gfsAnnualDialog .gfs-ac-note{font-size:.8em;color:#52657a;margin:12px 0 0}
+ @media(max-width:850px){#gfsAnnualDialog .gfs-ac-grid{grid-template-columns:1fr}}
+ @media print{#gfsAnnualDialog,.gfs-annual-open{display:none!important}}
+ `;
+ document.head.append(style);
+ dialog=node('dialog');dialog.id='gfsAnnualDialog';dialog.setAttribute('aria-labelledby','gfsAnnualTitle');
+ const head=node('div',undefined,'gfs-ac-head'),title=node('h2','2027년 연간 달력');title.id='gfsAnnualTitle';
+ const controls=node('div',undefined,'gfs-ac-controls'),select=node('select');select.setAttribute('aria-label','조회 월');
+ select.append(new Option('전체 월','all'));for(let m=1;m<=12;m++)select.append(new Option(m+'월',m));
+ const minus=node('button','−'),zoom=node('span','100%'),plus=node('button','+'),close=node('button','닫기');
+ minus.type=plus.type=close.type='button';minus.setAttribute('aria-label','글씨 축소');plus.setAttribute('aria-label','글씨 확대');
+ controls.append(select,minus,zoom,plus,close);head.append(title,controls);
+ const scroll=node('div',undefined,'gfs-ac-scroll'),legend=node('div',undefined,'gfs-ac-legend');
+ legend.append(node('span','● 공휴일','holiday'),node('span','● 대체공휴일','sub'),node('span','토요일','sat'),node('span','월요일 시작 · ISO 주차'));
+ const grid=node('div',undefined,'gfs-ac-grid');for(let m=1;m<=12;m++)grid.append(makeMonth(m));
+ scroll.append(legend,grid,node('p','1월 1일은 2026년 W53입니다. 공휴일은 우주항공청 2027년 월력요항 기준이며 추후 지정 임시공휴일은 미반영입니다.','gfs-ac-note'));
+ let size=100;
+ function resize(n){size=Math.max(100,Math.min(200,n));dialog.style.fontSize=(16*size/100)+'px';zoom.textContent=size+'%';minus.disabled=size===100;plus.disabled=size===200;grid.style.gridTemplateColumns=size>=150?'1fr':''}
+ minus.onclick=()=>resize(size-25);plus.onclick=()=>resize(size+25);close.onclick=()=>dialog.close();
+ select.onchange=()=>{for(const card of grid.children)card.hidden=select.value!=='all'&&card.dataset.month!==select.value;scroll.scrollTop=0};
+ resize(100);dialog.append(head,scroll);document.body.append(dialog);return dialog;
+}
+window.gfsOpenAnnualCalendar=()=>{const d=ensure();if(!d.open)d.showModal()};
+})();
+</script>
+</body></html>
