@@ -6899,22 +6899,37 @@ body.gfs-clean-print #gfsPrintCopy{display:block!important;width:100%!important;
 #gfsPrintCopy .gfs-defect-print-photos{display:flex;flex-flow:row nowrap;align-items:center;justify-content:center;gap:1mm;width:100%}
 #gfsPrintCopy .gfs-defect-print-photos img{display:block;flex:0 1 calc((100% - 1mm)/2);width:calc((100% - 1mm)/2);min-width:0;height:15mm;object-fit:contain}
 #gfsPrintCopy .gfs-defect-print-photos img:only-child{flex-basis:20mm;width:20mm;max-width:100%}
+@page gfsDefectReport{size:A4 landscape;margin:0}
+body.gfs-clean-print #gfsPrintCopy.gfs-defect-report{page:gfsDefectReport;box-sizing:border-box!important;padding:12mm!important}
+#gfsPrintCopy.gfs-defect-report .gfs-defect-period{margin:0 0 5mm;font-size:10pt}
+#gfsPrintCopy.gfs-defect-report th.gfs-defect-single-line{white-space:nowrap;overflow-wrap:normal;word-break:keep-all;font-size:10pt;padding:2mm .7mm}
+#gfsPrintCopy.gfs-defect-report .gfs-defect-print-date{margin:3mm 0 0;text-align:right;font-size:9pt;color:#555}
 @page{size:A4 landscape;margin:12mm}
 }
 </style><script>
 (()=>{
-const widths={viewIssue:[11,28,12,9,18,11,11],viewDefect:[9,21,7,7,7,7,12,16,14],viewCalc:[30,12,20,16,11,11],viewReplace:[8,9,7,20,6,8,9,5,12,11,7,6],viewInventory:[48,16,14,22],viewShipment:[9,10,11,10,19,12,5,7,8,9]};
+const widths={viewIssue:[11,28,12,9,18,11,11],viewDefect:[9,19,8,8,8,8,10,16,14],viewCalc:[30,12,20,16,11,11],viewReplace:[8,9,7,20,6,8,9,5,12,11,7,6],viewInventory:[48,16,14,22],viewShipment:[9,10,11,10,19,12,5,7,8,9]};
 function clean(){document.getElementById('gfsPrintCopy')?.remove();document.body.classList.remove('gfs-clean-print')}
 window.addEventListener('beforeprint',()=>{
 clean();const id=document.body.dataset.printView;if(!widths[id])return;
 const view=document.getElementById(id),src=view?.querySelector('table.readable-ledger');if(!src?.tHead||!src.tBodies.length)return;
 const heads=Array.from(src.tHead.rows[0].cells);const keep=heads.map((c,i)=>({c,i,key:c.dataset.gfsColumn??String(i)})).filter(({c})=>!c.classList.contains('no-print')&&!/^관리$/.test(c.textContent.trim()));
 if(!keep.length)return;
-const root=document.createElement('section');root.id='gfsPrintCopy';const title=document.createElement('h1');title.textContent=document.getElementById('printReportTitle').textContent;const meta=document.createElement('p');meta.textContent=document.getElementById('printFilterNotice').textContent+' · 인쇄일시: '+document.getElementById('printDateStr').textContent;root.append(title,meta);
+const root=document.createElement('section');root.id='gfsPrintCopy';const title=document.createElement('h1');title.textContent=document.getElementById('printReportTitle').textContent;const meta=document.createElement('p');
+if(id==='viewDefect'){
+ root.classList.add('gfs-defect-report');meta.className='gfs-defect-period';
+ const year=document.getElementById('filterYear'),month=document.getElementById('filterMonth');
+ const period=[year?.value?year.selectedOptions[0].textContent.trim():'전체 연도',month?.value?month.selectedOptions[0].textContent.trim():'전체 월'];
+ const cause=document.getElementById('filterDefectCause'),query=document.getElementById('searchInput')?.value.trim();
+ if(cause?.value)period.push(cause.selectedOptions[0].textContent.trim());
+ if(query)period.push('검색: '+query);
+ meta.textContent=period.join(' · ')+' · GFS 유도등';
+}else{meta.textContent=document.getElementById('printFilterNotice').textContent+' · 인쇄일시: '+document.getElementById('printDateStr').textContent}
+root.append(title,meta);
 const table=document.createElement('table'),cg=document.createElement('colgroup');const ws=widths[id];const sum=keep.reduce((n,k)=>n+(ws[Number(k.key)]||10),0);keep.forEach((k)=>{const col=document.createElement('col');col.style.width=((ws[Number(k.key)]||10)/sum*100)+'%';cg.append(col)});table.append(cg);
-const head=table.createTHead().insertRow();for(const {c} of keep){const th=document.createElement('th');th.textContent=c.textContent.replace(/클릭 시 복사|클릭 시 확대/g,'').trim();head.append(th)}
+const head=table.createTHead().insertRow();for(const {c,key} of keep){const th=document.createElement('th');th.textContent=c.textContent.replace(/클릭 시 복사|클릭 시 확대/g,'').trim();if(id==='viewDefect'&&['2','3','4','5'].includes(key)){th.className='gfs-defect-single-line';th.textContent=({'2':'로트 번호','3':'생산 수량','4':'불량 수량','5':'불량률(%)'})[key]}head.append(th)}
 const body=table.createTBody();for(const row of src.tBodies[0].rows){const tr=body.insertRow();if(row.cells.length===1&&row.cells[0].colSpan>1){const td=tr.insertCell();td.colSpan=keep.length;td.textContent=row.cells[0].textContent;continue}const cells=Array.from(row.cells);const keyed=new Map(cells.map((c,i)=>[c.dataset.gfsColumn??String(i),c]));for(const {key} of keep){const td=tr.insertCell(),cell=keyed.get(key);if(!cell)continue;const copy=cell.cloneNode(true);copy.querySelectorAll('input,.no-print,script,style,.gfs-col-resize').forEach(n=>n.remove());td.textContent=copy.textContent.trim();if(td.textContent==='비고 입력')td.textContent='-';const images=Array.from(copy.querySelectorAll('img'));let target=td;if(id==='viewDefect'&&images.length){target=document.createElement('div');target.className='gfs-defect-print-photos';td.append(target)}for(const img of images){const pic=document.createElement('img');pic.src=img.src;pic.alt=img.alt||'불량 사진';target.append(pic)}}}
-root.append(table);document.body.append(root);document.body.classList.add('gfs-clean-print');
+root.append(table);if(id==='viewDefect'){const stamp=document.createElement('p');stamp.className='gfs-defect-print-date';stamp.textContent='인쇄일시 '+document.getElementById('printDateStr').textContent;root.append(stamp)}document.body.append(root);document.body.classList.add('gfs-clean-print');
 });window.addEventListener('afterprint',clean);
 })();
 </script><style id="pc-compact-desktop">
