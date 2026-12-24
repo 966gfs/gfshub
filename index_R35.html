@@ -8157,4 +8157,68 @@ function ensure(){
 window.gfsOpenAnnualCalendar=()=>{const d=ensure();if(!d.open)d.showModal()};
 })();
 </script>
+
+<style id="gfs-single-row-header-style">
+@media screen and (min-width:768px){
+ #headerContainer{display:flex!important;align-items:center!important;justify-content:flex-start!important;flex-wrap:nowrap!important;gap:8px!important;max-width:none!important;min-height:58px;padding:6px 14px!important}
+ #headerContainer>.r35-brand,#headerContainer>.module-tools{display:contents!important}
+ #headerContainer>.r35-brand>img{order:0;width:38px!important;height:38px!important;flex:none}
+ #headerContainer>.r35-brand>.leading-tight{order:1;flex:none!important;margin:0!important}
+ #headerContainer h1{font-size:20px!important;line-height:1.2!important;white-space:nowrap!important}
+ #headerContainer h1+p{font-size:12px!important;line-height:1.25!important;color:#64748b!important;white-space:nowrap!important}
+ #headerContainer #gfsDesktopHome{order:2;margin-left:auto!important}
+ #headerContainer #issueCatalogButton{order:3}
+ #headerContainer #gfsHeaderAnnual{order:4}
+ #headerContainer #globalSaveButton{order:5;margin-left:auto!important;background:#078769!important;color:white!important;border-color:#078769!important}
+ #headerContainer #globalSaveStatus{order:6}
+ #headerContainer #gfsLoginBtn{order:7}
+ #headerContainer .module-tools>details.r35-excel{order:8}
+ #headerContainer .module-tools>details.r15-settings:not(.r35-excel){order:9}
+ #headerContainer #dbStatusBadge{order:10}
+ #headerContainer .module-tools>button[onclick="openSystemCenter()"]{order:8}
+ #headerContainer :is(#gfsDesktopHome,#issueCatalogButton,#gfsHeaderAnnual,#globalSaveButton,#gfsLoginBtn,#dbStatusBadge),
+ #headerContainer .module-tools>details>summary{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;
+  box-sizing:border-box!important;height:36px!important;min-height:36px!important;padding:0 11px!important;
+  border:1px solid #cbd5e1!important;border-radius:8px!important;font-size:13px!important;font-weight:600!important;
+  line-height:1.2!important;white-space:nowrap!important;align-self:center!important;flex:0 0 auto!important;
+ }
+ #headerContainer :is(#gfsDesktopHome,#issueCatalogButton,#gfsHeaderAnnual,#gfsLoginBtn),
+ #headerContainer .module-tools>details>summary{background:#fff!important;color:#17385e!important}
+ #headerContainer :is(#gfsDesktopHome,#issueCatalogButton,#gfsHeaderAnnual,#gfsLoginBtn,#globalSaveButton)>i,
+ #headerContainer .module-tools>details>summary>i{font-size:16px!important;margin:0!important}
+ #headerContainer #globalSaveButton{background:#078769!important;color:#fff!important;border-color:#078769!important}
+ #headerContainer #dbStatusBadge{background:#effaf5!important;color:#08775b!important;border-color:#bce4d4!important}
+ #headerContainer .module-tools>details{position:relative!important;flex:none!important}
+ #headerContainer .module-tools>details>summary{cursor:pointer;list-style:none}
+ #headerContainer .module-tools>details>summary::-webkit-details-marker{display:none}
+ #gfsPortalHome .gfs-home-shortcuts-title .gfs-annual-open{display:none!important}
+}
+@media screen and (min-width:768px) and (max-width:1150px){
+ #headerContainer{gap:5px!important;padding-inline:8px!important}
+ #headerContainer h1{font-size:17px!important}
+ #headerContainer>.r35-brand>img{width:32px!important;height:32px!important}
+ #headerContainer :is(#gfsDesktopHome,#issueCatalogButton,#gfsHeaderAnnual,#globalSaveButton,#gfsLoginBtn,#dbStatusBadge),
+ #headerContainer .module-tools>details>summary{padding:0 7px!important;font-size:12px!important;gap:4px!important}
+}
+@media screen and (min-width:768px) and (max-width:950px){
+ #headerContainer h1{font-size:14px!important}
+ #headerContainer h1+p{display:none!important}
+ #headerContainer>.r35-brand>img{width:28px!important;height:28px!important}
+ #headerContainer :is(#gfsDesktopHome,#issueCatalogButton,#gfsHeaderAnnual,#globalSaveButton,#gfsLoginBtn)>i,
+ #headerContainer .module-tools>details>summary>i{display:none!important}
+ #headerContainer :is(#gfsDesktopHome,#issueCatalogButton,#gfsHeaderAnnual,#globalSaveButton,#gfsLoginBtn,#dbStatusBadge),
+ #headerContainer .module-tools>details>summary{padding:0 5px!important;font-size:11px!important}
+ #headerContainer #dbStatusText{max-width:70px;overflow:hidden;text-overflow:ellipsis}
+}
+</style>
+<script id="gfs-single-row-header-init">
+(()=>{function init(){
+ const brand=document.querySelector('#headerContainer .r35-brand'),cloud=document.getElementById('dbStatusBadge');
+ if(!brand||!cloud||document.getElementById('gfsHeaderAnnual'))return;
+ const b=document.createElement('button');b.type='button';b.id='gfsHeaderAnnual';b.className='no-print';
+ b.innerHTML='<i class="fa-solid fa-calendar-days" aria-hidden="true"></i><span>연간 달력</span>';
+ b.setAttribute('aria-haspopup','dialog');b.onclick=()=>window.gfsOpenAnnualCalendar?.();brand.insertBefore(b,cloud);
+}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init()})();
+</script>
 </body></html>
