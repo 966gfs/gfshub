@@ -8221,4 +8221,16 @@ window.gfsOpenAnnualCalendar=()=>{const d=ensure();if(!d.open)d.showModal()};
  b.setAttribute('aria-haspopup','dialog');b.onclick=()=>window.gfsOpenAnnualCalendar?.();brand.insertBefore(b,cloud);
 }if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init()})();
 </script>
+
+<style id="gfs-header-navigation-center">
+@media screen and (min-width:1600px){
+ #headerContainer{position:relative!important}
+ #headerContainer :is(#gfsDesktopHome,#issueCatalogButton,#gfsHeaderAnnual){
+  position:absolute!important;top:50%!important;margin:0!important;box-sizing:border-box!important;
+ }
+ #headerContainer #gfsDesktopHome{right:calc(50% + 82px)!important;left:auto!important;width:90px!important;transform:translateY(-50%)!important}
+ #headerContainer #issueCatalogButton{left:50%!important;right:auto!important;width:148px!important;transform:translate(-50%,-50%)!important}
+ #headerContainer #gfsHeaderAnnual{left:calc(50% + 82px)!important;right:auto!important;width:90px!important;transform:translateY(-50%)!important}
+}
+</style>
 </body></html>
