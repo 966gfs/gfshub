@@ -8092,7 +8092,14 @@ function makeMonth(m){
    const d=new Date(start+j*day),td=tr.insertCell(),inMonth=d.getUTCMonth()===m-1&&d.getUTCFullYear()===2027;
    const name=inMonth?holidays[key(d)]:null;
    td.textContent=d.getUTCDate();td.className=!inMonth?'outside':name?(name.includes('대체')?'sub':'holiday'):j===5?'sat':j===6?'holiday':'';
-   if(name)td.title=name;
+   if(name){
+    const group=k=>k==='02-06'||k==='02-07'||k==='02-08'?'설 연휴':k==='09-14'||k==='09-15'||k==='09-16'?'추석 연휴':holidays[k]||'';
+    const label=group(key(d)),sub=name.includes('대체');
+    const previous=new Date(d.getTime()-day),sameBefore=j>0&&previous.getUTCMonth()===m-1&&group(key(previous))===label;
+    td.classList.add(sub?'gfs-ac-off-sub':'gfs-ac-off');
+    td.title=name;td.setAttribute('aria-label',m+'월 '+d.getUTCDate()+'일 '+name);
+    if(!sameBefore)td.append(node('span',sub?'대체휴일':label,'gfs-ac-off-label'));
+   }
   }
   start+=7*day;
  }
@@ -8131,6 +8138,9 @@ function ensure(){
  #gfsAnnualDialog tbody th{background:#f0f5fa;font-size:.9em}
  #gfsAnnualDialog td{font-size:1.2em;font-weight:600}
  #gfsAnnualDialog .sat{color:#175a9d}#gfsAnnualDialog .holiday{color:#a11d31}#gfsAnnualDialog .sub{color:#6d358e}#gfsAnnualDialog .outside{color:#8391a2}
+ #gfsAnnualDialog td.gfs-ac-off{background:#ffe5e8;color:#a11d31}
+ #gfsAnnualDialog td.gfs-ac-off-sub{background:#eee2fa;color:#6d358e}
+ #gfsAnnualDialog td .gfs-ac-off-label{display:block;font-size:.62em;line-height:1.15;font-weight:700;overflow-wrap:anywhere;padding:2px 1px}
  #gfsAnnualDialog .gfs-ac-holidays{display:flex;gap:5px 9px;flex-wrap:wrap;font-size:.9em;margin-top:8px;font-weight:600}
  #gfsAnnualDialog .gfs-ac-note{font-size:.8em;color:#52657a;margin:12px 0 0}
  @media(max-width:850px){#gfsAnnualDialog .gfs-ac-grid{grid-template-columns:1fr}}
