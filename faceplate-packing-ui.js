@@ -467,7 +467,7 @@
     });
     labelPages.forEach((page,i)=>{
       const start=1+i*32;
-      for(const offset of [0,16])[30,27,20,18,...Array(10).fill(26),22,8].forEach((v,j)=>labels.getRow(start+offset+j).height=v);
+      for(const offset of [0,16])[30,27,20,18,...Array(10).fill(32.5),22,8].forEach((v,j)=>labels.getRow(start+offset+j).height=v);
       page.forEach((b,j)=>labelBlock(b,start+(j>=2?16:0),j%2?8:1));
       if(i<labelPages.length-1)labels.getRow(start+31).addPageBreak();
     });
@@ -542,7 +542,7 @@
       .dir{height:${work?'8':'7'}mm;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:${work?'14':'10'}pt}
       .lines{border-collapse:collapse;table-layout:fixed;width:100%;font-size:${work?'13':'10'}pt;font-weight:700}
       .lines th{background:#e3e9ef;height:${work?'7':'6'}mm}
-      .lines td{height:${work?'7.05':'7'}mm}
+      .lines td{height:${work?'7.05':'9.4'}mm}
       .lines td,.lines th{padding:0 0.5mm;line-height:1.05}
       .lines tbody tr:nth-child(odd){background:#e9eef2}
       .total{position:absolute;bottom:0;width:100%;height:${work?'9':'8'}mm;font-size:${work?'15':'11'}pt}
