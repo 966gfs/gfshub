@@ -113,6 +113,18 @@
     return colors[Math.max(0,names.indexOf(name))%colors.length];
   }
   function lines(b){return b.lines.map(r=>r.left+' / '+r.right+' ×'+r.qty)}
+  function printPages(kind){
+    const pages=[], count=kind==='work'?2:4;
+    for(const b of boxes){
+      let page=pages.at(-1);
+      if(!page||page.length===count||(kind==='work'&&
+        (page[0].building!==b.building||siteFor(page[0])!==siteFor(b)))){
+        page=[];pages.push(page);
+      }
+      page.push(b);
+    }
+    return pages;
+  }
   function download(buf,name,type){const u=URL.createObjectURL(new Blob([buf],{type})),a=make('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000)}
   async function exportWorkbook() {
     const X=await excel(), w=new X.Workbook();
@@ -140,49 +152,61 @@
       sh.views=[{state:'frozen',ySplit:1}];sh.columns.forEach(c=>c.width=20);
     }
     info.getColumn(2).width=48;info.getColumn(3).width=20;info.getColumn(7).width=48;info.getColumn(8).width=60;
-    const work=w.addWorksheet('박스별 작업지시서',{pageSetup:{paperSize:9,orientation:'landscape',scale:90,fitToPage:false}});
-    work.columns=[{width:16},{width:16},{width:13},{width:2},{width:16},{width:16},{width:13}];
-    const labels=w.addWorksheet('박스라벨',{pageSetup:{paperSize:9,orientation:'portrait',scale:85,fitToPage:false}});
-    labels.columns=[{width:14},{width:14},{width:14},{width:2},{width:14},{width:14},{width:14}];
-    function band(sh,row,col,title,b) {
-      sh.mergeCells(row,col,row,col+2);const c=sh.getCell(row,col);c.value=title;
-      c.font={bold:true,size:14,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+color(b.building)}};
+    const margins={left:0.35,right:0.35,top:0.35,bottom:0.35,header:0.1,footer:0.1};
+    const work=w.addWorksheet('박스별 작업지시서',{pageSetup:{paperSize:9,orientation:'landscape',scale:90,fitToPage:false,margins,horizontalCentered:true}});
+    const labels=w.addWorksheet('박스라벨',{pageSetup:{paperSize:9,orientation:'portrait',scale:85,fitToPage:false,margins,horizontalCentered:true}});
+    work.columns=[{width:26},{width:26},{width:19},{width:3},{width:26},{width:26},{width:19}];
+    labels.columns=[{width:20},{width:20},{width:15},{width:3},{width:20},{width:20},{width:15}];
+    const fill=argb=>({type:'pattern',pattern:'solid',fgColor:{argb}});
+    const center={horizontal:'center',vertical:'middle'};
+    function merged(sh,row,col,value,font,background){
+      sh.mergeCells(row,col,row,col+2);
+      const cell=sh.getCell(row,col);cell.value=value;cell.font={name:'맑은 고딕',...font};
+      cell.alignment={...center,shrinkToFit:true};
+      if(background)cell.fill=fill('FF'+background);
     }
-    function workBlock(b,start,col) {
-      work.mergeCells(start,col,start,col+2);work.getCell(start,col).value=siteFor(b);
-      work.getCell(start,col).alignment={shrinkToFit:true,horizontal:'center'};
-      band(work,start+1,col,b.building+'  |  '+b.id+'  |  '+b.qty+' EA',b);
-      work.mergeCells(start+2,col,start+2,col+2);work.getCell(start+2,col).value=b.stairs+' / '+b.direction;
-      ['좌측 층수','우측 층수','수량 EA'].forEach((v,i)=>work.getCell(start+3,col+i).value=v);
-      b.lines.forEach((r,i)=>[r.left,r.right,r.qty].forEach((v,j)=>{
-        const c=work.getCell(start+4+i,col+j);c.value=v;c.font={bold:true,size:11};
-        c.alignment={horizontal:'center',vertical:'middle'};
-        if(i%2===0)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE9EEF2'}};
-      }));
-      band(work,start+24,col,'포장 합계   '+b.qty+' EA',b);
+    function block(sh,b,start,col,isLabel){
+      const small=isLabel, shade=color(b.building);
+      merged(sh,start,col,siteFor(b),{size:small?8:10,bold:true,color:{argb:'FF183653'}});
+      merged(sh,start+1,col,b.building+'  |  '+b.id+'  |  '+b.qty+' EA',
+        {size:small?14:18,bold:true,color:{argb:'FFFFFFFF'}},shade);
+      merged(sh,start+2,col,b.stairs+'  /  '+b.direction+
+        (small?'  /  총 '+boxes.length+'박스':''),
+        {size:small?10:14,bold:true,color:{argb:'FF183653'}});
+      const leftUp=b.direction==='좌상우하';
+      [leftUp?'좌측 ↑':'좌측 ↓',leftUp?'우측 ↓':'우측 ↑','체결 수량 (EA)'].forEach((v,j)=>{
+        const c=sh.getCell(start+3,col+j);c.value=v;c.alignment=center;
+        c.font={name:'맑은 고딕',size:small?9:11,bold:true};c.fill=fill('FFE3E9EF');
+      });
+      for(let i=0;i<20;i++){
+        const line=b.lines[i];
+        [line?.left||'',line?.right||'',line?.qty??''].forEach((v,j)=>{
+          const c=sh.getCell(start+4+i,col+j);c.value=v;c.alignment=center;
+          c.font={name:'맑은 고딕',size:small?9:12,bold:true};
+          if(i%2===0)c.fill=fill('FFE9EEF2');
+        });
+      }
+      merged(sh,start+24,col,'포장 합계   '+b.qty+' EA',
+        {size:small?11:15,bold:true,color:{argb:'FFFFFFFF'}},shade);
     }
-    function labelBlock(b,start,col) {
-      band(labels,start,col,b.building+'  |  '+b.stairs,b);
-      labels.mergeCells(start+1,col,start+1,col+2);labels.getCell(start+1,col).value=b.direction+'  |  '+b.id+' / '+String(boxes.length).padStart(3,'0')+'  |  '+b.qty+' EA';
-      labels.getCell(start+1,col).font={bold:true,size:11};
-      labels.mergeCells(start+2,col,start+2,col+2);labels.getCell(start+2,col).value=siteFor(b);
-      labels.getCell(start+2,col).alignment={shrinkToFit:true};
-      lines(b).forEach((v,i)=>{labels.mergeCells(start+3+i,col,start+3+i,col+2);labels.getCell(start+3+i,col).value=v});
+    function heights(sh,start,small){
+      const h=small?[15,23,17,15,...Array(20).fill(13),17,7]:
+        [20,32,23,22,...Array(20).fill(20),26,8];
+      h.forEach((v,i)=>sh.getRow(start+i).height=v);
     }
-    for(let i=0;i<boxes.length;i+=2) {
-      const start=1+Math.floor(i/2)*26;
-      workBlock(boxes[i],start,1);if(boxes[i+1])workBlock(boxes[i+1],start,5);
-      for(let r=start;r<start+26;r++)work.getRow(r).height=13;
-      if(i+2<boxes.length)work.getRow(start+25).addPageBreak();
-    }
-    for(let i=0;i<boxes.length;i+=4) {
-      const start=1+Math.floor(i/4)*48;
-      for(let j=0;j<4&&boxes[i+j];j++)labelBlock(boxes[i+j],start+(j>=2?24:0),j%2?5:1);
-      for(let r=start;r<start+48;r++)labels.getRow(r).height=14;
-      if(i+4<boxes.length)labels.getRow(start+47).addPageBreak();
-    }
-    work.pageSetup.printArea='A1:G'+(Math.ceil(boxes.length/2)*26);
-    labels.pageSetup.printArea='A1:G'+(Math.ceil(boxes.length/4)*48);
+    const workPages=printPages('work'), labelPages=printPages('label');
+    workPages.forEach((page,i)=>{
+      const start=1+i*26;heights(work,start,false);
+      page.forEach((b,j)=>block(work,b,start,j?5:1,false));
+      if(i<workPages.length-1)work.getRow(start+25).addPageBreak();
+    });
+    labelPages.forEach((page,i)=>{
+      const start=1+i*52;heights(labels,start,true);heights(labels,start+26,true);
+      page.forEach((b,j)=>block(labels,b,start+(j>=2?26:0),j%2?5:1,true));
+      if(i<labelPages.length-1)labels.getRow(start+51).addPageBreak();
+    });
+    work.pageSetup.printArea='A1:G'+(workPages.length*26);
+    labels.pageSetup.printArea='A1:G'+(labelPages.length*52);
     download(await w.xlsx.writeBuffer(),'표시면_포장작업지시서.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   }
   function siteFor(b){return state.meta.find(m=>m.sheet===b.lines[0].sheet)?.site||''}
@@ -191,22 +215,48 @@
     const frame=make('iframe');frame.style.cssText='position:fixed;width:1px;height:1px;left:-10000px;border:0';document.body.append(frame);
     const doc=frame.contentDocument;doc.open();doc.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"></head><body></body></html>');doc.close();
     const style=doc.createElement('style');
-    style.textContent='@page{size:A4 '+(kind==='work'?'landscape':'portrait')+';margin:9mm}*{box-sizing:border-box;print-color-adjust:exact;-webkit-print-color-adjust:exact}body{font:12pt/1.2 sans-serif;margin:0}.page{break-after:page;display:grid;grid-template-columns:1fr 1fr;gap:5mm;align-content:start}.page:last-child{break-after:auto}.box{break-inside:avoid;text-align:center}.head,.total{color:white;font-weight:bold;padding:2mm;background:#24486a}.head{font-size:16pt}.dir{font-weight:bold;font-size:13pt;padding:1mm}.site{font-size:9pt;padding:1mm}.lines{border-collapse:collapse;width:100%;font-size:11pt;font-weight:bold}.lines th{background:#e3e9ef}.lines td,.lines th{padding:1mm}.lines tr:nth-child(even){background:#eef1f3}.total{font-size:14pt;margin-top:3mm}';
-    doc.head.append(style);const count=kind==='work'?2:4;
-    for(let i=0;i<boxes.length;i+=count){
+    const work=kind==='work';
+    style.textContent=`@page{size:A4 ${work?'landscape':'portrait'};margin:9mm}
+      *{box-sizing:border-box;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+      html,body{margin:0;padding:0;font-family:"Malgun Gothic","맑은 고딕","Noto Sans CJK KR",sans-serif;color:#183653}
+      .page{width:${work?'278':'191'}mm;height:${work?'190':'277'}mm;break-after:page;display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr));${work?'grid-template-rows:1fr;gap:5mm':'grid-template-rows:repeat(2,minmax(0,1fr));gap:4mm'}}
+      .page:last-child{break-after:auto}
+      .box{break-inside:avoid;display:flex;flex-direction:column;text-align:center;min-width:0}
+      .site{font-size:${work?'10':'8'}pt;font-weight:700;padding:1mm 0;overflow-wrap:anywhere}
+      .head,.total{color:white;font-weight:700;background:#24486a;padding:${work?'2mm':'1mm'}}
+      .head{font-size:${work?'18':'13'}pt}
+      .dir{font-weight:700;font-size:${work?'14':'10'}pt;padding:${work?'1.5mm':'1mm'}}
+      .lines{border-collapse:collapse;table-layout:fixed;width:100%;font-size:${work?'12':'9'}pt;font-weight:700}
+      .lines th{background:#e3e9ef;height:${work?'7':'5'}mm}
+      .lines td{height:${work?'6.6':'4'}mm}
+      .lines td,.lines th{padding:0 0.5mm;line-height:1.05}
+      .lines tbody tr:nth-child(odd){background:#e9eef2}
+      .total{font-size:${work?'15':'11'}pt;margin-top:auto}
+      `;
+    doc.head.append(style);
+    for(const boxesOnPage of printPages(kind)){
       const page=doc.createElement('section');page.className='page';
-      for(const b of boxes.slice(i,i+count)){
+      for(const b of boxesOnPage){
         const box=doc.createElement('article');box.className='box';
         const site=doc.createElement('div');site.className='site';site.textContent=siteFor(b);box.append(site);
-        const head=doc.createElement('div');head.className='head';head.style.background='#'+color(b.building);head.textContent=b.building+' · '+b.id+' · '+b.qty+' EA';box.append(head);
-        const dir=doc.createElement('div');dir.className='dir';dir.textContent=b.stairs+' / '+b.direction;box.append(dir);
-        if(kind==='work'){
-          const table=doc.createElement('table');table.className='lines';
-          const header=doc.createElement('tr');for(const label of ['좌측 층수','우측 층수','체결 수량 EA']){const th=doc.createElement('th');th.textContent=label;header.append(th)}table.append(header);
-          for(const l of b.lines){const tr=doc.createElement('tr');for(const v of [l.left,l.right,l.qty]){const td=doc.createElement('td');td.textContent=v;tr.append(td)}table.append(tr)}
-          box.append(table);
-        }else for(const l of lines(b)){const line=doc.createElement('div');line.textContent=l;box.append(line)}
-        const total=doc.createElement('div');total.className='total';total.textContent='포장 합계  '+b.qty+' EA';box.append(total);
+        const shade='#'+color(b.building);
+        const head=doc.createElement('div');head.className='head';head.style.background=shade;head.textContent=b.building+'  |  '+b.id+'  |  '+b.qty+' EA';box.append(head);
+        const dir=doc.createElement('div');dir.className='dir';dir.textContent=b.stairs+' / '+b.direction+(work?'':' / 총 '+boxes.length+'박스');box.append(dir);
+        const table=doc.createElement('table');table.className='lines';
+        const header=doc.createElement('tr'),leftUp=b.direction==='좌상우하';
+        for(const label of [leftUp?'좌측 ↑':'좌측 ↓',leftUp?'우측 ↓':'우측 ↑','체결 수량 (EA)']){
+          const th=doc.createElement('th');th.textContent=label;header.append(th)
+        }
+        const thead=doc.createElement('thead');thead.append(header);table.append(thead);
+        const tbody=doc.createElement('tbody');
+        for(let n=0;n<20;n++){
+          const l=b.lines[n],tr=doc.createElement('tr');
+          for(const v of [l?.left||'',l?.right||'',l?.qty??'']){const td=doc.createElement('td');td.textContent=v;tr.append(td)}
+          tbody.append(tr);
+        }
+        table.append(tbody);box.append(table);
+        const total=doc.createElement('div');total.className='total';total.style.background=shade;total.textContent='포장 합계  '+b.qty+' EA';box.append(total);
         page.append(box);
       }doc.body.append(page);
     }
