@@ -38,23 +38,24 @@
         if(!deliveries.has(k))deliveries.set(k,{...m,qty:0});
         deliveries.get(k).qty+=state.rows.filter(r=>r.sheet===m.sheet).reduce((n,r)=>n+r.qty,0);
       }
-      for(const m of deliveries.values())$('fpDelivery').append(make('p',
-        (m.site||'현장명 미기재')+' · '+(m.contact||'담당자 미기재')+' · '+m.qty+' EA'+
-        (m.phone?' · '+m.phone:'')+(m.due?' · 납기 '+m.due:'')));
-      for(let i=0;i<boxes.length;i+=2) {
-        const pair=make('div',null,'fp-preview-pair');
-        for(const b of boxes.slice(i,i+2)){
-          const card=make('article',null,'fp-preview-box');
-          card.append(make('div',siteFor(b),'fp-site'));
-          card.append(make('div',b.building+' | '+b.id+' | '+b.qty+' EA','fp-band'));
-          card.append(make('div',b.stairs+' / '+b.direction,'fp-direction'));
-          const table=make('table'),head=make('tr');
-          for(const t of ['좌측 층수','우측 층수','체결 수량 EA'])head.append(make('th',t));
-          table.append(head);
-          for(const l of b.lines){const tr=make('tr');for(const v of [l.left,l.right,l.qty])tr.append(make('td',v));table.append(tr)}
-          card.append(table,make('div','포장 합계  '+b.qty+' EA','fp-band'));pair.append(card);
-        }
-        $('fpBoxes').append(pair);
+      for(const m of deliveries.values()){
+        const card=make('div',null,'fp-delivery');
+        card.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #dbe3eb';
+        card.append(make('span',(m.site||'현장명 미기재')+' · '+(m.contact||'담당자 미기재')+' · '+m.qty+' EA'+
+          (m.phone?' · '+m.phone:'')+(m.due?' · 납기 '+m.due:'')));
+        const button=make('button','교체 요청 등록');button.type='button';
+        button.addEventListener('click',()=>{
+          const sheets=new Set(state.meta.filter(x=>JSON.stringify([x.site,x.contact,x.phone,x.due])===JSON.stringify([m.site,m.contact,m.phone,m.due])).map(x=>x.sheet));
+          const grouped=new Map();
+          for(const r of state.rows.filter(r=>sheets.has(r.sheet)&&r.qty>0)){
+            const key=JSON.stringify([r.building,r.stairs,r.direction]);
+            if(!grouped.has(key))grouped.set(key,{building:r.building,stairs:r.stairs,direction:r.direction,qty:0});
+            grouped.get(key).qty+=r.qty;
+          }
+          if(!window.gfsOpenPackingReplacement){status('교체 요청 화면을 불러오지 못했습니다. 새로고침 후 다시 시도하세요.');return}
+          window.gfsOpenPackingReplacement({site:m.site,due:m.due,rows:[...grouped.values()]});
+        });
+        card.append(button);$('fpDelivery').append(card);
       }
       const total=boxes.reduce((n,b)=>n+b.qty,0);
       status(state.meta.length+'개 상세 시트 취합 완료 · '+boxes.length+'박스 · '+total+' EA · 상세 수량 검증 완료');
