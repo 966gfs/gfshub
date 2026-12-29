@@ -360,7 +360,9 @@
   function download(buf,name,type){const u=URL.createObjectURL(new Blob([buf],{type})),a=make('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000)}
   async function exportWorkbook() {
     const X=await excel(), w=new X.Workbook();
-    const summary=w.addWorksheet('포장 수량 집계'), detail=w.addWorksheet('박스 포장 상세'), checks=w.addWorksheet('수량 검증'), info=w.addWorksheet('납품 정보');
+    // Keep reference data together in one non-printing worksheet.
+    const section=()=>({rows:[],addRow(values){this.rows.push(values)}});
+    const summary=section(), detail=section(), checks=section(), info=section();
     summary.addRow(['동','계단','표시면','발주 수량','상세 수량','정박스','잔량 EA','총 박스','포장 수량','차이','비고']);
     checks.addRow(['범위 / 원본','표시면','발주 기준','상세 수량','포장 수량','차이','근거','원본 위치']);
     const grouped=new Map();
@@ -390,13 +392,6 @@
     info.addRow(['동 / 원본 시트','현장명','담당자','연락처','납품 수량 EA','납기요청일','배송지주소','비고']);
     for(const m of state.meta)info.addRow([m.sheet,m.site,m.contact,m.phone,
       state.rows.filter(r=>r.sheet===m.sheet).reduce((n,r)=>n+r.qty,0),m.due,m.address,m.note]);
-    for(const sh of [summary,detail,checks,info]){
-      sh.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}};
-      sh.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF24486A'}};
-      sh.views=[{state:'frozen',ySplit:1}];sh.columns.forEach(c=>c.width=20);
-    }
-    info.getColumn(2).width=48;info.getColumn(3).width=20;info.getColumn(7).width=48;info.getColumn(8).width=60;
-    summary.getColumn(11).width=34;checks.getColumn(1).width=32;checks.getColumn(8).width=50;
     const margins={left:0.35,right:0.35,top:0.35,bottom:0.35,header:0.1,footer:0.1};
     const work=w.addWorksheet('박스별 작업지시서',{pageSetup:{paperSize:9,orientation:'landscape',scale:90,fitToPage:false,margins,horizontalCentered:true}});
     const labels=w.addWorksheet('박스라벨',{pageSetup:{paperSize:9,orientation:'portrait',scale:85,fitToPage:false,margins,horizontalCentered:true}});
@@ -427,7 +422,7 @@
         const line=b.lines[i];
         [line?.left||'',line?.right||'',line?.qty??''].forEach((v,j)=>{
           const c=sh.getCell(start+4+i,col+j);c.value=v;c.alignment=center;
-          c.font={name:'맑은 고딕',size:small?9:12,bold:true};
+          c.font={name:'맑은 고딕',size:small?9:13,bold:true};
           if(i%2===0)c.fill=fill('FFE9EEF2');
         });
       }
@@ -436,7 +431,7 @@
     }
     function heights(sh,start,small){
       const h=small?[15,23,17,15,...Array(20).fill(13),17,7]:
-        [20,32,23,22,...Array(20).fill(20),26,8];
+        [24,36,27,24,...Array(20).fill(22),30,8];
       h.forEach((v,i)=>sh.getRow(start+i).height=v);
     }
     function labelBlock(b,start,col){
@@ -478,10 +473,53 @@
     });
     work.pageSetup.printArea='A1:G'+(workPages.length*26);
     labels.pageSetup.printArea='A1:M'+(labelPages.length*32);
-    download(await w.xlsx.writeBuffer(),'표시면_포장작업지시서.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    const reference=w.addWorksheet('납품·수량 검증');
+    reference.columns=[32,36,20,20,20,20,32,46,20,38].map(width=>({width}));
+    const band=cell=>{cell.font={name:'맑은 고딕',bold:true,color:{argb:'FFFFFFFF'}};
+      cell.fill=fill('FF24486A');cell.alignment={vertical:'middle'}};
+    for(const [title,part] of [['납품 정보',info],['포장 수량 집계',summary],['수량 검증',checks],['박스 포장 상세',detail]]){
+      const titleRow=reference.addRow([title]);band(titleRow.getCell(1));titleRow.height=23;
+      for(let i=0;i<part.rows.length;i++){
+        const row=reference.addRow(part.rows[i]);row.height=20;
+        row.eachCell(cell=>{cell.font={name:'맑은 고딕',size:11};cell.alignment={vertical:'middle',wrapText:true}});
+        if(i===0)row.eachCell(band);
+      }
+      reference.addRow([]);
+    }
+    return await w.xlsx.writeBuffer();
   }
   function siteFor(b){return state.meta.find(m=>m.sheet===b.lines[0].sheet)?.site||''}
-  $('fpExport').onclick=async()=>{if(!readyToGenerate)return;try{await exportWorkbook()}catch(e){status('엑셀 생성 실패: '+e.message)}};
+  const exportFolderName='계벽소표시면작업지시서포장';
+  let exportFolder=null;
+  async function chooseExportFolder(){
+    if(exportFolder)return exportFolder;
+    if(!window.isSecureContext||typeof window.showDirectoryPicker!=='function')return null;
+    // The browser requires the user to select a directory and grant write access.
+    const selected=await window.showDirectoryPicker({id:'faceplate-export',startIn:'desktop',mode:'readwrite'});
+    exportFolder=selected.name===exportFolderName?selected:await selected.getDirectoryHandle(exportFolderName,{create:true});
+    return exportFolder;
+  }
+  async function writeExport(folder,buffer){
+    const stamp=new Date().toISOString().replace(/[-:.]/g,'');
+    let name='계단표시면_포장작업지시서_'+stamp+'.xlsx', suffix=0;
+    for(;;){
+      try{await folder.getFileHandle(name);name='계단표시면_포장작업지시서_'+stamp+'_'+(++suffix)+'.xlsx'}
+      catch(e){if(e.name==='NotFoundError')break;throw e}
+    }
+    const file=await folder.getFileHandle(name,{create:true}), stream=await file.createWritable();
+    await stream.write(buffer);await stream.close();return name;
+  }
+  $('fpExport').onclick=async()=>{
+    if(!readyToGenerate)return;
+    const button=$('fpExport');button.disabled=true;
+    try{
+      const folder=await chooseExportFolder();
+      const buffer=await exportWorkbook();
+      if(folder){const name=await writeExport(folder,buffer);status(exportFolderName+' 폴더에 저장 완료 · '+name)}
+      else{download(buffer,'계단표시면_포장작업지시서.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');status('브라우저 다운로드 폴더에 저장합니다. 폴더 선택은 Chrome 또는 Edge에서 지원합니다.')}
+    }catch(e){status(e.name==='AbortError'?'폴더 선택을 취소했습니다.':'엑셀 저장 실패: '+e.message)}
+    finally{button.disabled=!readyToGenerate}
+  };
   function print(kind) {
     const frame=make('iframe');frame.style.cssText='position:fixed;width:1px;height:1px;left:-10000px;border:0';document.body.append(frame);
     const doc=frame.contentDocument;doc.open();doc.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"></head><body></body></html>');doc.close();
@@ -498,9 +536,9 @@
       .head,.total{color:white;font-weight:700;background:#24486a;padding:${work?'2mm':'1mm'}}
       .head{font-size:${work?'18':'13'}pt}
       .dir{font-weight:700;font-size:${work?'14':'10'}pt;padding:${work?'1.5mm':'1mm'}}
-      .lines{border-collapse:collapse;table-layout:fixed;width:100%;font-size:${work?'12':'9'}pt;font-weight:700}
+      .lines{border-collapse:collapse;table-layout:fixed;width:100%;font-size:${work?'13':'9'}pt;font-weight:700}
       .lines th{background:#e3e9ef;height:${work?'7':'5'}mm}
-      .lines td{height:${work?'6.6':'7'}mm}
+      .lines td{height:${work?'7.3':'7'}mm}
       .lines td,.lines th{padding:0 0.5mm;line-height:1.05}
       .lines tbody tr:nth-child(odd){background:#e9eef2}
       .total{font-size:${work?'15':'11'}pt;margin-top:auto}
