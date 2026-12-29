@@ -1058,6 +1058,14 @@ html body:not(.gfs-layout-admin) :is(details.r15-settings,button[onclick*="openS
         </div>
 <section id="viewPacking" class="hidden space-y-4">
 <style>
+#viewPacking .fp-records{border-top:1px solid #d4dfe9;margin-top:14px;padding-top:12px}
+#viewPacking .fp-records h4{font-size:16px;font-weight:700}
+#viewPacking .fp-record-card{border:1px solid #d4dfe9;border-radius:10px;padding:12px;margin:8px 0;background:#f8fafc}
+#viewPacking .fp-record-card small{display:block;color:#52677b;margin:4px 0}
+#viewPacking .fp-record-box{margin:10px 0;padding:8px;background:white;border-radius:7px}
+#viewPacking .fp-record-box table{border-collapse:collapse;width:100%;max-width:420px;font-size:13px}
+#viewPacking .fp-record-box th,#viewPacking .fp-record-box td{padding:5px;text-align:center;border-bottom:1px solid #dbe4ed}
+
 #viewPacking .fp-card{background:white;border:1px solid #cbd5e1;border-radius:14px;padding:18px;margin:12px 0;color:#183653}
 #viewPacking .fp-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}
 #viewPacking input:not([type=checkbox]),#viewPacking select{border:1px solid #b9c9d8;border-radius:7px;padding:8px;background:white;color:#183653}
@@ -1129,7 +1137,8 @@ html body:not(.gfs-layout-admin) :is(details.r15-settings,button[onclick*="openS
 <ul id="fpErrors" style="color:#9b3927"></ul>
 </div>
 <div class="fp-card"><h3 class="fp-title"><span class="fp-num">03</span>납품 정보</h3>
-<p class="fp-help">검증이 끝나면 현장별 수량을 확인하고 교체 요청을 등록할 수 있습니다.</p><div id="fpDelivery"></div></div>
+<p class="fp-help">검증된 현장별 내역을 이 시트에 등록하고 관리합니다.</p><div id="fpDelivery"></div>
+<div class="fp-records"><h4>등록된 작업지시서</h4><p id="fpRecordStatus" role="status" aria-live="polite">내역 조회 중...</p><div id="fpRecordList"></div></div></div>
 <div class="fp-card"><h3 class="fp-title"><span class="fp-num">04</span>작업지시서 및 라벨</h3>
 <p class="fp-help">검증 완료 후 저장과 인쇄가 활성화됩니다. PDF는 인쇄 창에서 PDF로 저장하세요.</p>
 <div class="fp-actions">
@@ -2290,6 +2299,7 @@ html body:not(.gfs-layout-admin) :is(details.r15-settings,button[onclick*="openS
 
                 isFirebaseReady = true;
                 r38Listen();
+                window.gfsPackingRecords?.connect();
                 window.gfsHomeDashboard?.connection("loading");
                 listenIssue();
                 window.gfsShipment?.connect();
@@ -3692,6 +3702,7 @@ function renderTable() {
             window.gfsIssueCalendar?.setActive(tab==='issueCalendar');
             if(tab==='shipment') window.gfsShipment?.connect();
             if(tab==='issue') renderIssue();
+            if(tab==='packing') window.gfsPackingRecords?.connect();
             if (tab === 'calc') runAdvancedCalculation();
             if (tab === 'replace') renderReplacementTable();
             if (tab === 'inventory') renderInventoryTable();
@@ -4493,48 +4504,9 @@ function renderTable() {
         }
 
         let replacementSaving = false;
-        // Open the existing replacement form for review; importing never writes directly to the ledger.
-        window.gfsOpenPackingReplacement = function(payload) {
-            if (!window.gfsRequireOperator?.()) return;
-            if (!visibleModules.includes('replace')) {
-                showToast('표시면 교체 요청 메뉴를 표시한 뒤 등록해주세요.', true); return;
-            }
-            if (blockWorkEdit('faceplate_replacements')) return;
-            const modal = document.getElementById('replacementModal');
-            if (!modal.classList.contains('hidden')) {
-                showToast('열려 있는 교체 요청을 먼저 마무리해주세요.', true); return;
-            }
-            const rows = (payload.rows || []).filter(r => Number.isSafeInteger(r.qty) && r.qty > 0 &&
-                ['좌상우하','좌하우상'].includes(r.direction));
-            if (!rows.length || rows.length !== (payload.rows || []).length) {
-                showToast('교체 요청으로 옮길 수량과 방향을 확인해주세요.', true); return;
-            }
-            const item = DEFAULT_FACEPLATE_ITEMS.find(v => v.startsWith('PLSSW-2101_'));
-            if (!item) { showToast('계단 벽부 소형 품목을 찾지 못했습니다.', true); return; }
-            const site = String(payload.site || '').trim();
-            if (site && rows.some(r => replacements.some(x =>
-                x.siteName === site && x.item === item && x.direction === r.direction &&
-                x.remarks === r.building + ' · ' + r.stairs && Number(x.qty) === r.qty))) {
-                if (!confirm('동일한 현장·동·계단·방향·수량의 교체 요청이 있습니다. 기존 내역을 확인했으며 새로 등록하시겠습니까?')) return;
-            }
-            switchTab('replace');
-            openReplacementModal();
-            if (modal.classList.contains('hidden')) return;
-            document.getElementById('replaceFormSiteName').value = site;
-            const due = String(payload.due || '').trim();
-            if (/^\d{4}-\d{2}-\d{2}$/.test(due) && !isNaN(Date.parse(due)))
-                document.getElementById('replaceFormDueDate').value = due;
-            document.getElementById('modalItemTableBody').replaceChildren();
-            for (const r of rows) {
-                addModalItemRow({item, itemTypeCategory:'단면', direction:r.direction, qty:r.qty, useRemainingStock:'미사용'});
-                const row = document.getElementById('modalItemTableBody').lastElementChild;
-                if (row) row.querySelector('.modal-row-remarks').value = r.building + ' · ' + r.stairs;
-            }
-            updateModalItemSummary();
-            markReplacementModalDirty();
-            replacementMessage('영업 엑셀 취합 내용입니다. 현장·납기·품목·수량을 확인한 후 저장해주세요.' +
-                (due && !/^\d{4}-\d{2}-\d{2}$/.test(due) ? ' 원본 납기 표기: ' + due : ''));
-            if (!site) document.getElementById('replaceFormSiteName').focus();
+        // Old cached packing screens must never write to the replacement ledger.
+        window.gfsOpenPackingReplacement = function() {
+            showToast('작업지시서 등록 화면이 갱신되었습니다. 새로고침해주세요.', true);
         };
 
         async function saveReplacement(e) {
@@ -8373,5 +8345,6 @@ window.gfsOpenAnnualCalendar=()=>{const d=ensure();if(!d.open)d.showModal()};
 }
 </style>
 <script src="./faceplate-packing.js?v=7"></script>
-<script src="./faceplate-packing-ui.js?v=9"></script>
+<script src="./faceplate-packing-ui.js?v=10"></script>
+<script src="./faceplate-packing-records.js?v=1"></script>
 </body></html>
