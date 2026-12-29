@@ -393,9 +393,11 @@
     for(const m of state.meta)info.addRow([m.sheet,m.site,m.contact,m.phone,
       state.rows.filter(r=>r.sheet===m.sheet).reduce((n,r)=>n+r.qty,0),m.due,m.address,m.note]);
     const margins={left:0.35,right:0.35,top:0.35,bottom:0.35,header:0.1,footer:0.1};
-    const work=w.addWorksheet('박스별 작업지시서',{pageSetup:{paperSize:9,orientation:'landscape',scale:100,fitToPage:false,margins:{...margins,top:0.25,bottom:0.25,left:0.25,right:0.25},horizontalCentered:true,verticalCentered:false}});
+    const work=w.addWorksheet('박스별 작업지시서',{pageSetup:{paperSize:9,orientation:'landscape',scale:100,fitToPage:false,margins:{...margins,top:9/25.4,bottom:9/25.4,left:9/25.4,right:9/25.4},horizontalCentered:true,verticalCentered:false}});
     const labels=w.addWorksheet('박스라벨',{pageSetup:{paperSize:9,orientation:'portrait',scale:85,fitToPage:false,margins,horizontalCentered:true}});
-    work.columns=[{width:24},{width:24},{width:17},{width:3},{width:24},{width:24},{width:17}];
+    // Excel column widths are character units; 7px per unit at the default workbook font.
+    // Keep a small horizontal safety margin inside the 278mm web layout.
+    work.columns=[24.3,24.3,24.3,2.7,24.3,24.3,24.3].map(width=>({width}));
     labels.columns=[8,8,7,8,8,7,3,8,8,7,8,8,7].map(width=>({width}));
     const fill=argb=>({type:'pattern',pattern:'solid',fgColor:{argb}});
     const center={horizontal:'center',vertical:'middle'};
@@ -431,7 +433,7 @@
     }
     function heights(sh,start,small){
       const h=small?[15,23,17,15,...Array(20).fill(13),17,7]:
-        [36,36,27,24,...Array(20).fill(19.5),30,8];
+        [12,12,8,7,...Array(20).fill(7.05),9,1].map(mm=>mm*72/25.4);
       h.forEach((v,i)=>sh.getRow(start+i).height=v);
     }
     function labelBlock(b,start,col){
