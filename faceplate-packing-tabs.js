@@ -10,8 +10,10 @@
   cards[2].after(recordPanel);recordPanel.append(records);
   // Validation and export controls belong to the delivery workspace.
   cards[2].append(cards[1],cards[3]);
-  const panels=[cards[0],cards[2],recordPanel];
-  const names=['엑셀 등록','납품 정보','작업지시서 내역'];
+  // Keep delivery details, validation and export directly below the upload.
+  cards[0].append(cards[2]);
+  const panels=[cards[0],recordPanel];
+  const names=['엑셀 등록·납품 정보','작업지시서 내역'];
   nav.replaceChildren();nav.setAttribute('aria-label','계단표시면 메뉴');
   const buttons=names.map((name,i)=>{
    const b=document.createElement('button');b.type='button';b.textContent=name;b.id='fpTab'+i;
@@ -21,8 +23,6 @@
    panels.forEach((p,n)=>{p.hidden=n!==i;buttons[n].setAttribute('aria-pressed',String(n===i))});
   }
   panels.forEach((p,i)=>{p.id='fpPanel'+i;buttons[i].onclick=()=>select(i)});
-  const delivery=shell.querySelector('#fpDelivery');
-  if(delivery)new MutationObserver(()=>{if(delivery.children.length)select(1)}).observe(delivery,{childList:true});
   const style=document.createElement('style');style.textContent=`
    .fp-shell .fp-steps{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
    .fp-shell .fp-steps button{border:1px solid #c4d4e1;border-radius:8px;background:#fff;color:#24486a;padding:8px 14px;font-weight:600;font-size:14px}
