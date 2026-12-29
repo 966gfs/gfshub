@@ -2,12 +2,145 @@
   'use strict';
   const $=id=>document.getElementById(id), api=window.GfsFaceplatePacking;
   if(!api||!$('fpFile'))return;
-  let book=null, state=null, boxes=[], loading=false;
+  let book=null, baseState=null, state=null, boxes=[], loading=false, readyToGenerate=false, lastAudit=null;
+  let manualTotals={}, allocations={}, allocationDraft={}, confirmedInfo={}, sourceChanged=false;
   const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
   const status=msg=>{$('fpStatus').textContent=msg};
-  const enable=()=>{const ready=!!state&&!state.issues.length&&boxes.length>0;
+  const enable=()=>{const ready=readyToGenerate&&boxes.length>0;
     for(const id of ['fpExport','fpPrintWork','fpPrintLabel'])$(id).disabled=!ready};
-  function invalidate(){boxes=[];$('fpBoxes').replaceChildren();$('fpErrors').replaceChildren();$('fpDelivery').replaceChildren();enable()}
+  function invalidate(){boxes=[];readyToGenerate=false;$('fpBoxes').replaceChildren();$('fpErrors').replaceChildren();$('fpDelivery').replaceChildren();$('fpAuditPanel')?.replaceChildren();enable()}
+  function auditPanel(){
+    let panel=$('fpAuditPanel');
+    if(!panel){
+      panel=make('div');panel.id='fpAuditPanel';$('fpErrors').after(panel);
+      const style=make('style');
+      style.textContent='#fpAuditPanel details,#fpAuditPanel > div{border:1px solid #cbd5e1;border-radius:9px;padding:10px}#fpAuditPanel table{border-collapse:collapse;width:100%;font-size:13px}#fpAuditPanel td,#fpAuditPanel th{padding:5px;border-bottom:1px solid #dbe3eb;text-align:center}#fpAuditPanel button{margin:4px}';
+      document.head.append(style);
+    }
+    panel.replaceChildren();panel.style.cssText='display:grid;gap:12px;margin:12px 0';return panel;
+  }
+  function showAuditControls(panel,audit,missing){
+    for(const field of ['site','due'])if(state.meta.some(m=>!m[field])){
+      const box=make('div'),label=field==='site'?'현장명':'납기요청일',input=make('input');
+      input.type='text';input.placeholder=field==='site'?'원본 확인 현장명':'YYYY-MM-DD 또는 긴급';
+      input.value=confirmedInfo[field]||'';
+      const apply=make('button','확인값 적용');apply.type='button';
+      apply.onclick=()=>{
+        const v=input.value.trim();if(!v){alert(label+'을 입력하세요.');return}
+        const normalized=field==='due'?api.normalizeDate(v):v;
+        if(field==='due'&&!/^\d{4}-\d{2}-\d{2}$/.test(normalized)&&normalized!=='긴급'){
+          alert('유효한 날짜 또는 긴급을 입력하세요.');return
+        }
+        confirmedInfo[field]=normalized;sourceChanged=true;render();
+      };
+      box.append(make('p',label+' 미기재 · 확인값은 빈 항목에만 적용됩니다.'),input,apply);panel.append(box);
+    }
+    for(const conflict of baseState.conflicts||[]){
+      const field=conflict.field, label=field==='due'?'납기요청일':'현장명';
+      const box=make('div'), select=make('select');
+      box.append(make('p',label+' 불일치 · 원본 셀의 값을 선택해 확인하세요.'));
+      select.add(new Option('확인된 값 선택',''));
+      conflict.items.forEach((v,i)=>select.add(new Option(v.sheet+'!'+v.address+' · '+v.display,String(i))));
+      const apply=make('button','선택값을 원본 사본에 적용');apply.type='button';
+      apply.onclick=()=>{
+        if(select.value==='')return;
+        const chosen=conflict.items[Number(select.value)];
+        if(!confirm(label+'을(를) 모든 표시된 셀에 '+chosen.display+'로 적용하시겠습니까?'))return;
+        const v=field==='due'?api.normalizeDate(chosen.display):chosen.display;
+        for(const item of conflict.items)book.getWorksheet(item.sheet).getCell(item.address).value=
+          field==='due'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?new Date(v+'T00:00:00Z'):v;
+        sourceChanged=true;baseState=api.readTemplate(book);render();
+      };
+      box.append(select,apply);panel.append(box);
+    }
+    if(audit.missing.length){
+      const box=make('div');box.append(make('p','원본에서 발주 합계를 확인할 수 없는 방향입니다. 영업 원본의 발주 수량을 확인해 입력하세요.'));
+      for(const d of audit.missing){
+        const label=make('label',d+' 발주 EA '), input=make('input');input.type='number';input.min='0';input.step='1';
+        input.placeholder='원본 확인 수량';input.value=manualTotals[d]??'';
+        input.onchange=()=>{const n=Number(input.value);if(input.value!==''&&Number.isSafeInteger(n)&&n>=0)manualTotals[d]=n;else delete manualTotals[d];sourceChanged=true;render()};
+        label.append(input);box.append(label);
+      }
+      panel.append(box);
+    }
+    const groups=new Map();
+    for(const r of baseState.allocations||[]){
+      const k=JSON.stringify([r.sheet,r.building,r.stairs,r.direction]);
+      if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r);
+    }
+    for(const rs of groups.values()){
+      const first=rs[0], names=api.allocationStairs(first), details=make('details');
+      const done=rs.every(r=>!missing.includes(r));
+      details.append(make('summary',first.sheet+' · '+first.stairs+' · '+first.direction+(done?' · 확인 완료':' · 묶음 또는 계단별 확인 필요')));
+      details.append(make('p','원본이 여러 계단을 합쳐 표시했습니다. 층수별로 각 계단 수량을 확인해 입력하세요. 마지막 계단은 잔량으로 계산됩니다.'));
+      const table=make('table'),head=make('tr');
+      for(const v of ['좌측 / 우측','원본 EA',...names])head.append(make('th',v));
+      table.append(head);
+      for(const r of rs){
+        const k=api.allocationKey(r), draft=allocationDraft[k]||={...(allocations[k]||{})};
+        const tr=make('tr');tr.append(make('td',r.left+' / '+r.right),make('td',r.qty));
+        const inputs=[];
+        names.forEach((name,i)=>{
+          const td=make('td'),input=make('input');input.type='number';input.min='0';input.step='1';input.style.width='76px';
+          input.value=draft[name]??'';input.setAttribute('aria-label',r.sheet+' '+r.row+'행 '+name);
+          if(i===names.length-1)input.readOnly=true;
+          else input.oninput=()=>{
+            delete allocations[k];readyToGenerate=false;enable();$('fpDelivery').replaceChildren();
+            status('계단별 배분을 다시 확인한 후 생성하세요.');
+            if(input.value==='')delete draft[name];else draft[name]=Number(input.value);
+            const prior=names.slice(0,-1);
+            if(prior.every(n=>Number.isSafeInteger(draft[n])&&draft[n]>=0)){
+              draft[names.at(-1)]=r.qty-prior.reduce((s,n)=>s+draft[n],0);
+              inputs.at(-1).value=draft[names.at(-1)];
+            }else{delete draft[names.at(-1)];inputs.at(-1).value=''}
+          };
+          inputs.push(input);td.append(input);tr.append(td);
+        });
+        table.append(tr);
+      }
+      const scroll=make('div');scroll.style.cssText='max-height:360px;overflow:auto';scroll.append(table);details.append(scroll);
+      const apply=make('button','계단별 배분 확인');apply.type='button';
+      apply.onclick=()=>{
+        const valid=rs.every(r=>{const p=allocationDraft[api.allocationKey(r)];return p&&names.every(n=>Number.isSafeInteger(p[n])&&p[n]>=0)&&names.reduce((s,n)=>s+p[n],0)===r.qty});
+        if(!valid){alert('각 층수 조합의 계단별 수량 합계가 원본 수량과 같아야 합니다.');return}
+        for(const r of rs){const k=api.allocationKey(r);allocations[k]={...allocationDraft[k]}}
+        sourceChanged=true;render();
+      };
+      const keep=make('button','원본 묶음 그대로 확인');keep.type='button';
+      keep.onclick=()=>{
+        if(!confirm('개별 계단별 수량은 확인되지 않습니다. 원본의 '+first.stairs+' 묶음으로 포장하시겠습니까?'))return;
+        for(const r of rs){const k=api.allocationKey(r);allocations[k]={[r.stairs]:r.qty};delete allocationDraft[k]}
+        sourceChanged=true;render();
+      };
+      details.append(apply,keep);panel.append(details);
+    }
+    if(sourceChanged){
+      const save=make('button','확인된 원본 사본 저장');save.type='button';
+      save.onclick=async()=>{
+        try{
+          if(api.applyAllocations(baseState,allocations).missing.length||lastAudit.issues.length||lastAudit.missing.length||baseState.conflicts?.length||baseState.issues.length){
+            alert('원본 및 수량 검증을 먼저 완료하세요.');return
+          }
+          let sh=book.getWorksheet('확인된 계단 배분');
+          if(sh)book.removeWorksheet(sh.id);
+          sh=book.addWorksheet('확인된 계단 배분');sh.addRow(['원본 시트','원본 행','원본 수량 열','확인 계단','배분 수량','원본 조합 확인값']);
+          for(const [k,parts] of Object.entries(allocations)){
+            const [s,r,c]=JSON.parse(k);
+            const original=baseState.rows.find(x=>api.allocationKey(x)===k);
+            if(!original)continue;
+            for(const [name,n] of Object.entries(parts))sh.addRow([s,r,c,name,n,api.allocationFingerprint(original)]);
+          }
+          let info=book.getWorksheet('확인된 납품 정보');if(info)book.removeWorksheet(info.id);
+          info=book.addWorksheet('확인된 납품 정보');info.addRow(['항목','확인값']);
+          for(const [k,v] of Object.entries(confirmedInfo))info.addRow([k,v]);
+          let totals=book.getWorksheet('확인된 발주 수량');if(totals)book.removeWorksheet(totals.id);
+          totals=book.addWorksheet('확인된 발주 수량');totals.addRow(['표시면','확인 발주 EA','원본 확인값']);
+          for(const [d,n] of Object.entries(manualTotals))totals.addRow([d,n,api.sourceFingerprint(baseState.rows,d)]);
+          download(await book.xlsx.writeBuffer(),'확인된_영업원본_사본.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        }catch(e){status('원본 사본 저장 실패: '+e.message)}
+      };panel.append(save);
+    }
+  }
   async function excel() {
     if(window.ExcelJS)return window.ExcelJS;
     if(!window.gfsFaceplateExcel)window.gfsFaceplateExcel=new Promise((resolve,reject)=>{
@@ -19,14 +152,15 @@
   }
   function render() {
     invalidate();
-    for(const e of state.issues)$('fpErrors').append(make('li',e.where+' — '+e.message));
-    for(const warning of state.warnings||[])$('fpErrors').append(make('li',warning));
-    const sites=new Set(state.meta.map(m=>m.site).filter(Boolean));
-    if(sites.size>1)$('fpErrors').append(make('li','시트별 현장명이 다릅니다. 각 현장 정보를 출력에서 구분해 확인하세요.'));
-    const dues=new Set(state.meta.map(m=>m.due).filter(Boolean));
-    if(state.summaryMeta?.due&&[...dues].some(v=>v!==state.summaryMeta.due))
-      $('fpErrors').append(make('li','납기 표기 차이 · 합계: '+state.summaryMeta.due+' / 동별: '+[...dues].join(', ')));
-    if(state.issues.length){status('원본 오류가 있어 생성을 중단했습니다. 표시된 셀을 확인하세요.');return}
+    const allocated=api.applyAllocations(baseState,allocations);
+    state={...allocated.state,meta:allocated.state.meta.map(m=>({...m,
+      site:m.site||confirmedInfo.site||'',due:m.due||confirmedInfo.due||''}))};lastAudit=api.audit(baseState,manualTotals);
+    for(const e of [...baseState.issues,...lastAudit.issues])$('fpErrors').append(make('li',e.where+' — '+e.message));
+    for(const warning of baseState.warnings||[])$('fpErrors').append(make('li',warning));
+    const panel=auditPanel();showAuditControls(panel,lastAudit,allocated.missing);
+    if(baseState.issues.length||lastAudit.issues.length||lastAudit.missing.length||allocated.missing.length||baseState.conflicts?.length||state.meta.some(m=>!m.site||!m.due)){
+      status('발주 수량·원본 정보·계단별 배분 확인 후 생성할 수 있습니다. 아래 확인 항목을 검토하세요.');return;
+    }
     try{
       const result=api.pack(state.rows), errors=api.verify(state.rows,result);
       if(errors.length)throw Error(errors.join(' / '));
@@ -58,18 +192,20 @@
         card.append(button);$('fpDelivery').append(card);
       }
       const total=boxes.reduce((n,b)=>n+b.qty,0);
-      status(state.meta.length+'개 상세 시트 취합 완료 · '+boxes.length+'박스 · '+total+' EA · 상세 수량 검증 완료');
+      readyToGenerate=true;
+      status(state.meta.length+'개 상세 시트 · '+boxes.length+'박스 · '+total+' EA · 발주/상세/포장 수량 일치');
       enable();
     }catch(err){invalidate();status('생성 중단: '+err.message);$('fpErrors').append(make('li',err.message))}
   }
   $('fpFile').addEventListener('change',async e=>{
     const f=e.target.files[0];if(!f||loading)return;
-    loading=true;invalidate();book=null;state=null;$('fpMapping').hidden=true;status('엑셀 읽는 중...');
+    loading=true;invalidate();book=null;baseState=null;state=null;manualTotals={};allocations={};allocationDraft={};confirmedInfo={};sourceChanged=false;$('fpMapping').hidden=true;status('엑셀 읽는 중...');
     try{
       if(!/\.xlsx$/i.test(f.name))throw Error('현재 .xlsx 파일을 지원합니다.');
       const X=await excel();const w=new X.Workbook();await w.xlsx.load(await f.arrayBuffer());
       book=w;
-      try{state=api.readTemplate(w);render()}catch(err){status(err.message+' 다른 양식의 열 연결을 이용하세요.');setupMapping()}
+      confirmedInfo=api.readConfirmedInfo(w);
+      try{baseState=api.readTemplate(w);allocations={...baseState.savedAllocations};manualTotals=api.readConfirmedTotals(w,baseState.rows);render()}catch(err){status(err.message+' 다른 양식의 열 연결을 이용하세요.');setupMapping()}
     }catch(err){status('읽기 실패: '+err.message)}
     finally{loading=false}
   });
@@ -100,8 +236,10 @@
       const cols=Object.fromEntries([...$('fpColumns').querySelectorAll('select')].map(s=>[s.dataset.field,Number(s.value)]));
       if(Object.values(cols).some(v=>!v)||new Set(Object.values(cols)).size!==6)throw Error('서로 다른 필수 열 6개를 연결하세요.');
       invalidate();
-      state=api.readMapped(book.getWorksheet($('fpSheet').value),Number($('fpHeader').value)||1,cols,
+      baseState=api.readMapped(book.getWorksheet($('fpSheet').value),Number($('fpHeader').value)||1,cols,
         {site:'',address:'',contact:'',phone:'',order:'',due:'',note:''});
+      allocations=api.readSavedAllocations(book,baseState.rows);allocationDraft={};
+      manualTotals=api.readConfirmedTotals(book,baseState.rows);
       render();
     }catch(e){status('열 연결 실패: '+e.message)}
   };
@@ -129,18 +267,30 @@
   async function exportWorkbook() {
     const X=await excel(), w=new X.Workbook();
     const summary=w.addWorksheet('포장 수량 집계'), detail=w.addWorksheet('박스 포장 상세'), checks=w.addWorksheet('수량 검증'), info=w.addWorksheet('납품 정보');
-    summary.addRow(['동','계단','표시면','상세 수량','정박스','잔량 EA','총 박스','포장 수량','차이']);
-    checks.addRow(['동','계단','표시면','상세 수량','포장 수량','차이']);
+    summary.addRow(['동','계단','표시면','발주 수량','상세 수량','정박스','잔량 EA','총 박스','포장 수량','차이','비고']);
+    checks.addRow(['범위 / 원본','표시면','발주 기준','상세 수량','포장 수량','차이','근거','원본 위치']);
     const grouped=new Map();
     for(const r of state.rows){const k=JSON.stringify([r.building,r.stairs,r.direction]);grouped.set(k,(grouped.get(k)||0)+r.qty)}
     for(const [k,q] of grouped) {
       const [building,stairs,direction]=JSON.parse(k), bs=boxes.filter(b=>b.building===building&&b.stairs===stairs&&b.direction===direction);
       const packed=bs.reduce((n,b)=>n+b.qty,0);
-      summary.addRow([building,stairs,direction,q,Math.floor(q/20),q%20,bs.length,packed,packed-q]);
-      checks.addRow([building,stairs,direction,q,packed,packed-q]);
+      const source=(baseState.controls||[]).filter(c=>c.building===building&&c.stairs===stairs&&c.direction===direction);
+      const allocated=(baseState.allocations||[]).some(r=>r.building===building&&r.direction===direction&&(r.stairs===stairs||api.allocationStairs(r).includes(stairs)));
+      const ordered=allocated?q:source.length&&source.every(c=>c.declared!==null)?source.reduce((n,c)=>n+c.declared,0):null;
+      summary.addRow([building,stairs,direction,ordered,q,Math.floor(q/20),q%20,bs.length,packed,packed-q,
+        allocated?'확인된 원본 묶음 / 계단 배분':ordered===null?'계단별 발주 합계 미기재':'']);
+      checks.addRow([building+' / '+stairs,direction,ordered,q,packed,ordered===null?null:packed-ordered,
+        allocated?'확인된 원본 묶음 / 계단 배분':'원본 시트 합계',source.map(c=>c.where).join(', ')]);
     }
     const total=state.rows.reduce((n,r)=>n+r.qty,0), packed=boxes.reduce((n,b)=>n+b.qty,0);
-    checks.addRow(['합계','','',total,packed,packed-total]);
+    for(const c of lastAudit.checks.filter(c=>c.scope==='전체 발주 대조')){
+      const p=boxes.filter(b=>b.direction===c.direction).reduce((n,b)=>n+b.qty,0);
+      checks.addRow([c.scope,c.direction,c.ordered,c.actual,p,p-c.ordered,c.source,c.where]);
+    }
+    const orderTotal=lastAudit.checks.filter(c=>c.scope==='전체 발주 대조').reduce((n,c)=>n+c.ordered,0);
+    checks.addRow(['전체 합계','',orderTotal,total,packed,packed-orderTotal,'발주 / 상세 / 포장 대조','']);
+    summary.addRow(['합계','','',orderTotal,total,boxes.filter(b=>b.qty===20).length,
+      boxes.filter(b=>b.qty<20).reduce((n,b)=>n+b.qty,0),boxes.length,packed,packed-orderTotal,'']);
     detail.addRow(['박스번호','동','계단','표시면','좌측 층수','우측 층수','수량','원본 시트','원본 행','원본 열']);
     for(const b of boxes)for(const r of b.lines)detail.addRow([b.id,b.building,b.stairs,b.direction,r.left,r.right,r.qty,r.sheet,r.row,r.col]);
     info.addRow(['동 / 원본 시트','현장명','담당자','연락처','납품 수량 EA','납기요청일','배송지주소','비고']);
@@ -152,11 +302,12 @@
       sh.views=[{state:'frozen',ySplit:1}];sh.columns.forEach(c=>c.width=20);
     }
     info.getColumn(2).width=48;info.getColumn(3).width=20;info.getColumn(7).width=48;info.getColumn(8).width=60;
+    summary.getColumn(11).width=34;checks.getColumn(1).width=32;checks.getColumn(8).width=50;
     const margins={left:0.35,right:0.35,top:0.35,bottom:0.35,header:0.1,footer:0.1};
     const work=w.addWorksheet('박스별 작업지시서',{pageSetup:{paperSize:9,orientation:'landscape',scale:90,fitToPage:false,margins,horizontalCentered:true}});
     const labels=w.addWorksheet('박스라벨',{pageSetup:{paperSize:9,orientation:'portrait',scale:85,fitToPage:false,margins,horizontalCentered:true}});
     work.columns=[{width:26},{width:26},{width:19},{width:3},{width:26},{width:26},{width:19}];
-    labels.columns=[{width:20},{width:20},{width:15},{width:3},{width:20},{width:20},{width:15}];
+    labels.columns=[8,8,7,8,8,7,3,8,8,7,8,8,7].map(width=>({width}));
     const fill=argb=>({type:'pattern',pattern:'solid',fgColor:{argb}});
     const center={horizontal:'center',vertical:'middle'};
     function merged(sh,row,col,value,font,background){
@@ -194,6 +345,31 @@
         [20,32,23,22,...Array(20).fill(20),26,8];
       h.forEach((v,i)=>sh.getRow(start+i).height=v);
     }
+    function labelBlock(b,start,col){
+      function span(row,value,size,background){
+        labels.mergeCells(row,col,row,col+5);
+        const c=labels.getCell(row,col);c.value=value;c.alignment={...center,shrinkToFit:true};
+        c.font={name:'맑은 고딕',size,bold:true,color:{argb:background?'FFFFFFFF':'FF183653'}};
+        if(background)c.fill=fill('FF'+background);
+      }
+      const shade=color(b.building),up=b.direction==='좌상우하';
+      span(start,siteFor(b),8);
+      span(start+1,b.building+'  |  '+b.id+'  |  '+b.qty+' EA',14,shade);
+      span(start+2,b.stairs+' / '+b.direction+' / 총 '+boxes.length+'박스',10);
+      const heads=up?['좌 ↑','우 ↓','EA']:['좌 ↓','우 ↑','EA'];
+      for(let j=0;j<6;j++){
+        const c=labels.getCell(start+3,col+j);c.value=heads[j%3];c.alignment=center;
+        c.font={name:'맑은 고딕',size:9,bold:true};c.fill=fill('FFE3E9EF');
+      }
+      for(let i=0;i<10;i++)for(let half=0;half<2;half++){
+        const line=b.lines[i+half*10];
+        [line?.left||'',line?.right||'',line?.qty??''].forEach((v,j)=>{
+          const c=labels.getCell(start+4+i,col+half*3+j);c.value=v;c.alignment=center;
+          c.font={name:'맑은 고딕',size:9,bold:true};if(i%2===0)c.fill=fill('FFE9EEF2');
+        });
+      }
+      span(start+14,'포장 합계   '+b.qty+' EA',11,shade);
+    }
     const workPages=printPages('work'), labelPages=printPages('label');
     workPages.forEach((page,i)=>{
       const start=1+i*26;heights(work,start,false);
@@ -201,16 +377,17 @@
       if(i<workPages.length-1)work.getRow(start+25).addPageBreak();
     });
     labelPages.forEach((page,i)=>{
-      const start=1+i*52;heights(labels,start,true);heights(labels,start+26,true);
-      page.forEach((b,j)=>block(labels,b,start+(j>=2?26:0),j%2?5:1,true));
-      if(i<labelPages.length-1)labels.getRow(start+51).addPageBreak();
+      const start=1+i*32;
+      for(const offset of [0,16])[18,27,20,18,...Array(10).fill(26),22,8].forEach((v,j)=>labels.getRow(start+offset+j).height=v);
+      page.forEach((b,j)=>labelBlock(b,start+(j>=2?16:0),j%2?8:1));
+      if(i<labelPages.length-1)labels.getRow(start+31).addPageBreak();
     });
     work.pageSetup.printArea='A1:G'+(workPages.length*26);
-    labels.pageSetup.printArea='A1:G'+(labelPages.length*52);
+    labels.pageSetup.printArea='A1:M'+(labelPages.length*32);
     download(await w.xlsx.writeBuffer(),'표시면_포장작업지시서.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   }
   function siteFor(b){return state.meta.find(m=>m.sheet===b.lines[0].sheet)?.site||''}
-  $('fpExport').onclick=async()=>{try{await exportWorkbook()}catch(e){status('엑셀 생성 실패: '+e.message)}};
+  $('fpExport').onclick=async()=>{if(!readyToGenerate)return;try{await exportWorkbook()}catch(e){status('엑셀 생성 실패: '+e.message)}};
   function print(kind) {
     const frame=make('iframe');frame.style.cssText='position:fixed;width:1px;height:1px;left:-10000px;border:0';document.body.append(frame);
     const doc=frame.contentDocument;doc.open();doc.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"></head><body></body></html>');doc.close();
@@ -229,7 +406,7 @@
       .dir{font-weight:700;font-size:${work?'14':'10'}pt;padding:${work?'1.5mm':'1mm'}}
       .lines{border-collapse:collapse;table-layout:fixed;width:100%;font-size:${work?'12':'9'}pt;font-weight:700}
       .lines th{background:#e3e9ef;height:${work?'7':'5'}mm}
-      .lines td{height:${work?'6.6':'4'}mm}
+      .lines td{height:${work?'6.6':'7'}mm}
       .lines td,.lines th{padding:0 0.5mm;line-height:1.05}
       .lines tbody tr:nth-child(odd){background:#e9eef2}
       .total{font-size:${work?'15':'11'}pt;margin-top:auto}
@@ -245,14 +422,16 @@
         const dir=doc.createElement('div');dir.className='dir';dir.textContent=b.stairs+' / '+b.direction+(work?'':' / 총 '+boxes.length+'박스');box.append(dir);
         const table=doc.createElement('table');table.className='lines';
         const header=doc.createElement('tr'),leftUp=b.direction==='좌상우하';
-        for(const label of [leftUp?'좌측 ↑':'좌측 ↓',leftUp?'우측 ↓':'우측 ↑','체결 수량 (EA)']){
+        const headLabels=work?[leftUp?'좌측 ↑':'좌측 ↓',leftUp?'우측 ↓':'우측 ↑','체결 수량 (EA)']:
+          [...(leftUp?['좌 ↑','우 ↓','EA']:['좌 ↓','우 ↑','EA']),...(leftUp?['좌 ↑','우 ↓','EA']:['좌 ↓','우 ↑','EA'])];
+        for(const label of headLabels){
           const th=doc.createElement('th');th.textContent=label;header.append(th)
         }
         const thead=doc.createElement('thead');thead.append(header);table.append(thead);
         const tbody=doc.createElement('tbody');
-        for(let n=0;n<20;n++){
-          const l=b.lines[n],tr=doc.createElement('tr');
-          for(const v of [l?.left||'',l?.right||'',l?.qty??'']){const td=doc.createElement('td');td.textContent=v;tr.append(td)}
+        for(let n=0;n<(work?20:10);n++){
+          const ls=work?[b.lines[n]]:[b.lines[n],b.lines[n+10]],tr=doc.createElement('tr');
+          for(const l of ls)for(const v of [l?.left||'',l?.right||'',l?.qty??'']){const td=doc.createElement('td');td.textContent=v;tr.append(td)}
           tbody.append(tr);
         }
         table.append(tbody);box.append(table);
@@ -262,5 +441,5 @@
     }
     frame.contentWindow.focus();frame.contentWindow.print();setTimeout(()=>frame.remove(),60000);
   }
-  $('fpPrintWork').onclick=()=>print('work');$('fpPrintLabel').onclick=()=>print('label');
+  $('fpPrintWork').onclick=()=>{if(readyToGenerate)print('work')};$('fpPrintLabel').onclick=()=>{if(readyToGenerate)print('label')};
 })();
