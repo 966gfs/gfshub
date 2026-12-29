@@ -363,17 +363,19 @@
           if(m.locations.due&&m.due&&key(m)!==key(summaryMeta))
             warnings.push(m.sheet+' 납기요청일 '+m.due+' · 메인 발주서 '+summaryMeta.due+' 기준 적용');
         }
-        for(const m of meta){m[field]=summaryMeta[field];if(field==='site')m.siteDisplay=summaryMeta.site;}
+        if(field==='due')for(const m of meta)m.due=summaryMeta.due;
       }else if(new Set(all.map(key)).size>1){
         conflicts.push({field,items:all.map(m=>({sheet:m.sheet,address:m.locations[field],display:m[field]}))});
       }
     }
+    // Keep each detail sheet's original site label for its box and printout.
+    // The main header is used only for the shared delivery overview.
     const siteRows=[...(summaryMeta?[summaryMeta]:[]),...meta].filter(m=>m.site);
-    if(summaryMeta?.site){
-      for(const m of siteRows)m.siteDisplay=summaryMeta.site;
-    }else if(siteRows.length&&new Set(siteRows.map(siteKey)).size===1){
-      const display=siteKey(siteRows[0]);
-      for(const m of siteRows)m.siteDisplay=display;
+    const commonSite=summaryMeta?.site ||
+      (siteRows.length&&new Set(siteRows.map(siteKey)).size===1?siteKey(siteRows[0]):'');
+    for(const m of siteRows){
+      m.siteDisplay=m.site;
+      m.deliverySite=commonSite||m.site;
     }
     const allocations=rows.filter(r=>/\d+[·ㆍ,]\d+/.test(r.stairs));
     const combinations=new Map();
