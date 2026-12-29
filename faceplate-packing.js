@@ -32,6 +32,15 @@
     return v;
   }
   const cell = (s,r,c) => value(s.getCell(r,c));
+  const normalizeDate = v => {
+    const s=clean(v);
+    const m=s.match(/^(\d{4}|\d{2})[.\-/년]\s*(\d{1,2})[.\-/월]\s*(\d{1,2})(?:일|\.|\s|$)/);
+    if(!m)return s.replace(/\s+/g,'');
+    const y=Number(m[1])+(m[1].length===2?2000:0), month=Number(m[2]), day=Number(m[3]);
+    const d=new Date(Date.UTC(y,month-1,day));
+    if(d.getUTCFullYear()!==y||d.getUTCMonth()!==month-1||d.getUTCDate()!==day)return s;
+    return d.toISOString().slice(0,10);
+  };
   // Read the contents of sheets, regardless of their names. Merged cells are
   // visited only at their master so headings are not counted more than once.
   function readTemplate(book) {
@@ -41,7 +50,8 @@
     const floor=v=>/^(?:B\d+F|\d+F|PH\d+F?)$/i.test(clean(v));
     const identity=t=>{
       const n=clean(t);
-      const b=n.match(/(?:^|[^0-9])((?:\d+)\s*동)(?=$|[^가-힣0-9])/);
+      const b=n.match(/(?:^|[^0-9])((?:\d+)\s*동)(?=\s*\d+\s*(?:계단|코어)|$|[^가-힣0-9])/)
+        ||n.match(/(상가동|외부)(?=$|[^가-힣0-9])/);
       const z=n.match(/(?:^|[^가-힣0-9])((?:\d+|[A-Za-z])\s*구역)(?=$|[^가-힣0-9])/)
         ||n.match(/(?:^|[^가-힣0-9])(구역\s*(?:\d+|[A-Za-z]))(?=$|[^가-힣0-9])/);
       return {building:b?norm(b[1]):'',zone:z?norm(z[1]):''};
@@ -57,7 +67,7 @@
     }
     const sheets=book.worksheets.map(s=>({s,g:scan(s)}));
     function metadata(s,g) {
-      const m={sheet:s.name,site:'',address:'',contact:'',phone:'',order:'',due:'',note:''};
+      const m={sheet:s.name,site:'',address:'',contact:'',phone:'',order:'',due:'',note:'',locations:{}};
       const labels={'현장명':'site','배송지주소':'address','납품주소':'address','담당자':'contact',
         '연락처':'phone','발주일':'order','납기요청일':'due','납기일':'due','비고':'note'};
       for(const [r,cells] of g) {
@@ -65,7 +75,9 @@
         for(const [col,v] of cells) {
           const key=labels[norm(v)];if(!key||m[key])continue;
           const next=[...cells].filter(([c])=>c>col).sort((a,b)=>a[0]-b[0])[0];
-          if(next&&!labels[norm(next[1])])m[key]=clean(next[1]);
+          if(next&&!labels[norm(next[1])]){
+            m[key]=clean(next[1]);m.locations[key]=s.getCell(r,next[0]).address;
+          }
         }
       }
       return m;
@@ -94,9 +106,60 @@
     const summaryName=n=>/^(?:합계|총괄|전체|summary)$|\((?:합계|총괄|전체|summary)\)\s*$/i.test(n.trim());
     const detail=candidates.filter(x=>!summaryName(x.s.name));
     const selected=detail.length?detail:candidates;
+    // Read the independent overall sheet without adding its rows to packing.
+    const references=[];
+    if(detail.length)for(const {s,g,headers,flat} of candidates.filter(x=>summaryName(x.s.name))){
+      for(const {r:hr,c:hc,d} of headers){
+        const next=headers.find(h=>h.r===hr&&h.c>hc);
+        const end=next?next.c-1:hc+8;
+        let qc=0;
+        for(let r=hr;r<=hr+5&&!qc;r++)for(const [c,v] of g.get(r)||[])
+          if(c>=hc&&c<=end&&/^수량(?:\(EA\)|EA)?$/i.test(norm(v))){qc=c;break}
+        if(!qc){issues.push({where:s.name+'!'+coord(hr,hc),message:'총괄 수량 열을 찾지 못했습니다.'});continue}
+        const lines=[];let declared=null,where=s.name+'!'+coord(hr,hc);
+        for(let r=hr+1;r<=s.rowCount;r++){
+          if(headers.some(h=>h.r===r&&h.c<=qc&&h.c>=hc))break;
+          const cells=g.get(r)||new Map(),l=clean(cells.get(hc)),rr=clean(cells.get(hc+1)),raw=cells.get(qc),q=qty(raw);
+          if(l==='합계'||l==='소계'||l==='총계'){
+            where=s.name+'!'+coord(r,qc);declared=q;
+            if(quantityCellError(s,r,qc)||uncachedFormula(s,r,qc)||q===null)
+              issues.push({where,message:'총괄 합계 수량을 확인하세요.'});
+            break;
+          }
+          if(quantityCellError(s,r,qc)||uncachedFormula(s,r,qc)){
+            if(floor(l)||floor(rr))issues.push({where:s.name+'!'+coord(r,qc),message:'총괄 수량 오류 또는 수식 계산값 누락입니다.'});
+            continue;
+          }
+          if(emptyQty(raw)||q===0)continue;
+          if(floor(l)&&floor(rr)&&q!==null)lines.push({left:l,right:rr,qty:q});
+          else if(floor(l)||floor(rr)||q!==null)issues.push({where:s.name+'!'+coord(r,qc),message:'총괄 층수·수량을 확인하세요.'});
+        }
+        const actual=lines.reduce((n,l)=>n+l.qty,0);
+        if(declared!==null&&declared!==actual)issues.push({where,message:'총괄 합계 '+declared+'EA와 총괄 상세 '+actual+'EA가 다릅니다.'});
+        references.push({sheet:s.name,direction:d,declared,actual,where,lines});
+      }
+      // A flat summary is also a source of independently entered quantities.
+      if(!headers.length)for(const {r:hr,cols} of flat){
+        const end=flat.find(x=>x.r>hr)?.r||s.rowCount+1;
+        const byDirection=new Map();
+        for(let r=hr+1;r<end;r++){
+          const d=norm(cell(s,r,cols.direction)),l=clean(cell(s,r,cols.left)),rr=clean(cell(s,r,cols.right)),q=qty(cell(s,r,cols.qty));
+          if(!directions.includes(d)||q===null||q===0)continue;
+          if(!floor(l)||!floor(rr)){issues.push({where:s.name+'!'+coord(r,cols.qty),message:'총괄 층수를 확인하세요.'});continue}
+          if(!byDirection.has(d))byDirection.set(d,{sheet:s.name,direction:d,declared:null,actual:0,where:s.name+'!'+coord(hr,cols.qty),lines:[]});
+          const ref=byDirection.get(d);ref.actual+=q;ref.lines.push({left:l,right:rr,qty:q});
+        }
+        references.push(...byDirection.values());
+      }
+    }
     for(const {s,g} of sheets){
-      if(summaryName(s.name)||candidates.some(x=>x.s===s))continue;
+      if(candidates.some(x=>x.s===s))continue;
       const vals=[...g.values()].flatMap(cells=>[...cells.values()]);
+      if(summaryName(s.name)){
+        if(vals.some(floor)||vals.some(v=>directions.includes(norm(v))))
+          issues.push({where:s.name,message:'총괄 시트의 수량 표를 식별하지 못했습니다. 총괄과 상세 대조를 위해 양식을 확인하세요.'});
+        continue;
+      }
       if(vals.some(floor)&&vals.some(v=>qty(v)!==null))
         issues.push({where:s.name,message:'층수 데이터가 있는 시트의 방향·수량 열을 식별하지 못했습니다. 누락 방지를 위해 생성을 중단합니다.'});
     }
@@ -105,8 +168,8 @@
       const key=JSON.stringify([base,stairs,d]), prev=owners.get(key);
       if(!prev){owners.set(key,{sheet,where});return base}
       if(prev.sheet===sheet&&prev.where===where)return base;
-      warnings.push(where+' — 동일 구분의 별도 표를 구간으로 분리했습니다.');
-      return base+' · '+sheet+' '+where.split('!').at(-1);
+      issues.push({where,message:'동·계단·방향이 '+prev.where+'와 같습니다. 중복 여부 또는 구역을 원본에서 확인하세요.'});
+      return base;
     }
     for(const {s,g,headers,flat} of selected) {
       const m=metadata(s,g);meta.push(m);
@@ -182,15 +245,26 @@
         const noteText=context.join(' ')+' '+(ordered.length<=2?m.note:'');
         const stairMatches=[...noteText.matchAll(/(\d+)\s*계단\s*(좌상우하|좌하우상)/g)]
           .filter(x=>x[2]===d).map(x=>x[1]);
-        const explicit=context.map(t=>t.match(/^(\d+)\s*계단$/)?.[1]).filter(Boolean).at(-1);
-        const stairs=explicit?explicit+'계단':[...new Set(stairMatches)].join('·')+(stairMatches.length?'계단':'')||'계단 미기재';
+        const explicit=context.map(t=>t.match(/^(\d+(?:[·ㆍ,]\d+)*)\s*(계단|코어)$/)).filter(Boolean).at(-1);
+        const named=s.name.match(/\d+(?:[·ㆍ,]\d+)*\s*(?:계단|코어)/)?.[0]?.replace(/\s/g,'');
+        // Some sales sheets put the core numbers below each direction's total.
+        let footer='';
+        for(const [r,cells] of g)if(r>hr)for(const [c,v] of cells){
+          if(c<hc||c>hc+1)continue;
+          const m=clean(v).match(/(?:\d+\s*동\s*)?(\d+(?:[·ㆍ,]\d+)*)\s*(계단|코어)/);
+          if(m&&/동/.test(m[0]))footer=m[1]+m[2];
+        }
+        const special=['상가동','외부'].includes(id.building);
+        const stairs=named||(explicit?explicit[1]+explicit[2]:'')||footer||
+          ([...new Set(stairMatches)].join('·')+(stairMatches.length?'계단':''))||(special?'-':'계단 미기재');
         base=separate(base,stairs,d,s.name,s.name+'!'+coord(hr,hc));
-        let total=0, count=0, foundTotal=false;
+        let total=0, count=0, foundTotal=false,declared=null,totalWhere=s.name+'!'+coord(hr,hc);
         for(let r=hr+1;r<=s.rowCount;r++) {
           if(ordered.some(x=>x.r===r&&x.c<=qc&&x.c>=hc))break;
           const cells=g.get(r)||new Map(), l=clean(cells.get(hc)), rr=clean(cells.get(hc+1)), raw=cells.get(qc), q=qty(raw);
           if(l==='합계'||l==='소계'){
             foundTotal=true;
+            declared=q;totalWhere=s.name+'!'+coord(r,qc);
             if(quantityCellError(s,r,qc)||uncachedFormula(s,r,qc))
               issues.push({where:s.name+'!'+coord(r,qc),message:'합계 수식을 확인하고 원본 Excel에서 계산 후 저장하세요.'});
             else if(q!==null&&q!==total)issues.push({where:s.name+'!'+coord(r,qc),message:'상세 '+total+'EA와 합계 '+q+'EA가 다릅니다.'});
@@ -215,8 +289,10 @@
           } else if(count>0&&l&&!rr&&q===null) break;
         }
         if(stairs==='계단 미기재'&&total>0)warnings.push(s.name+'!'+coord(hr,hc)+' — 계단 미기재로 표시합니다.');
+        if(total>0&&stairs==='계단 미기재')
+          issues.push({where:s.name+'!'+coord(hr,hc),message:'계단별 수량이 분리되지 않았습니다 ('+stairs+'). 원본에서 계단별 수량을 확인해 분리해주세요.'});
         if(!count&&!foundTotal)warnings.push(s.name+'!'+coord(hr,hc)+' — 상세 행이 없습니다.');
-        controls.push({where:s.name+'!'+coord(hr,hc),building:base,direction:d,actual:total});
+        controls.push({where:totalWhere,sheet:s.name,building:base,stairs,direction:d,actual:total,declared});
       }
     }
     if(!rows.length) {
@@ -226,7 +302,79 @@
     const overall=candidates.find(x=>summaryName(x.s.name));
     const summaryMeta=overall?metadata(overall.s,overall.g):null;
     if(summaryMeta)for(const m of meta)for(const k of ['site','address','contact','phone','order','due'])if(!m[k])m[k]=summaryMeta[k];
-    return {rows,issues,warnings,meta,controls,summaryMeta};
+    const confirmedMeta=readConfirmedInfo(book);
+    for(const m of meta)for(const k of ['site','due'])if(!m[k]&&confirmedMeta[k])m[k]=confirmedMeta[k];
+    const conflicts=[];
+    for(const field of ['site','due']){
+      const all=[...(summaryMeta?[summaryMeta]:[]),...meta].filter(m=>m[field]&&m.locations[field]);
+      const key=v=>field==='due'?normalizeDate(v):norm(v);
+      if(new Set(all.map(m=>key(m[field]))).size>1)
+        conflicts.push({field,items:all.map(m=>({sheet:m.sheet,address:m.locations[field],display:m[field]}))});
+    }
+    const allocations=rows.filter(r=>/\d+[·ㆍ,]\d+/.test(r.stairs));
+    const combinations=new Map();
+    for(const r of rows){
+      const k=JSON.stringify([r.building,r.stairs,r.direction,r.left,r.right]),prev=combinations.get(k);
+      if(prev)warnings.push(r.where+' — '+prev+'와 같은 층수 조합입니다. 중복 여부를 확인하세요.');
+      else combinations.set(k,r.where);
+    }
+    const savedAllocations=readSavedAllocations(book,rows);
+    return {rows,issues,warnings,meta,controls,summaryMeta,references,conflicts,allocations,savedAllocations,confirmedMeta};
+  }
+  const allocationKey=r=>JSON.stringify([r.sheet,r.row,r.col]);
+  const allocationFingerprint=r=>JSON.stringify([r.building,r.stairs,r.direction,r.left,r.right,r.qty]);
+  function readSavedAllocations(book,rows){
+    const result={},s=book.getWorksheet?.('확인된 계단 배분'),originals=new Map(rows.map(r=>[allocationKey(r),r]));
+    if(s)for(let r=2;r<=s.rowCount;r++){
+      const sheet=clean(cell(s,r,1)),row=Number(cell(s,r,2)),col=Number(cell(s,r,3)),
+        stairs=clean(cell(s,r,4)),n=qty(cell(s,r,5)),fp=clean(cell(s,r,6));
+      const k=JSON.stringify([sheet,row,col]),original=originals.get(k);
+      if(original&&stairs&&n!==null&&fp===allocationFingerprint(original))(result[k]||={})[stairs]=n;
+    }
+    return result;
+  }
+  function sourceFingerprint(rows,direction){
+    const text=JSON.stringify(rows.filter(r=>r.direction===direction)
+      .map(r=>[r.sheet,r.row,r.col,allocationFingerprint(r)]).sort((a,b)=>{
+        const x=JSON.stringify(a),y=JSON.stringify(b);return x<y?-1:x>y?1:0;
+      }));
+    let hash=2166136261;
+    for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619);
+    return (hash>>>0).toString(16);
+  }
+  function readConfirmedTotals(book,rows){
+    const result={},s=book.getWorksheet?.('확인된 발주 수량');
+    if(s)for(let r=2;r<=s.rowCount;r++){
+      const d=clean(cell(s,r,1)),n=qty(cell(s,r,2)),fp=clean(cell(s,r,3));
+      if(directions.includes(d)&&n!==null&&fp===sourceFingerprint(rows,d))result[d]=n;
+    }
+    return result;
+  }
+  function readConfirmedInfo(book){
+    const result={},s=book.getWorksheet?.('확인된 납품 정보');
+    if(s)for(let r=2;r<=s.rowCount;r++){
+      const k=clean(cell(s,r,1)),v=clean(cell(s,r,2));
+      if(['site','due'].includes(k)&&v)result[k]=v;
+    }
+    return result;
+  }
+  const allocationStairs=r=>{
+    const type=r.stairs.endsWith('코어')?'코어':'계단';
+    return (r.stairs.match(/\d+/g)||[]).map(n=>n+type);
+  };
+  function applyAllocations(state,allocations={}){
+    const rows=[],missing=[];
+    for(const r of state.rows){
+      if(!/\d+[·ㆍ,]\d+/.test(r.stairs)){rows.push(r);continue}
+      const names=allocationStairs(r),parts=allocations[allocationKey(r)];
+      // The operator may explicitly confirm the sales team's combined core group.
+      if(parts&&parts[r.stairs]===r.qty){rows.push(r);continue}
+      if(!parts||names.some(n=>!numeric(parts[n]))||names.reduce((s,n)=>s+parts[n],0)!==r.qty){
+        missing.push(r);continue;
+      }
+      for(const stairs of names)if(parts[stairs]>0)rows.push({...r,stairs,qty:parts[stairs]});
+    }
+    return {state:{...state,rows},missing};
   }
   function pack(rows) {
     const groups=new Map(), boxes=[];
@@ -273,6 +421,53 @@
     if([...counts.values()].some(v=>v!==0))issues.push('원본 행별 수량과 포장 수량이 다릅니다.');
     return issues;
   }
+  function audit(state,manual={}) {
+    const checks=[],issues=[];
+    const sum=rs=>rs.reduce((n,r)=>n+r.qty,0);
+    const add=(scope,direction,ordered,actual,where,source)=>{
+      const difference=ordered===null?null:actual-ordered;
+      checks.push({scope,direction,ordered,actual,difference,where,source});
+      if(difference!==null&&difference!==0)issues.push({where,message:scope+' '+direction+' · 기준 '+ordered+'EA / 상세 '+actual+'EA'});
+    };
+    for(const c of state.controls||[])
+      add(c.building+' / '+c.stairs,c.direction,c.declared,c.actual,c.where,'원본 시트 합계');
+    const refs=state.references||[];
+    for(const d of directions){
+      const actual=sum(state.rows.filter(r=>r.direction===d));
+      const ref=refs.filter(r=>r.direction===d), ctl=(state.controls||[]).filter(r=>r.direction===d);
+      let ordered=null,source='',where='';
+      if(ref.length){
+        ordered=ref.reduce((n,r)=>n+(r.declared??r.actual),0);
+        source='총괄 시트';where=ref.map(r=>r.where).join(', ');
+      }else if(refs.length){
+        ordered=0;source='총괄에 해당 방향 없음';where=refs[0].sheet;
+        if(actual>0)issues.push({where,message:'총괄에 없는 '+d+' 상세 수량 '+actual+'EA가 있습니다.'});
+      }else if(ctl.length&&ctl.every(c=>c.declared!==null)){
+        ordered=ctl.reduce((n,c)=>n+c.declared,0);source='상세 시트 합계 합산';where=ctl.map(c=>c.where).join(', ');
+      }else if(numeric(manual[d])){
+        ordered=manual[d];source='사용자 확인 발주 수량';where='직접 입력';
+      }
+      add('전체 발주 대조',d,ordered,actual,where,source||'발주 수량 확인 필요');
+    }
+    const pairKey=r=>JSON.stringify([r.direction,r.left.replace(/^PH(\d+)F?$/i,'PH$1F'),r.right.replace(/^PH(\d+)F?$/i,'PH$1F')]);
+    if(refs.length&&refs.every(r=>r.lines)){
+      const expected=new Map(),actual=new Map();
+      for(const ref of refs)for(const l of ref.lines){
+        const k=pairKey({...l,direction:ref.direction});expected.set(k,(expected.get(k)||0)+l.qty);
+      }
+      for(const r of state.rows){const k=pairKey(r);actual.set(k,(actual.get(k)||0)+r.qty)}
+      let count=0;
+      for(const k of new Set([...expected.keys(),...actual.keys()])){
+        const a=actual.get(k)||0,e=expected.get(k)||0;
+        if(a!==e){
+          count++;
+          if(count<=30)issues.push({where:'총괄 ↔ 상세',message:JSON.parse(k).join(' / ')+' · 총괄 '+e+'EA / 상세 '+a+'EA'});
+        }
+      }
+      if(count>30)issues.push({where:'총괄 ↔ 상세',message:'층수 조합 불일치 총 '+count+'건입니다.'});
+    }
+    return {checks,issues,missing:checks.filter(c=>c.scope==='전체 발주 대조'&&c.ordered===null).map(c=>c.direction)};
+  }
   function readMapped(sheet,header,columns,meta) {
     const rows=[],issues=[];
     const seen=new Set();
@@ -301,8 +496,9 @@
       rows.push({building:vals.building,stairs:vals.stairs,direction,left:vals.left,right:vals.right,
         qty:n,sheet:sheet.name,row:r,col:columns.qty,where});
     }
-    return {rows,issues,meta:[{...meta,sheet:sheet.name}],controls:[],mapped:true};
+    return {rows,issues,meta:[{...meta,sheet:sheet.name}],controls:[],mapped:true,
+      allocations:rows.filter(r=>/\d+[·ㆍ,]\d+/.test(r.stairs))};
   }
-  root.GfsFaceplatePacking={readTemplate,readMapped,pack,verify};
+  root.GfsFaceplatePacking={readTemplate,readMapped,pack,verify,audit,normalizeDate,applyAllocations,allocationKey,allocationStairs,allocationFingerprint,sourceFingerprint,readConfirmedTotals,readConfirmedInfo,readSavedAllocations};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.GfsFaceplatePacking;
 })(typeof window!=='undefined'?window:globalThis);
