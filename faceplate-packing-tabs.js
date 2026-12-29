@@ -15,9 +15,14 @@
    const b=document.createElement('button');b.type='button';b.textContent=name;b.id='fpTab'+i;
    b.setAttribute('aria-controls','fpPanel'+i);nav.append(b);return b;
   });
+  let active=0;
+  const delivery=shell.querySelector('#fpDelivery');
   function select(i){
-   panels.forEach((p,n)=>{p.hidden=n!==i;buttons[n].setAttribute('aria-pressed',String(n===i))});
+   active=i;
+   const showDelivery=!!delivery?.children.length && (i===0||i===1);
+   panels.forEach((p,n)=>{p.hidden=n!==i&&!(n===2&&showDelivery);buttons[n].setAttribute('aria-pressed',String(n===i))});
   }
+  if(delivery)new MutationObserver(()=>select(active)).observe(delivery,{childList:true});
   panels.forEach((p,i)=>{p.id='fpPanel'+i;buttons[i].onclick=()=>select(i)});
   const style=document.createElement('style');style.textContent=`
    .fp-shell .fp-steps{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
