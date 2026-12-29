@@ -130,7 +130,7 @@
       if(headers.length||flat.length)candidates.push({s,g,headers,flat});
     }
     // A total/overall sheet often repeats the detail sheets.
-    const summaryName=n=>/^(?:합계|총괄|전체|summary)$|\((?:합계|총괄|전체|summary)\)\s*$/i.test(n.trim());
+    const summaryName=n=>/^(?:합계|총괄|전체|취합|메인|메인발주서|발주서|summary)$|\((?:합계|총괄|전체|취합|summary)\)\s*$/i.test(n.trim().replace(/\s+/g,''));
     const detail=candidates.filter(x=>!summaryName(x.s.name));
     const selected=detail.length?detail:candidates;
     // Read the independent overall sheet without adding its rows to packing.
@@ -319,7 +319,10 @@
       // Flat tables can still be connected using the column mapping screen.
       throw Error('시트에서 방향별 층수·수량 표를 찾지 못했습니다. 아래 열 연결에서 표를 지정하세요. 확인한 시트: '+book.worksheets.map(s=>s.name).join(', '));
     }
-    const overall=candidates.find(x=>summaryName(x.s.name));
+    // The main order may contain only the delivery header, without a floor table.
+    const mainHeader=sheets.find(x=>/^(?:메인(?:발주서)?|발주서)$/i.test(x.s.name.replace(/\s+/g,'')));
+    const overall=mainHeader||candidates.find(x=>summaryName(x.s.name))
+      ||sheets.find(x=>summaryName(x.s.name));
     const summaryMeta=overall?metadata(overall.s,overall.g):null;
     if(summaryMeta)for(const m of meta)for(const k of ['site','address','contact','phone','order','due'])if(!m[k])m[k]=summaryMeta[k];
     const confirmedMeta=readConfirmedInfo(book);
@@ -353,11 +356,22 @@
     for(const field of ['site','due']){
       const all=[...(summaryMeta?[summaryMeta]:[]),...meta].filter(m=>m[field]&&m.locations[field]);
       const key=m=>field==='due'?normalizeDate(m[field]):siteKey(m);
-      if(new Set(all.map(key)).size>1)
+      if(summaryMeta?.[field] && summaryMeta.locations[field]){
+        // Use the main order header for the delivery. Detail sheet labels can
+        // include stairs or zones and must not prevent quantity verification.
+        if(field==='due')for(const m of meta){
+          if(m.locations.due&&m.due&&key(m)!==key(summaryMeta))
+            warnings.push(m.sheet+' 납기요청일 '+m.due+' · 메인 발주서 '+summaryMeta.due+' 기준 적용');
+        }
+        for(const m of meta){m[field]=summaryMeta[field];if(field==='site')m.siteDisplay=summaryMeta.site;}
+      }else if(new Set(all.map(key)).size>1){
         conflicts.push({field,items:all.map(m=>({sheet:m.sheet,address:m.locations[field],display:m[field]}))});
+      }
     }
     const siteRows=[...(summaryMeta?[summaryMeta]:[]),...meta].filter(m=>m.site);
-    if(siteRows.length&&new Set(siteRows.map(siteKey)).size===1){
+    if(summaryMeta?.site){
+      for(const m of siteRows)m.siteDisplay=summaryMeta.site;
+    }else if(siteRows.length&&new Set(siteRows.map(siteKey)).size===1){
       const display=siteKey(siteRows[0]);
       for(const m of siteRows)m.siteDisplay=display;
     }
