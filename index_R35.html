@@ -1086,7 +1086,7 @@ html body:not(.gfs-layout-admin) :is(details.r15-settings,button[onclick*="openS
 <ul id="fpErrors" style="color:#9b3927"></ul>
 </div>
 <div class="fp-card"><h3 class="font-bold">납품 정보</h3><div id="fpDelivery"></div></div>
-<div class="fp-card"><h3 class="font-bold">작업지시서 및 라벨</h3><p>취합 완료 후 결과 엑셀 저장을 누르면 전체 작업지시서와 라벨을 받습니다. PDF는 원하는 인쇄 버튼을 누른 뒤 인쇄 창에서 PDF로 저장하세요.</p>
+<div class="fp-card"><h3 class="font-bold">작업지시서 및 라벨</h3><p>현장별 교체 요청 등록에서 내용을 확인하고 저장하세요. 결과 엑셀 저장을 누르면 전체 작업지시서와 라벨을 받습니다. PDF는 원하는 인쇄 버튼을 누른 뒤 인쇄 창에서 PDF로 저장하세요.</p>
 <div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0">
 <button type="button" id="fpExport" disabled>결과 엑셀 저장</button>
 <button type="button" id="fpPrintWork" disabled>작업지시서 인쇄 / PDF</button>
@@ -4448,6 +4448,50 @@ function renderTable() {
         }
 
         let replacementSaving = false;
+        // Open the existing replacement form for review; importing never writes directly to the ledger.
+        window.gfsOpenPackingReplacement = function(payload) {
+            if (!window.gfsRequireOperator?.()) return;
+            if (!visibleModules.includes('replace')) {
+                showToast('표시면 교체 요청 메뉴를 표시한 뒤 등록해주세요.', true); return;
+            }
+            if (blockWorkEdit('faceplate_replacements')) return;
+            const modal = document.getElementById('replacementModal');
+            if (!modal.classList.contains('hidden')) {
+                showToast('열려 있는 교체 요청을 먼저 마무리해주세요.', true); return;
+            }
+            const rows = (payload.rows || []).filter(r => Number.isSafeInteger(r.qty) && r.qty > 0 &&
+                ['좌상우하','좌하우상'].includes(r.direction));
+            if (!rows.length || rows.length !== (payload.rows || []).length) {
+                showToast('교체 요청으로 옮길 수량과 방향을 확인해주세요.', true); return;
+            }
+            const item = DEFAULT_FACEPLATE_ITEMS.find(v => v.startsWith('PLSSW-2101_'));
+            if (!item) { showToast('계단 벽부 소형 품목을 찾지 못했습니다.', true); return; }
+            const site = String(payload.site || '').trim();
+            if (site && rows.some(r => replacements.some(x =>
+                x.siteName === site && x.item === item && x.direction === r.direction &&
+                x.remarks === r.building + ' · ' + r.stairs && Number(x.qty) === r.qty))) {
+                if (!confirm('동일한 현장·동·계단·방향·수량의 교체 요청이 있습니다. 기존 내역을 확인했으며 새로 등록하시겠습니까?')) return;
+            }
+            switchTab('replace');
+            openReplacementModal();
+            if (modal.classList.contains('hidden')) return;
+            document.getElementById('replaceFormSiteName').value = site;
+            const due = String(payload.due || '').trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(due) && !isNaN(Date.parse(due)))
+                document.getElementById('replaceFormDueDate').value = due;
+            document.getElementById('modalItemTableBody').replaceChildren();
+            for (const r of rows) {
+                addModalItemRow({item, itemTypeCategory:'단면', direction:r.direction, qty:r.qty, useRemainingStock:'미사용'});
+                const row = document.getElementById('modalItemTableBody').lastElementChild;
+                if (row) row.querySelector('.modal-row-remarks').value = r.building + ' · ' + r.stairs;
+            }
+            updateModalItemSummary();
+            markReplacementModalDirty();
+            replacementMessage('영업 엑셀 취합 내용입니다. 현장·납기·품목·수량을 확인한 후 저장해주세요.' +
+                (due && !/^\d{4}-\d{2}-\d{2}$/.test(due) ? ' 원본 납기 표기: ' + due : ''));
+            if (!site) document.getElementById('replaceFormSiteName').focus();
+        };
+
         async function saveReplacement(e) {
             if (e) e.preventDefault();
             if (replacementSaving || blockWorkEdit('faceplate_replacements')) return;
@@ -8284,5 +8328,5 @@ window.gfsOpenAnnualCalendar=()=>{const d=ensure();if(!d.open)d.showModal()};
 }
 </style>
 <script src="./faceplate-packing.js?v=2"></script>
-<script src="./faceplate-packing-ui.js?v=3"></script>
+<script src="./faceplate-packing-ui.js?v=4"></script>
 </body></html>
