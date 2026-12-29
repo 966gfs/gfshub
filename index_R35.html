@@ -1078,7 +1078,7 @@ html body:not(.gfs-layout-admin) :is(details.r15-settings,button[onclick*="openS
 <h2 class="text-xl font-bold">표시면 작업지시서 생성</h2>
 <div class="fp-card">
 <label>영업 발주 엑셀 (.xlsx) <input id="fpFile" type="file" accept=".xlsx"></label>
-<p id="fpStatus" role="status" aria-live="polite">파일을 선택하면 작업지시서와 라벨을 자동 생성합니다.</p>
+<p id="fpStatus" role="status" aria-live="polite">계단통로(전체) 요약은 제외하고 상세 시트를 자동 취합합니다. 영업 엑셀을 선택하면 결과가 표시됩니다.</p>
 <details id="fpMapping" hidden><summary>다른 양식의 열 연결</summary>
 <p>자동 인식이 어려운 표 형태의 파일에서만 사용하세요.</p>
 <div class="fp-fields"><label>시트<select id="fpSheet"></select></label><label>제목 행<input id="fpHeader" type="number" min="1" value="1"></label></div>
@@ -1086,7 +1086,7 @@ html body:not(.gfs-layout-admin) :is(details.r15-settings,button[onclick*="openS
 <ul id="fpErrors" style="color:#9b3927"></ul>
 </div>
 <div class="fp-card"><h3 class="font-bold">납품 정보</h3><div id="fpDelivery"></div></div>
-<div class="fp-card"><h3 class="font-bold">작업지시서 및 라벨</h3>
+<div class="fp-card"><h3 class="font-bold">작업지시서 및 라벨</h3><p>취합 완료 후 결과 엑셀 저장을 누르면 전체 작업지시서와 라벨을 받습니다. PDF는 원하는 인쇄 버튼을 누른 뒤 인쇄 창에서 PDF로 저장하세요.</p>
 <div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0">
 <button type="button" id="fpExport" disabled>결과 엑셀 저장</button>
 <button type="button" id="fpPrintWork" disabled>작업지시서 인쇄 / PDF</button>
@@ -8283,6 +8283,6 @@ window.gfsOpenAnnualCalendar=()=>{const d=ensure();if(!d.open)d.showModal()};
  #headerContainer #gfsHeaderAnnual{left:calc(50% + 82px)!important;right:auto!important;width:90px!important;transform:translateY(-50%)!important}
 }
 </style>
-<script src="./faceplate-packing.js?v=1"></script>
-<script src="./faceplate-packing-ui.js?v=2"></script>
+<script src="./faceplate-packing.js?v=2"></script>
+<script src="./faceplate-packing-ui.js?v=3"></script>
 </body></html>
