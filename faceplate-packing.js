@@ -12,6 +12,12 @@
     return numeric(n)?n:null;
   };
   const emptyQty = v => v == null || /^(?:\s*|[-–—])$/.test(clean(v));
+  // Quantities decide whether a row is ordered. Preserve the original floor
+  // labels, including PH and project-specific labels, without renumbering.
+  const floorLabel = v => {
+    const s=clean(v);
+    return !!s&&!/^(?:[-–—↑↓↕]+|층수|좌측(?:층수)?|우측(?:층수)?|왼쪽(?:층수)?|오른쪽(?:층수)?|수량(?:\s*\(?EA\)?)?|구분|합계|소계|총계|좌상\s*우하|좌하\s*우상)$/i.test(s);
+  };
   const uncachedFormula = (s,r,c) => {
     const v=s.getCell(r,c).value;
     return v && typeof v==='object' && ('formula' in v || 'sharedFormula' in v) && v.result==null;
@@ -68,7 +74,7 @@
     const rows=[],issues=[],warnings=[],meta=[],controls=[];
     const norm=v=>clean(v).replace(/\s+/g,'');
     const coord=(r,c)=>{let s='';for(let n=c;n;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s+r};
-    const floor=v=>/^(?:B\d+F|\d+F|PH\d+F?)$/i.test(clean(v));
+    const floor=v=>/^(?:B\d+F|\d+F|PH(?:\d+F?)?|RF|PIT|\d+층|지하\s*\d+층|옥탑(?:층)?)$/i.test(clean(v));
     const identity=t=>{
       const n=clean(t);
       const b=n.match(/(?:^|[^0-9])((?:\d+)\s*동)(?=\s*\d+\s*(?:계단|코어)|$|[^가-힣0-9])/)
@@ -148,12 +154,12 @@
             break;
           }
           if(quantityCellError(s,r,qc)||uncachedFormula(s,r,qc)){
-            if(floor(l)||floor(rr))issues.push({where:s.name+'!'+coord(r,qc),message:'총괄 수량 오류 또는 수식 계산값 누락입니다.'});
+            if((floorLabel(l)&&floorLabel(rr))||floor(l)||floor(rr))issues.push({where:s.name+'!'+coord(r,qc),message:'총괄 수량 오류 또는 수식 계산값 누락입니다.'});
             continue;
           }
           if(emptyQty(raw)||q===0)continue;
-          if(floor(l)&&floor(rr)&&q!==null)lines.push({left:l,right:rr,qty:q});
-          else if(floor(l)||floor(rr)||q!==null)issues.push({where:s.name+'!'+coord(r,qc),message:'총괄 층수·수량을 확인하세요.'});
+          if(floorLabel(l)&&floorLabel(rr)&&q!==null)lines.push({left:l,right:rr,qty:q});
+          else if(floor(l)||floor(rr)||q!==null||(floorLabel(l)&&floorLabel(rr)))issues.push({where:s.name+'!'+coord(r,qc),message:'총괄 층수·수량을 확인하세요.'});
         }
         const actual=lines.reduce((n,l)=>n+l.qty,0);
         if(declared!==null&&declared!==actual)issues.push({where,message:'총괄 합계 '+declared+'EA와 총괄 상세 '+actual+'EA가 다릅니다.'});
@@ -166,7 +172,7 @@
         for(let r=hr+1;r<end;r++){
           const d=norm(cell(s,r,cols.direction)),l=clean(cell(s,r,cols.left)),rr=clean(cell(s,r,cols.right)),q=qty(cell(s,r,cols.qty));
           if(!directions.includes(d)||q===null||q===0)continue;
-          if(!floor(l)||!floor(rr)){issues.push({where:s.name+'!'+coord(r,cols.qty),message:'총괄 층수를 확인하세요.'});continue}
+          if(!floorLabel(l)||!floorLabel(rr)){issues.push({where:s.name+'!'+coord(r,cols.qty),message:'총괄 층수를 확인하세요.'});continue}
           if(!byDirection.has(d))byDirection.set(d,{sheet:s.name,direction:d,declared:null,actual:0,where:s.name+'!'+coord(hr,cols.qty),lines:[]});
           const ref=byDirection.get(d);ref.actual+=q;ref.lines.push({left:l,right:rr,qty:q});
         }
@@ -211,24 +217,23 @@
             if(get('stairs'))stairs=get('stairs');
             const d=norm(get('direction')),l=get('left'),rr=get('right'),raw=cells.get(cols.qty),q=qty(raw);
             if(['합계','소계','총계'].includes(l)||['합계','소계','총계'].includes(get('building')))continue;
-            if(quantityCellError(s,r,cols.qty)&&(floor(l)||floor(rr))){
+            if(quantityCellError(s,r,cols.qty)&&(floor(l)||floor(rr)||(floorLabel(l)&&floorLabel(rr)))){
               issues.push({where:s.name+'!'+coord(r,cols.qty),message:'수량 셀의 Excel 오류를 확인하세요.'});continue;
             }
-            if(uncachedFormula(s,r,cols.qty)&&(floor(l)||floor(rr))){
+            if(uncachedFormula(s,r,cols.qty)&&(floor(l)||floor(rr)||(floorLabel(l)&&floorLabel(rr)))){
               issues.push({where:s.name+'!'+coord(r,cols.qty),message:'수량 수식의 계산값이 없습니다. 원본 Excel에서 계산 후 저장하세요.'});continue;
             }
             if(emptyQty(raw)||q===0)continue;
             if(!d&&!l&&!rr&&q===null)continue;
             const where=s.name+'!'+coord(r,cols.qty);
-            if(!directions.includes(d)||!floor(l)||!floor(rr)||q===null) {
+            if(!directions.includes(d)||!floorLabel(l)||!floorLabel(rr)||q===null) {
               issues.push({where,message:'방향·층수·수량을 확인하세요.'});continue;
             }
-            let base=[building,zone].filter(Boolean).join(' · ')||s.name+' (동 미기재)';
+            let base=[building,zone].filter(Boolean).join(' · ')||s.name;
             const groupKey=JSON.stringify([base,stairs,d]);
-            if(!groupNames.has(groupKey))groupNames.set(groupKey,separate(base,stairs||'계단 미기재',d,s.name,s.name+'!'+coord(hr,cols.qty)));
+            if(!groupNames.has(groupKey))groupNames.set(groupKey,separate(base,stairs||'-',d,s.name,s.name+'!'+coord(hr,cols.qty)));
             base=groupNames.get(groupKey);
-            if(!building||!stairs)warnings.push(where+' — 동 또는 계단 미기재.');
-            rows.push({building:base,stairs:stairs||'계단 미기재',direction:d,left:l,right:rr,qty:q,
+            rows.push({building:base,stairs:stairs||'-',direction:d,left:l,right:rr,qty:q,
               sheet:s.name,row:r,col:cols.qty,where});
           }
         }
@@ -261,8 +266,7 @@
           context.push(t);
         }
         if(!id.building&&!id.zone)id=sheetId;
-        let base=[id.building,id.zone].filter(Boolean).join(' · ')||s.name+' (동 미기재)';
-        if(!id.building)warnings.push(s.name+'!'+coord(hr,hc)+' — 동 번호 미기재, 시트/구역명으로 구분했습니다.');
+        let base=[id.building,id.zone].filter(Boolean).join(' · ')||s.name;
         const noteText=context.join(' ')+' '+(ordered.length<=2?m.note:'');
         const stairMatches=[...noteText.matchAll(/(\d+)\s*계단\s*(좌상우하|좌하우상)/g)]
           .filter(x=>x[2]===d).map(x=>x[1]);
@@ -275,9 +279,8 @@
           const m=clean(v).match(/(?:\d+\s*동\s*)?(\d+(?:[·ㆍ,]\d+)*)\s*(계단|코어)/);
           if(m&&/동/.test(m[0]))footer=m[1]+m[2];
         }
-        const special=['상가동','외부'].includes(id.building);
         const stairs=named||(explicit?explicit[1]+explicit[2]:'')||footer||
-          ([...new Set(stairMatches)].join('·')+(stairMatches.length?'계단':''))||(special?'-':'계단 미기재');
+          ([...new Set(stairMatches)].join('·')+(stairMatches.length?'계단':''))||'-';
         base=separate(base,stairs,d,s.name,s.name+'!'+coord(hr,hc));
         let total=0, count=0, foundTotal=false,declared=null,totalWhere=s.name+'!'+coord(hr,hc);
         for(let r=hr+1;r<=s.rowCount;r++) {
@@ -291,27 +294,23 @@
             else if(declared!==total)issues.push({where:totalWhere,message:'상세 '+total+'EA와 합계 '+declared+'EA가 다릅니다.'});
             break;
           }
-          if(quantityCellError(s,r,qc)&&(floor(l)||floor(rr))){
+          if(quantityCellError(s,r,qc)&&(floor(l)||floor(rr)||(floorLabel(l)&&floorLabel(rr)))){
             issues.push({where:s.name+'!'+coord(r,qc),message:'수량 셀의 Excel 오류를 확인하세요.'});continue;
           }
-          if(uncachedFormula(s,r,qc)&&(floor(l)||floor(rr))){
+          if(uncachedFormula(s,r,qc)&&(floor(l)||floor(rr)||(floorLabel(l)&&floorLabel(rr)))){
             issues.push({where:s.name+'!'+coord(r,qc),message:'수량 수식의 계산값이 없습니다. 원본 Excel에서 계산 후 저장하세요.'});continue;
           }
-          // Floor pairs can be printed on both directions even when only one
-          // direction is ordered. An empty or zero quantity is not a box.
+          // A printed floor pair alone does not imply an order.
           if(emptyQty(raw)||q===0)continue;
-          if(floor(l)&&floor(rr)&&q!==null) {
+          if(floorLabel(l)&&floorLabel(rr)&&q!==null) {
             const key=r+':'+qc;if(occupied.has(key))continue;occupied.add(key);
             rows.push({building:base,stairs,direction:d,left:l,right:rr,qty:q,sheet:s.name,row:r,col:qc,
               where:s.name+'!'+coord(r,hc)+':'+coord(r,qc)});
             total+=q;count++;
-          } else if(floor(l)||floor(rr)||q!==null) {
+          } else if(floor(l)||floor(rr)||q!==null||(floorLabel(l)&&floorLabel(rr))) {
             issues.push({where:s.name+'!'+coord(r,qc),message:'수량이 입력된 행의 층수 또는 수량을 확인하세요.'});
           } else if(count>0&&l&&!rr&&q===null) break;
         }
-        if(stairs==='계단 미기재'&&total>0)warnings.push(s.name+'!'+coord(hr,hc)+' — 계단 미기재로 표시합니다.');
-        if(total>0&&stairs==='계단 미기재')
-          issues.push({where:s.name+'!'+coord(hr,hc),message:'계단별 수량이 분리되지 않았습니다 ('+stairs+'). 원본에서 계단별 수량을 확인해 분리해주세요.'});
         if(!count&&!foundTotal)warnings.push(s.name+'!'+coord(hr,hc)+' — 상세 행이 없습니다.');
         controls.push({where:totalWhere,sheet:s.name,building:base,stairs,direction:d,actual:total,declared});
       }
@@ -536,11 +535,10 @@
         issues.push({where,message:'수량 수식의 계산값이 없습니다. 원본 Excel에서 계산 후 저장하세요.'});continue;
       }
       if(emptyQty(raw)||n===0)continue;
-      if(!vals.building||!vals.stairs||!directions.includes(direction)||!vals.left||!vals.right||
-        !/^(?:B\d+F|\d+F|PH\d+)$/i.test(vals.left)||!/^(?:B\d+F|\d+F|PH\d+)$/i.test(vals.right)||
-        n===null) {
+      if(!directions.includes(direction)||!floorLabel(vals.left)||!floorLabel(vals.right)||n===null) {
         issues.push({where,message:'필수 항목, 방향, 층수 또는 수량을 확인하세요.'});continue;
       }
+      vals.building=vals.building||sheet.name;vals.stairs=vals.stairs||'-';
       const key=JSON.stringify([vals.building,vals.stairs,direction,vals.left,vals.right]);
       if(seen.has(key))issues.push({where,message:'동일 층수 조합이 중복됩니다. 원본을 확인하세요.'});
       seen.add(key);
