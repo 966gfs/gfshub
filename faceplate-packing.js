@@ -325,15 +325,28 @@
     if(summaryMeta)for(const m of meta)for(const k of ['site','address','contact','phone','order','due'])if(!m[k])m[k]=summaryMeta[k];
     const confirmedMeta=readConfirmedInfo(book);
     for(const m of meta)for(const k of ['site','due'])if(!m[k]&&confirmedMeta[k])m[k]=confirmedMeta[k];
+    const siteSuffixes=[...new Set(sheets.map(({s})=>{
+      const id=identity(s.name), stair=s.name.match(/(\d+)\s*(계단|코어)/);
+      return id.building&&stair?id.building+stair[1]+stair[2]:'';
+    }).filter(Boolean))].sort((a,b)=>b.length-a.length);
     function siteKey(m){
       let t=norm(m.site);
+      if(summaryName(m.sheet)){
+        for(const ending of ['_취합','_전체','(취합)','(전체)']){
+          if(t.endsWith(ending)&&t.length>ending.length){t=t.slice(0,-ending.length);break}
+        }
+      }
+      // A suffix explicitly separated from the site name may refer to any
+      // detail sheet, including when the user selects that name for all sheets.
+      for(const suffix of siteSuffixes){
+        for(const ending of ['_'+suffix,'·'+suffix,','+suffix,'-'+suffix,'('+suffix+')']){
+          if(t.endsWith(ending)&&t.length>ending.length){return t.slice(0,-ending.length)}
+        }
+      }
       const id=identity(m.sheet), stair=m.sheet.match(/(\d+)\s*(계단|코어)/);
       if(id.building&&stair){
         const suffix=id.building+stair[1]+stair[2];
-        const escaped=suffix.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-        const re=new RegExp('(?:[_·,\\-]|\\()?'+escaped+'\\)?$');
-        const stripped=t.replace(re,'');
-        if(stripped&&stripped!==t)t=stripped;
+        if(t.endsWith(suffix)&&t.length>suffix.length)return t.slice(0,-suffix.length);
       }
       return t;
     }
