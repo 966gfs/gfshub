@@ -16,6 +16,27 @@
     const v=s.getCell(r,c).value;
     return v && typeof v==='object' && ('formula' in v || 'sharedFormula' in v) && v.result==null;
   };
+  // Only evaluate a local, single-column SUM when Excel has no cached result.
+  // Other formulas still require a cached value or operator review.
+  function subtotalValue(s,r,c) {
+    const v=s.getCell(r,c).value;
+    const cached=qty(value(s.getCell(r,c)));
+    if(cached!==null)return cached;
+    const m=typeof v?.formula==='string'&&v.formula.match(/^SUM\(\s*\$?([A-Z]+)\$?(\d+)\s*:\s*\$?([A-Z]+)\$?(\d+)\s*\)$/i);
+    if(!m||m[1].toUpperCase()!==m[3].toUpperCase())return null;
+    const col=[...m[1].toUpperCase()].reduce((n,x)=>n*26+x.charCodeAt(0)-64,0);
+    const first=Number(m[2]),last=Number(m[4]);
+    if(col!==c||first<1||last>=r||last<first||last-first>100000)return null;
+    let total=0;
+    for(let row=first;row<=last;row++){
+      if(quantityCellError(s,row,c)||uncachedFormula(s,row,c))return null;
+      const raw=value(s.getCell(row,c));
+      if(emptyQty(raw))continue;
+      const n=qty(raw);if(n===null)return null;
+      total+=n;if(!Number.isSafeInteger(total))return null;
+    }
+    return total;
+  }
   const quantityCellError = (s,r,c) => {
     const v=s.getCell(r,c).value;
     return v && typeof v==='object' && (v.error || v.result?.error);
@@ -121,9 +142,9 @@
           if(headers.some(h=>h.r===r&&h.c<=qc&&h.c>=hc))break;
           const cells=g.get(r)||new Map(),l=clean(cells.get(hc)),rr=clean(cells.get(hc+1)),raw=cells.get(qc),q=qty(raw);
           if(l==='합계'||l==='소계'||l==='총계'){
-            where=s.name+'!'+coord(r,qc);declared=q;
-            if(quantityCellError(s,r,qc)||uncachedFormula(s,r,qc)||q===null)
-              issues.push({where,message:'총괄 합계 수량을 확인하세요.'});
+            where=s.name+'!'+coord(r,qc);declared=subtotalValue(s,r,qc);
+            if(quantityCellError(s,r,qc)||declared===null)
+              issues.push({where,message:'총괄 합계 수식을 확인하세요. 자동 계산할 수 없는 형식입니다.'});
             break;
           }
           if(quantityCellError(s,r,qc)||uncachedFormula(s,r,qc)){
@@ -264,10 +285,10 @@
           const cells=g.get(r)||new Map(), l=clean(cells.get(hc)), rr=clean(cells.get(hc+1)), raw=cells.get(qc), q=qty(raw);
           if(l==='합계'||l==='소계'){
             foundTotal=true;
-            declared=q;totalWhere=s.name+'!'+coord(r,qc);
-            if(quantityCellError(s,r,qc)||uncachedFormula(s,r,qc))
-              issues.push({where:s.name+'!'+coord(r,qc),message:'합계 수식을 확인하고 원본 Excel에서 계산 후 저장하세요.'});
-            else if(q!==null&&q!==total)issues.push({where:s.name+'!'+coord(r,qc),message:'상세 '+total+'EA와 합계 '+q+'EA가 다릅니다.'});
+            declared=subtotalValue(s,r,qc);totalWhere=s.name+'!'+coord(r,qc);
+            if(quantityCellError(s,r,qc)||declared===null)
+              issues.push({where:totalWhere,message:'합계 수식을 자동 계산할 수 없습니다. 원본 합계 셀을 확인하세요.'});
+            else if(declared!==total)issues.push({where:totalWhere,message:'상세 '+total+'EA와 합계 '+declared+'EA가 다릅니다.'});
             break;
           }
           if(quantityCellError(s,r,qc)&&(floor(l)||floor(rr))){
@@ -304,12 +325,29 @@
     if(summaryMeta)for(const m of meta)for(const k of ['site','address','contact','phone','order','due'])if(!m[k])m[k]=summaryMeta[k];
     const confirmedMeta=readConfirmedInfo(book);
     for(const m of meta)for(const k of ['site','due'])if(!m[k]&&confirmedMeta[k])m[k]=confirmedMeta[k];
+    function siteKey(m){
+      let t=norm(m.site);
+      const id=identity(m.sheet), stair=m.sheet.match(/(\d+)\s*(계단|코어)/);
+      if(id.building&&stair){
+        const suffix=id.building+stair[1]+stair[2];
+        const escaped=suffix.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+        const re=new RegExp('(?:[_·,\\-]|\\()?'+escaped+'\\)?$');
+        const stripped=t.replace(re,'');
+        if(stripped&&stripped!==t)t=stripped;
+      }
+      return t;
+    }
     const conflicts=[];
     for(const field of ['site','due']){
       const all=[...(summaryMeta?[summaryMeta]:[]),...meta].filter(m=>m[field]&&m.locations[field]);
-      const key=v=>field==='due'?normalizeDate(v):norm(v);
-      if(new Set(all.map(m=>key(m[field]))).size>1)
+      const key=m=>field==='due'?normalizeDate(m[field]):siteKey(m);
+      if(new Set(all.map(key)).size>1)
         conflicts.push({field,items:all.map(m=>({sheet:m.sheet,address:m.locations[field],display:m[field]}))});
+    }
+    const siteRows=[...(summaryMeta?[summaryMeta]:[]),...meta].filter(m=>m.site);
+    if(siteRows.length&&new Set(siteRows.map(siteKey)).size===1){
+      const display=siteKey(siteRows[0]);
+      for(const m of siteRows)m.siteDisplay=display;
     }
     const allocations=rows.filter(r=>/\d+[·ㆍ,]\d+/.test(r.stairs));
     const combinations=new Map();
