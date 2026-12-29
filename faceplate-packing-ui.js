@@ -402,12 +402,12 @@
     function merged(sh,row,col,value,font,background){
       sh.mergeCells(row,col,row,col+2);
       const cell=sh.getCell(row,col);cell.value=value;cell.font={name:'맑은 고딕',...font};
-      cell.alignment={...center,shrinkToFit:true};
+      cell.alignment={...center,shrinkToFit:!font.site,wrapText:!!font.site};
       if(background)cell.fill=fill('FF'+background);
     }
     function block(sh,b,start,col,isLabel){
       const small=isLabel, shade=color(b.building);
-      merged(sh,start,col,siteFor(b),{size:small?8:10,bold:true,color:{argb:'FF183653'}});
+      merged(sh,start,col,siteFor(b),{site:true,size:small?9:11,bold:true,color:{argb:'FF183653'}});
       merged(sh,start+1,col,b.building+'  |  '+b.id+'  |  '+b.qty+' EA',
         {size:small?14:18,bold:true,color:{argb:'FFFFFFFF'}},shade);
       merged(sh,start+2,col,b.stairs+'  /  '+b.direction+
@@ -431,7 +431,7 @@
     }
     function heights(sh,start,small){
       const h=small?[15,23,17,15,...Array(20).fill(13),17,7]:
-        [24,36,27,24,...Array(20).fill(22),30,8];
+        [36,36,27,24,...Array(20).fill(21),30,8];
       h.forEach((v,i)=>sh.getRow(start+i).height=v);
     }
     function labelBlock(b,start,col){
@@ -442,7 +442,7 @@
         if(background)c.fill=fill('FF'+background);
       }
       const shade=color(b.building),up=b.direction==='좌상우하';
-      span(start,siteFor(b),8);
+      span(start,siteFor(b),9);
       span(start+1,b.building+'  |  '+b.id+'  |  '+b.qty+' EA',14,shade);
       span(start+2,b.stairs+' / '+b.direction+' / 총 '+boxes.length+'박스',10);
       const heads=up?['좌 ↑','우 ↓','EA']:['좌 ↓','우 ↑','EA'];
@@ -467,7 +467,7 @@
     });
     labelPages.forEach((page,i)=>{
       const start=1+i*32;
-      for(const offset of [0,16])[18,27,20,18,...Array(10).fill(26),22,8].forEach((v,j)=>labels.getRow(start+offset+j).height=v);
+      for(const offset of [0,16])[30,27,20,18,...Array(10).fill(26),22,8].forEach((v,j)=>labels.getRow(start+offset+j).height=v);
       page.forEach((b,j)=>labelBlock(b,start+(j>=2?16:0),j%2?8:1));
       if(i<labelPages.length-1)labels.getRow(start+31).addPageBreak();
     });
@@ -488,7 +488,7 @@
     }
     return await w.xlsx.writeBuffer();
   }
-  function siteFor(b){return state.meta.find(m=>m.sheet===b.lines[0].sheet)?.site||''}
+  function siteFor(b){const m=state.meta.find(m=>m.sheet===b.lines[0].sheet);return m?.siteDisplay||m?.site||''}
   const exportFolderName='계벽소표시면작업지시서포장';
   let exportFolder=null;
   async function chooseExportFolder(){
@@ -528,20 +528,24 @@
     style.textContent=`@page{size:A4 ${work?'landscape':'portrait'};margin:9mm}
       *{box-sizing:border-box;print-color-adjust:exact;-webkit-print-color-adjust:exact}
       html,body{margin:0;padding:0;font-family:"Malgun Gothic","맑은 고딕","Noto Sans CJK KR",sans-serif;color:#183653}
-      .page{width:${work?'278':'191'}mm;height:${work?'190':'277'}mm;break-after:page;display:grid;
-        grid-template-columns:repeat(2,minmax(0,1fr));${work?'grid-template-rows:1fr;gap:5mm':'grid-template-rows:repeat(2,minmax(0,1fr));gap:4mm'}}
+      .page{position:relative;width:${work?'278':'191'}mm;height:${work?'190':'277'}mm;break-after:page;overflow:hidden}
       .page:last-child{break-after:auto}
-      .box{break-inside:avoid;display:flex;flex-direction:column;text-align:center;min-width:0}
-      .site{font-size:${work?'10':'8'}pt;font-weight:700;padding:1mm 0;overflow-wrap:anywhere}
-      .head,.total{color:white;font-weight:700;background:#24486a;padding:${work?'2mm':'1mm'}}
-      .head{font-size:${work?'18':'13'}pt}
-      .dir{font-weight:700;font-size:${work?'14':'10'}pt;padding:${work?'1.5mm':'1mm'}}
-      .lines{border-collapse:collapse;table-layout:fixed;width:100%;font-size:${work?'13':'9'}pt;font-weight:700}
-      .lines th{background:#e3e9ef;height:${work?'7':'5'}mm}
-      .lines td{height:${work?'7.3':'7'}mm}
+      .box{position:absolute;width:${work?'136.5':'93.5'}mm;height:${work?'190':'136.5'}mm;text-align:center}
+      .box:nth-child(odd){left:0}
+      .box:nth-child(even){right:0}
+      .box:nth-child(-n+2){top:0}
+      .box:nth-child(n+3){bottom:0}
+      .site{height:${work?'12':'11'}mm;display:flex;align-items:center;justify-content:center;
+        font-size:${work?'11':'9'}pt;font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+      .head,.total{color:white;font-weight:700;background:#24486a;display:flex;align-items:center;justify-content:center}
+      .head{height:${work?'12':'9'}mm;font-size:${work?'18':'14'}pt}
+      .dir{height:${work?'8':'7'}mm;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:${work?'14':'10'}pt}
+      .lines{border-collapse:collapse;table-layout:fixed;width:100%;font-size:${work?'13':'10'}pt;font-weight:700}
+      .lines th{background:#e3e9ef;height:${work?'7':'6'}mm}
+      .lines td{height:${work?'7.05':'7'}mm}
       .lines td,.lines th{padding:0 0.5mm;line-height:1.05}
       .lines tbody tr:nth-child(odd){background:#e9eef2}
-      .total{font-size:${work?'15':'11'}pt;margin-top:auto}
+      .total{position:absolute;bottom:0;width:100%;height:${work?'9':'8'}mm;font-size:${work?'15':'11'}pt}
       `;
     doc.head.append(style);
     for(const boxesOnPage of printPages(kind)){
