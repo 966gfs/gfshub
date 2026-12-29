@@ -393,11 +393,10 @@
     for(const m of state.meta)info.addRow([m.sheet,m.site,m.contact,m.phone,
       state.rows.filter(r=>r.sheet===m.sheet).reduce((n,r)=>n+r.qty,0),m.due,m.address,m.note]);
     const margins={left:0.35,right:0.35,top:0.35,bottom:0.35,header:0.1,footer:0.1};
-    const work=w.addWorksheet('박스별 작업지시서',{pageSetup:{paperSize:9,orientation:'landscape',scale:82,fitToPage:false,margins:{...margins,top:9/25.4,bottom:9/25.4,left:9/25.4,right:9/25.4},horizontalCentered:true,verticalCentered:false}});
+    const work=w.addWorksheet('박스별 작업지시서',{pageSetup:{paperSize:9,orientation:'landscape',scale:100,fitToPage:false,margins:{left:0.2,right:0.2,top:0.2,bottom:0.2,header:0,footer:0},horizontalCentered:true,verticalCentered:false}});
     const labels=w.addWorksheet('박스라벨',{pageSetup:{paperSize:9,orientation:'portrait',scale:85,fitToPage:false,margins,horizontalCentered:true}});
-    // Excel column widths are character units; 7px per unit at the default workbook font.
-    // Keep a small horizontal safety margin inside the 278mm web layout.
-    work.columns=[23,23,23,2.7,23,23,23].map(width=>({width}));
+    // Reference workbook: A:C and E:G are 21 units each, D is 3.
+    work.columns=[21,21,21,3,21,21,21].map(width=>({width}));
     labels.columns=[8,8,7,8,8,7,3,8,8,7,8,8,7].map(width=>({width}));
     const fill=argb=>({type:'pattern',pattern:'solid',fgColor:{argb}});
     const center={horizontal:'center',vertical:'middle'};
@@ -409,32 +408,32 @@
     }
     function block(sh,b,start,col,isLabel){
       const small=isLabel, shade=color(b.building);
-      merged(sh,start,col,siteFor(b),{site:true,size:small?9:11,bold:true,color:{argb:'FF183653'}});
+      merged(sh,start,col,siteFor(b),{site:true,size:small?9:10,bold:true,color:{argb:'FF183653'}});
       merged(sh,start+1,col,b.building+'  |  '+b.id+'  |  '+b.qty+' EA',
-        {size:small?14:18,bold:true,color:{argb:'FFFFFFFF'}},shade);
+        {size:small?14:19,bold:true,color:{argb:'FFFFFFFF'}},shade);
       const directionText=b.direction==='좌상우하'?'좌상우하 · 좌 ↑ / 우 ↓':'좌하우상 · 좌 ↓ / 우 ↑';
       merged(sh,start+2,col,(b.stairs&&b.stairs!=='-'?b.stairs+'  /  ':'')+directionText+
         (small?'  /  총 '+boxes.length+'박스':''),
-        {size:small?10:14,bold:true,color:{argb:'FF183653'}});
+        {size:small?10:15,bold:true,color:{argb:'FF183653'}});
       const leftUp=b.direction==='좌상우하';
       [leftUp?'좌측 ↑':'좌측 ↓',leftUp?'우측 ↓':'우측 ↑','체결 수량 (EA)'].forEach((v,j)=>{
         const c=sh.getCell(start+3,col+j);c.value=v;c.alignment=center;
-        c.font={name:'맑은 고딕',size:small?9:11,bold:true};c.fill=fill('FFE3E9EF');
+        c.font={name:'맑은 고딕',size:small?9:12,bold:true};c.fill=fill('FFE3E9EF');
       });
       for(let i=0;i<20;i++){
         const line=b.lines[i];
         [line?.left||'',line?.right||'',line?.qty??''].forEach((v,j)=>{
           const c=sh.getCell(start+4+i,col+j);c.value=v;c.alignment=center;
-          c.font={name:'맑은 고딕',size:small?9:13,bold:true};
+          c.font={name:'맑은 고딕',size:small?9:15,bold:true};
           if(i%2===0)c.fill=fill('FFE9EEF2');
         });
       }
       merged(sh,start+24,col,'포장 합계   '+b.qty+' EA',
-        {size:small?11:15,bold:true,color:{argb:'FFFFFFFF'}},shade);
+        {size:small?11:17,bold:true,color:{argb:'FFFFFFFF'}},shade);
     }
     function heights(sh,start,small){
       const h=small?[15,23,17,15,...Array(20).fill(13),17,7]:
-        Array(26).fill(25);
+        [28.05,30,24,22.05,...Array(20).fill(19.95),27,4.95];
       h.forEach((v,i)=>sh.getRow(start+i).height=v);
     }
     function labelBlock(b,start,col){
