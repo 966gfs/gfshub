@@ -16,7 +16,7 @@
     if(!records.length){root.append(el('p','등록된 작업지시서 내역이 없습니다.'));return}
     for(const r of [...records].sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)))){
       const card=el('article',null,'fp-record-card');
-      const title=el('strong',r.site+(r.archived?' · 보관됨':''));card.append(title);
+      const title=el('strong',r.site+(r.archived?' · 삭제됨':''));card.append(title);
       card.append(el('p',r.due+' · '+r.total+' EA · '+r.boxes.length+'박스'+(r.contact?' · '+r.contact:'')));
       card.append(el('small','등록 '+new Date(r.createdAt).toLocaleString('ko-KR')+(r.filename?' · '+r.filename:'')));
       const detail=el('details'),summary=el('summary','박스별 내역 보기');detail.append(summary);
@@ -34,7 +34,12 @@
         }
       });
       card.append(detail);
-      const toggle=el('button',r.archived?'보관 해제':'보관');toggle.type='button';
+      card.append(el('p','표시면 입고 '+(r.receivedDate||'미입력')+' · 유도등반 제작 '+(r.productionDate||'미정')));
+      if(!r.archived){
+        const edit=el('button','수정 / 제작일정');edit.type='button';
+        edit.onclick=()=>editRecord(r).catch(e=>message(e.message,true));card.append(edit);
+      }
+      const toggle=el('button',r.archived?'삭제 취소':'삭제');toggle.type='button';
       toggle.onclick=()=>setArchived(r.id,!r.archived).catch(e=>message(e.message,true));
       card.append(toggle);root.append(card);
     }
@@ -124,16 +129,49 @@
       await persist(record,null,'등록');message('작업지시서 내역 등록 완료 · '+total+' EA / '+boxes.length+'박스');return true;
     }finally{busy=false}
   }
+  async function editRecord(old){
+    if(!window.gfsRequireOperator?.())return;
+    const dialog=el('dialog');dialog.style.cssText='border:1px solid #c4d4e1;border-radius:12px;padding:20px;width:min(440px,92vw);color:#183653';
+    const form=el('form');form.append(el('h3','작업지시서 수정 · 제작일정'));
+    const fields={};
+    for(const [key,label,type] of [['site','현장명','text'],['due','납기일','date'],['contact','담당자','text'],
+      ['phone','연락처','text'],['receivedDate','표시면 입고일','date'],['productionDate','유도등반 제작일','date']]){
+      const wrap=el('label',label);wrap.style.cssText='display:block;margin:10px 0';
+      const input=el('input');input.type=type;input.value=old[key]||'';input.style.cssText='display:block;width:100%;border:1px solid #bacddd;border-radius:6px;padding:7px';
+      if(key==='site'||key==='due')input.required=true;
+      fields[key]=input;wrap.append(input);form.append(wrap);
+    }
+    const error=el('p');error.style.color='#a63522';form.append(error);
+    const save=el('button','저장');save.type='submit';
+    const cancel=el('button','취소');cancel.type='button';cancel.onclick=()=>dialog.close();
+    form.append(save,cancel);dialog.append(form);document.body.append(dialog);
+    dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    form.onsubmit=async e=>{
+      e.preventDefault();if(busy)return;
+      const values=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value.trim()]));
+      if(values.receivedDate&&values.productionDate&&values.productionDate<values.receivedDate){
+        error.textContent='제작일은 표시면 입고일 이후로 선택해주세요.';return;
+      }
+      busy=true;save.disabled=true;
+      try{
+        const {key,type,...base}=old;
+        const next={...base,...values,revision:(old.revision||0)+1,updatedAt:new Date().toISOString()};
+        await persist(next,old,'수정');message('작업지시서 및 제작일정을 저장했습니다.');dialog.close();
+      }catch(err){error.textContent='저장 실패 · '+err.message}
+      finally{busy=false;save.disabled=false}
+    };
+    dialog.showModal();
+  }
   async function setArchived(id,archived){
     if(busy)throw Error('저장 중입니다.');
     if(!window.gfsRequireOperator?.())return;
     const old=records.find(r=>r.id===id);if(!old)return;
-    if(!confirm(archived?'이 작업지시서를 보관하시겠습니까?':'보관을 해제하시겠습니까?'))return;
+    if(!confirm(archived?'작업지시서를 삭제 목록으로 이동할까요? 복구할 수 있습니다.':'삭제한 작업지시서를 복구할까요?'))return;
     busy=true;
     try{
       const {key,type,...base}=old;
       const next={...base,archived,revision:(old.revision||0)+1,updatedAt:new Date().toISOString()};
-      await persist(next,old,archived?'보관':'보관 해제');message(archived?'보관했습니다.':'보관을 해제했습니다.');
+      await persist(next,old,archived?'보관':'보관 해제');message(archived?'삭제 목록으로 이동했습니다.':'복구했습니다.');
     }finally{busy=false}
   }
   window.gfsPackingRecords={connect,register};
