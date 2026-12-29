@@ -423,6 +423,7 @@ html body:not(.gfs-layout-admin) :is(details.r15-settings,button[onclick*="openS
                 <button type="button" onclick="switchTab('replace')" id="tabReplaceBtn" class="module-tab module-replace" aria-pressed="false" aria-controls="viewReplace">
                     <span class="module-icon"><i class="fa-solid fa-repeat" aria-hidden="true"></i></span><span class="module-copy"><strong>표시면 교체 리스트</strong><small>교체 요청 · 잔여재고 사용 관리</small></span><span class="module-indicator" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
                 </button>
+                <button type="button" onclick="switchTab('packing')" id="tabPackingBtn" class="module-tab module-inventory" aria-pressed="false" aria-controls="viewPacking"><span class="module-icon"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i></span><span class="module-copy"><strong>표시면 작업지시서 생성</strong><small>발주 엑셀 · 포장 지시서 · 라벨</small></span><span class="module-indicator" aria-hidden="true"><i class="fa-solid fa-check"></i></span></button>
                 <button type="button" onclick="switchTab('inventory')" id="tabInventoryBtn" class="module-tab module-inventory" aria-pressed="false" aria-controls="viewInventory">
                     <span class="module-icon"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i></span><span class="module-copy"><strong>표시면 재고관리</strong><small>잔여재고 조회 · 수량 관리</small></span><span class="module-indicator" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
                 </button>
@@ -448,6 +449,7 @@ html body:not(.gfs-layout-admin) :is(details.r15-settings,button[onclick*="openS
                         <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="defect" checked class="w-4 h-4 accent-blue-600"> 불량 관리 대장</label>
                         <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="calc" checked class="w-4 h-4 accent-blue-600"> 생산성 분석 및 인원 산정</label>
                         <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="replace" checked class="w-4 h-4 accent-blue-600"> 표시면 교체 리스트</label>
+                        <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="packing" checked class="w-4 h-4 accent-blue-600"> 표시면 작업지시서 생성</label>
                         <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="inventory" checked class="w-4 h-4 accent-blue-600"> 표시면 재고관리</label><label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="issue" checked class="w-4 h-4 accent-blue-600"> 불출 내역 관리</label>
                         <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="shipment" checked class="w-4 h-4 accent-blue-600"> 일신비츠온 출하관리</label>
                         <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="issueCalendar" checked class="w-4 h-4 accent-blue-600"> 불출 달력</label>
@@ -1054,6 +1056,41 @@ html body:not(.gfs-layout-admin) :is(details.r15-settings,button[onclick*="openS
                 <table class="readable-ledger min-w-full text-left"><thead class="bg-slate-100 text-xs font-bold"><tr><th class="px-4 py-3">품목</th><th class="px-4 py-3">단면/양면</th><th class="px-4 py-3 text-right">수량</th><th class="px-4 py-3">비고</th><th class="px-4 py-3 text-center no-print">관리</th></tr></thead><tbody id="inventoryTableBody" class="divide-y text-sm"></tbody></table>
             </div><div id="emptyInventoryState" class="hidden text-center py-12 text-slate-500">미사용 표시면 내역이 없습니다.</div></div>
         </div>
+<section id="viewPacking" class="hidden space-y-4">
+<style>
+#viewPacking .fp-card{background:white;border:1px solid #cbd5e1;border-radius:14px;padding:18px;margin:12px 0;color:#183653}
+#viewPacking .fp-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}
+#viewPacking label{font-size:13px;font-weight:600}
+#viewPacking input:not([type=checkbox]),#viewPacking select{display:block;border:1px solid #b9c9d8;border-radius:7px;padding:8px;background:white;color:#183653;width:100%;font:inherit}
+#viewPacking button{border:1px solid #b9c9d8;background:#f3f7fb;color:#183653;border-radius:8px;padding:8px 12px;font-weight:600}
+#viewPacking button:disabled{opacity:.45;cursor:not-allowed}
+#viewPacking details{border-bottom:1px solid #dbe4ee;padding:9px 0}
+#viewPacking summary{cursor:pointer;font-weight:600}
+#viewPacking .fp-group{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:8px;border-bottom:1px solid #dbe4ee}
+#viewPacking .fp-group label{width:150px}
+#viewPacking .fp-line{padding:3px 12px;font-size:13px}
+</style>
+<h2 class="text-xl font-bold">표시면 작업지시서 생성</h2>
+<div class="fp-card">
+<h3 class="font-bold">1. 영업 발주 엑셀 등록</h3>
+<p>동별 발주 시트의 기본 정보와 층수별 수량을 읽습니다. 파일은 이 화면에서 처리합니다.</p>
+<label>발주서 (.xlsx)<input id="fpFile" type="file" accept=".xlsx"></label>
+<p id="fpStatus" role="status" aria-live="polite">파일을 선택해 주세요.</p>
+<details id="fpMapping" hidden><summary>다른 양식의 열 연결</summary>
+<p>표 형태의 시트를 선택하고 제목 행 번호와 각 열을 연결하세요. 적용하면 기존 자동 인식 결과를 대체합니다.</p>
+<div class="fp-fields"><label>시트<select id="fpSheet"></select></label><label>제목 행<input id="fpHeader" type="number" min="1" value="1"></label></div>
+<div id="fpColumns" class="fp-fields"></div><button type="button" id="fpApplyMapping">열 연결 적용</button></details>
+</div>
+<div class="fp-card"><h3 class="font-bold">2. 기본 정보 확인</h3><p>현장명, 배송지, 담당자, 연락처, 발주일, 납기요청일, 비고를 시트별로 확인하고 수정하세요.</p><div id="fpMeta"></div><ul id="fpErrors" style="color:#9b3927"></ul></div>
+<div class="fp-card"><h3 class="font-bold">3. 계단 및 포장 확인</h3><p>원본 비고에서 계단을 읽습니다. 여러 계단이 합산된 경우 개별 계단 수량을 추정하지 않습니다. 통합 포장은 현장 기준을 확인한 뒤 승인하세요.</p><div id="fpGroups"></div>
+<label style="display:block;margin:12px 0"><input id="fpApprove" type="checkbox" disabled> 기본 정보와 계단 구분을 확인하고 포장 미리보기 생성</label>
+<div id="fpBoxes"></div></div>
+<div class="fp-card"><h3 class="font-bold">4. 결과 저장 및 인쇄</h3><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+<button type="button" id="fpExport" disabled>결과 엑셀 저장</button>
+<button type="button" id="fpCopy" disabled>확인 원본 사본 저장</button>
+<button type="button" id="fpPrintWork" disabled>작업지시서 인쇄 / PDF</button>
+<button type="button" id="fpPrintLabel" disabled>박스라벨 인쇄 / PDF</button></div></div>
+</section>
 <div id="viewIssue" class="hidden space-y-6">
 <div class="grid grid-cols-2 gap-4"><div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-center justify-between" role="button" tabindex="0" data-top3="issue" aria-label="품목별 TOP 3 보기" title="클릭하여 품목별 TOP 3 확인"><div><p class="text-sm text-slate-500">총 불출 요청 건수</p><strong id="issueCount" class="text-2xl text-slate-900">0</strong><span class="top3-hint">품목별 TOP 3 보기 ↗</span></div><div class="bg-blue-50 text-blue-600 p-3 rounded-xl no-print"><i class="fa-solid fa-list-check text-xl"></i></div></div><div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm"><p class="text-sm text-slate-500">검정일자 미등록</p><strong id="issuePending" class="text-2xl text-amber-600">0</strong></div></div>
 <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap gap-2 items-center no-print"><select id="issueYear" onchange="renderIssue()" class="border border-slate-300 rounded-xl px-3 py-2.5 text-sm"><option value="">전체 연도</option></select><select id="issueMonth" onchange="renderIssue()" class="border border-slate-300 rounded-xl px-3 py-2.5 text-sm"><option value="">전체 월</option></select><select id="issueFilterInspection" onchange="renderIssue()" aria-label="검정일 전체" class="border border-slate-300 rounded-xl px-3 py-2.5 text-sm"><option value="">검정일 전체</option><option value="missing">검정 미등록</option><option value="managedMissing">검정 미등록 (2026.12 이후)</option><option value="registered">검정 등록</option><option value="excluded">검정 제외</option><option value="week">금주 검정 예정</option><option value="today">금일 검정 예정</option></select><input id="issueSearch" oninput="renderIssue()" placeholder="통합 검색" title="품목, ERP 코드, 출고이동요청번호, 비고 검색" class="flex-1 min-w-[180px] border border-slate-300 rounded-xl px-4 py-2.5 text-sm" aria-label="품목, ERP 코드, 출고이동요청번호, 비고 검색"><button onclick="issueReset()" class="border rounded-xl px-3 py-2.5 text-sm">필터 초기화</button><button onclick="issueCSV()" class="border rounded-xl px-3 py-2.5 text-sm">엑셀(XLSX)</button><button onclick="window.printCurrentReport(this)" class="border rounded-xl px-3 py-2.5 text-sm">보고서 인쇄</button><button onclick="openIssue()" class="bg-blue-600 text-white rounded-xl px-4 py-2.5 text-sm font-bold">+ 불출 내역 등록</button></div>
@@ -3544,7 +3581,7 @@ function renderTable() {
         }
 
         // Browser-local menu visibility; never changes business data.
-        const moduleVisibilityIds = {defect:'tabDefectBtn',calc:'tabCalcBtn',replace:'tabReplaceBtn',inventory:'tabInventoryBtn',issue:'tabIssueBtn',shipment:'tabShipmentBtn',issueCalendar:'tabIssueCalendarBtn'};
+        const moduleVisibilityIds = {packing:'tabPackingBtn',defect:'tabDefectBtn',calc:'tabCalcBtn',replace:'tabReplaceBtn',inventory:'tabInventoryBtn',issue:'tabIssueBtn',shipment:'tabShipmentBtn',issueCalendar:'tabIssueCalendarBtn'};
         const moduleVisibilityKey = 'exitSign.moduleVisibility.v2';
         let visibleModules = Object.keys(moduleVisibilityIds);
         function applyModuleVisibility(persist = false) {
@@ -3558,7 +3595,7 @@ function renderTable() {
             nav.style.setProperty('--visible-modules', visibleModules.length);
             nav.style.setProperty('--visible-mobile', Math.min(2,visibleModules.length));
             if (persist) {
-                try { localStorage.setItem(moduleVisibilityKey, JSON.stringify([...visibleModules, 'shipment-v1', 'issue-calendar-v1', 'production-analysis-v1'])); }
+                try { localStorage.setItem(moduleVisibilityKey, JSON.stringify([...visibleModules, 'shipment-v1', 'issue-calendar-v1', 'production-analysis-v1', 'packing-v1'])); }
                 catch(e) { document.getElementById('moduleVisibilityNotice').textContent = '브라우저 설정 저장 불가: 이번 화면에만 적용됩니다.'; }
             }
             if (!visibleModules.includes(active)) switchTab(visibleModules[0]);
@@ -3569,7 +3606,7 @@ function renderTable() {
                 if (Array.isArray(saved)) {
                     const valid = Object.keys(moduleVisibilityIds).filter(k => saved.includes(k));
                     if (valid.length) {
-                        for (const [module, marker] of [['shipment','shipment-v1'],['issueCalendar','issue-calendar-v1'],['calc','production-analysis-v1']]) {
+                        for (const [module, marker] of [['shipment','shipment-v1'],['issueCalendar','issue-calendar-v1'],['calc','production-analysis-v1'],['packing','packing-v1']]) {
                             if (!saved.includes(module) && !saved.includes(marker)) valid.push(module);
                         }
                         visibleModules = valid;
@@ -3601,6 +3638,7 @@ function renderTable() {
                 document.getElementById(id).setAttribute('aria-pressed', String(key === tab));
             });
 
+            document.getElementById('viewPacking').classList.toggle('hidden',tab!=='packing');
             document.getElementById('viewIssue').classList.toggle('hidden',tab!=='issue');
             document.getElementById('viewShipment').classList.toggle('hidden',tab!=='shipment');
             document.getElementById('viewIssueCalendar').classList.toggle('hidden',tab!=='issueCalendar');
@@ -6423,16 +6461,16 @@ let attempts=0;const start=()=>{if(r38Cloud()){load();return;}if(++attempts<30)s
 (function(){
  const groups=[
   {name:'\uC0DD\uC0B0 \uBC0F \uBD88\uCD9C \uAD00\uB9AC',items:['issueCalendar','issue','calc']},
-  {name:'\uD45C\uC2DC\uBA74 \uAD00\uB9AC',items:['replace','inventory']},
+  {name:'\uD45C\uC2DC\uBA74 \uAD00\uB9AC',items:['replace','inventory','packing']},
   {name:'\uD488\uC9C8 \uAD00\uB9AC',items:['defect']},
   {name:'\uCD9C\uD558 \uAD00\uB9AC',items:['shipment']}
  ];
- const ids={issueCalendar:'tabIssueCalendarBtn',issue:'tabIssueBtn',calc:'tabCalcBtn',replace:'tabReplaceBtn',inventory:'tabInventoryBtn',defect:'tabDefectBtn',shipment:'tabShipmentBtn'};
+ const ids={packing:'tabPackingBtn',issueCalendar:'tabIssueCalendarBtn',issue:'tabIssueBtn',calc:'tabCalcBtn',replace:'tabReplaceBtn',inventory:'tabInventoryBtn',defect:'tabDefectBtn',shipment:'tabShipmentBtn'};
  const home=document.getElementById('gfsPortalHome'),workspace=document.getElementById('gfsWorkspace'),side=document.getElementById('gfsSidebarNav');
  if(!home||!workspace||!side)return;
  const source=k=>document.getElementById(ids[k]),copyOf=b=>b&&b.querySelector('.module-copy');
  const activeKey=()=>Object.keys(ids).find(k=>source(k)&&source(k).getAttribute('aria-pressed')==='true')||'defect';
- function makeCard(key,isSide){const original=source(key);if(!original||original.hidden)return null;const copy=copyOf(original);if(!copy)return null;const button=document.createElement(isSide?'button':'div');if(isSide)button.type='button';else{button.setAttribute('role','button');button.tabIndex=0;button.dataset.moduleKey=key;button.addEventListener('keydown',e=>{if(e.target===button&&(e.key==='Enter'||e.key===' ')){e.preventDefault();button.click()}})}button.className=isSide?'gfs-sidebar-link':'gfs-portal-tile';const style=getComputedStyle(original);button.style.setProperty('--accent',style.getPropertyValue('--accent'));button.style.setProperty('--tint',style.getPropertyValue('--tint'));const icon=original.querySelector('.module-icon');if(icon)button.append(icon.cloneNode(true));button.append(copy.cloneNode(true));if(isSide){button.title=copy.querySelector('strong')?.textContent?.trim()||'';button.setAttribute('aria-label',button.title);const mark=document.createElement('span');mark.className='gfs-sidebar-check';mark.setAttribute('aria-hidden','true');mark.textContent='✓';button.append(mark)}button.addEventListener('click',()=>window.switchTab&&window.switchTab(key));return button}
+ function makeCard(key,isSide){if(key==='packing'&&!isSide)return null;const original=source(key);if(!original||original.hidden)return null;const copy=copyOf(original);if(!copy)return null;const button=document.createElement(isSide?'button':'div');if(isSide)button.type='button';else{button.setAttribute('role','button');button.tabIndex=0;button.dataset.moduleKey=key;button.addEventListener('keydown',e=>{if(e.target===button&&(e.key==='Enter'||e.key===' ')){e.preventDefault();button.click()}})}button.className=isSide?'gfs-sidebar-link':'gfs-portal-tile';const style=getComputedStyle(original);button.style.setProperty('--accent',style.getPropertyValue('--accent'));button.style.setProperty('--tint',style.getPropertyValue('--tint'));const icon=original.querySelector('.module-icon');if(icon)button.append(icon.cloneNode(true));button.append(copy.cloneNode(true));if(isSide){button.title=copy.querySelector('strong')?.textContent?.trim()||'';button.setAttribute('aria-label',button.title);const mark=document.createElement('span');mark.className='gfs-sidebar-check';mark.setAttribute('aria-hidden','true');mark.textContent='✓';button.append(mark)}button.addEventListener('click',()=>window.switchTab&&window.switchTab(key));return button}
  function render(){const selected=activeKey();home.replaceChildren();side.replaceChildren();const heading=document.createElement('div');heading.className='gfs-portal-heading';const title=document.createElement('h2');title.textContent='\uC720\uB3C4\uB4F1 \uC81C\uC870 \uC885\uD569 \uAD00\uB9AC \uC2DC\uC2A4\uD15C';const hint=document.createElement('p');hint.textContent='\uC5C5\uBB34\uB97C \uC120\uD0DD\uD574 \uC2DC\uC791\uD558\uC138\uC694.';heading.append(title,hint);home.append(heading);const homeGroups=document.createElement('div');homeGroups.className='gfs-portal-groups';groups.forEach(group=>{const section=document.createElement('section');section.className='gfs-portal-group';const h=document.createElement('h3');h.textContent=group.name;section.append(h);const cards=document.createElement('div');cards.className='gfs-portal-cards';const sideGroup=document.createElement('section');sideGroup.className='gfs-sidebar-group';const sideHeading=document.createElement('h3');sideHeading.textContent=group.name;sideGroup.append(sideHeading);group.items.forEach(key=>{const card=makeCard(key,false),link=makeCard(key,true);if(card){card.classList.toggle('is-current',selected===key);cards.append(card)}if(link){link.classList.toggle('is-current',selected===key);sideGroup.append(link)}});if(cards.childElementCount){section.append(cards);homeGroups.append(section)}if(sideGroup.querySelector('.gfs-sidebar-link'))side.append(sideGroup)});const shortcuts=document.createElement('nav');shortcuts.className='gfs-home-shortcuts';shortcuts.setAttribute('aria-label','업무 바로가기');groups.flatMap(group=>group.items).forEach(key=>{const card=makeCard(key,false);if(card)shortcuts.append(card)});const shortcutTitle=document.createElement('h3');shortcutTitle.className='gfs-home-shortcuts-title';shortcutTitle.textContent='업무 바로가기';shortcutTitle.style.display='flex';shortcutTitle.style.alignItems='center';shortcutTitle.style.gap='10px';shortcutTitle.style.flexWrap='wrap';const annualButton=document.createElement('button');annualButton.type='button';annualButton.className='gfs-annual-open no-print';annualButton.style.cssText='display:inline-flex;align-items:center;gap:5px;border:1px solid #b9cde3;background:#f0f6ff;color:#20558d;border-radius:8px;padding:4px 9px;font:600 13px/1.4 system-ui,sans-serif;cursor:pointer';annualButton.textContent='연간 달력';annualButton.setAttribute('aria-haspopup','dialog');annualButton.onclick=()=>window.gfsOpenAnnualCalendar();shortcutTitle.append(annualButton);home.append(shortcutTitle,shortcuts);window.gfsHomeDashboard?.mount();const current=source(selected),label=copyOf(current)?.querySelector('strong')?.textContent||'';const parent=groups.find(g=>g.items.includes(selected));document.getElementById('gfsBreadcrumb').textContent=(parent?parent.name+' / ':'')+label}
  function showHome(){home.hidden=false;workspace.hidden=true;currentRoute='home';window.gfsHomeDashboard?.setHome(true)}
  function showWorkspace(key){if(!ids[key])return;home.hidden=true;workspace.hidden=false;window.gfsHomeDashboard?.setHome(false);render();requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')))}
@@ -8243,4 +8281,6 @@ window.gfsOpenAnnualCalendar=()=>{const d=ensure();if(!d.open)d.showModal()};
  #headerContainer #gfsHeaderAnnual{left:calc(50% + 82px)!important;right:auto!important;width:90px!important;transform:translateY(-50%)!important}
 }
 </style>
+<script src="./faceplate-packing.js?v=1"></script>
+<script src="./faceplate-packing-ui.js?v=1"></script>
 </body></html>
