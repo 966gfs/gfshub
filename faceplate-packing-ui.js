@@ -434,7 +434,7 @@
     }
     function heights(sh,start,small){
       const h=small?[15,23,17,15,...Array(20).fill(13),17,7]:
-        [10,11,8,7,...Array(20).fill(7.3),8,1].map(mm=>mm*72/25.4/0.9);
+        Array(26).fill(23);
       h.forEach((v,i)=>sh.getRow(start+i).height=v);
     }
     function labelBlock(b,start,col){
