@@ -299,7 +299,7 @@
     }catch(err){status('읽기 실패: '+err.message)}
     finally{loading=false}
   });
-  const mappingFields={building:'동',stairs:'계단',direction:'표시면',left:'좌측 층수',right:'우측 층수',qty:'수량'};
+    const mappingFields={building:'동 (선택)',stairs:'계단 (선택)',direction:'표시면',left:'좌측 층수',right:'우측 층수',qty:'수량'};
   function setupMapping(){
     const sel=$('fpSheet');sel.replaceChildren();
     for(const s of book.worksheets)sel.add(new Option(s.name,s.name));
@@ -324,7 +324,8 @@
     if(!book)return;
     try{
       const cols=Object.fromEntries([...$('fpColumns').querySelectorAll('select')].map(s=>[s.dataset.field,Number(s.value)]));
-      if(Object.values(cols).some(v=>!v)||new Set(Object.values(cols)).size!==6)throw Error('서로 다른 필수 열 6개를 연결하세요.');
+      const selected=Object.values(cols).filter(Boolean);
+      if(['direction','left','right','qty'].some(k=>!cols[k])||new Set(selected).size!==selected.length)throw Error('표시면·좌우 층수·수량의 서로 다른 열을 연결하세요. 동·계단은 선택입니다.');
       invalidate();
       baseState=api.readMapped(book.getWorksheet($('fpSheet').value),Number($('fpHeader').value)||1,cols,
         {site:'',address:'',contact:'',phone:'',order:'',due:'',note:''});
