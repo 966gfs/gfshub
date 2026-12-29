@@ -397,7 +397,7 @@
     const labels=w.addWorksheet('박스라벨',{pageSetup:{paperSize:9,orientation:'portrait',scale:85,fitToPage:false,margins,horizontalCentered:true}});
     // Excel column widths are character units; 7px per unit at the default workbook font.
     // Keep a small horizontal safety margin inside the 278mm web layout.
-    work.columns=[24.4,24.4,24.4,2.7,24.4,24.4,24.4].map(width=>({width}));
+    work.columns=[23,23,23,2.7,23,23,23].map(width=>({width}));
     labels.columns=[8,8,7,8,8,7,3,8,8,7,8,8,7].map(width=>({width}));
     const fill=argb=>({type:'pattern',pattern:'solid',fgColor:{argb}});
     const center={horizontal:'center',vertical:'middle'};
