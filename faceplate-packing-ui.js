@@ -258,18 +258,18 @@
       boxes=result;
       const deliveries=new Map();
       for(const m of state.meta){
-        const k=JSON.stringify([m.siteDisplay||m.site,m.contact,m.phone,m.due]);
+        const k=JSON.stringify([m.deliverySite||m.siteDisplay||m.site,m.contact,m.phone,m.due]);
         if(!deliveries.has(k))deliveries.set(k,{...m,qty:0});
         deliveries.get(k).qty+=state.rows.filter(r=>r.sheet===m.sheet).reduce((n,r)=>n+r.qty,0);
       }
       for(const m of deliveries.values()){
         const card=make('div',null,'fp-delivery');
         card.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #dbe3eb';
-        card.append(make('span',(m.siteDisplay||m.site||'현장명 미기재')+' · '+(m.contact||'담당자 미기재')+' · '+m.qty+' EA'+
+        card.append(make('span',(m.deliverySite||m.siteDisplay||m.site||'현장명 미기재')+' · '+(m.contact||'담당자 미기재')+' · '+m.qty+' EA'+
           (m.phone?' · '+m.phone:'')+(m.due?' · 납기 '+m.due:'')));
         const button=make('button','작업지시서 내역 등록');button.type='button';
         button.addEventListener('click',async()=>{
-          const sheets=new Set(state.meta.filter(x=>JSON.stringify([x.siteDisplay||x.site,x.contact,x.phone,x.due])===JSON.stringify([m.siteDisplay||m.site,m.contact,m.phone,m.due])).map(x=>x.sheet));
+          const sheets=new Set(state.meta.filter(x=>JSON.stringify([x.deliverySite||x.siteDisplay||x.site,x.contact,x.phone,x.due])===JSON.stringify([m.deliverySite||m.siteDisplay||m.site,m.contact,m.phone,m.due])).map(x=>x.sheet));
           const selected=boxes.filter(b=>b.lines.every(l=>sheets.has(l.sheet)));
           if(selected.reduce((n,b)=>n+b.qty,0)!==m.qty){
             status('서로 다른 납품 정보의 박스가 섞여 있습니다. 현장별 파일을 나누어 등록하세요.');return
@@ -277,8 +277,8 @@
           if(!window.gfsPackingRecords){status('작업지시서 등록 기능을 불러오지 못했습니다. 새로고침 후 다시 시도하세요.');return}
           button.disabled=true;
           try{
-            await window.gfsPackingRecords.register({site:m.siteDisplay||m.site,due:m.due,contact:m.contact,phone:m.phone,
-              filename:$('fpFile').files?.[0]?.name||'',boxes:selected});
+            await window.gfsPackingRecords.register({site:m.deliverySite||m.siteDisplay||m.site,due:m.due,contact:m.contact,phone:m.phone,
+              filename:$('fpFile').files?.[0]?.name||'',boxes:selected.map(b=>({...b,siteLabel:siteFor(b)}))});
           }catch(err){status('작업지시서 등록 실패 · '+err.message)}
           finally{button.disabled=false}
         });
