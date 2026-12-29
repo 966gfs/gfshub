@@ -397,7 +397,7 @@
     const labels=w.addWorksheet('박스라벨',{pageSetup:{paperSize:9,orientation:'portrait',scale:85,fitToPage:false,margins,horizontalCentered:true}});
     // Excel column widths are character units; 7px per unit at the default workbook font.
     // Keep a small horizontal safety margin inside the 278mm web layout.
-    work.columns=[24.3,24.3,24.3,2.7,24.3,24.3,24.3].map(width=>({width}));
+    work.columns=[24.4,24.4,24.4,2.7,24.4,24.4,24.4].map(width=>({width}));
     labels.columns=[8,8,7,8,8,7,3,8,8,7,8,8,7].map(width=>({width}));
     const fill=argb=>({type:'pattern',pattern:'solid',fgColor:{argb}});
     const center={horizontal:'center',vertical:'middle'};
@@ -433,7 +433,7 @@
     }
     function heights(sh,start,small){
       const h=small?[15,23,17,15,...Array(20).fill(13),17,7]:
-        [12,12,8,7,...Array(20).fill(7.05),9,1].map(mm=>mm*72/25.4);
+        [10,11,7,6,...Array(20).fill(7.3),8,1].map(mm=>mm*72/25.4);
       h.forEach((v,i)=>sh.getRow(start+i).height=v);
     }
     function labelBlock(b,start,col){
