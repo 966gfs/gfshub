@@ -3,9 +3,9 @@
   const $=id=>document.getElementById(id), api=window.GfsFaceplatePacking;
   if(!api||!$('fpFile'))return;
   let book=null, baseState=null, state=null, boxes=[], loading=false, readyToGenerate=false, lastAudit=null;
-  let manualTotals={}, allocations={}, allocationDraft={}, confirmedInfo={}, sourceChanged=false;
+  let manualTotals={}, allocations={}, allocationDraft={}, confirmedInfo={}, sourceChanged=false, conflictUndo=[];
   const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
-  const status=msg=>{$('fpStatus').textContent=msg};
+  const status=msg=>{const el=$('fpStatus');el.textContent=msg;el.dataset.state=msg.startsWith('검증 완료')?'ok':msg.includes('실패')||msg.includes('중단')?'error':'pending'};
   const enable=()=>{const ready=readyToGenerate&&boxes.length>0;
     for(const id of ['fpExport','fpPrintWork','fpPrintLabel'])$(id).disabled=!ready};
   function invalidate(){boxes=[];readyToGenerate=false;$('fpBoxes').replaceChildren();$('fpErrors').replaceChildren();$('fpDelivery').replaceChildren();$('fpAuditPanel')?.replaceChildren();enable()}
@@ -13,9 +13,6 @@
     let panel=$('fpAuditPanel');
     if(!panel){
       panel=make('div');panel.id='fpAuditPanel';$('fpErrors').after(panel);
-      const style=make('style');
-      style.textContent='#fpAuditPanel details,#fpAuditPanel > div{border:1px solid #cbd5e1;border-radius:9px;padding:10px}#fpAuditPanel table{border-collapse:collapse;width:100%;font-size:13px}#fpAuditPanel td,#fpAuditPanel th{padding:5px;border-bottom:1px solid #dbe3eb;text-align:center}#fpAuditPanel button{margin:4px}';
-      document.head.append(style);
     }
     panel.replaceChildren();panel.style.cssText='display:grid;gap:12px;margin:12px 0';return panel;
   }
@@ -32,6 +29,7 @@
     function add(label,d,ordered,actual,p,where){
       const tr=make('tr'),diff=ordered==null?null:actual-ordered;
       const flag=diff===null?'발주 확인 필요':diff!==0?'수량 불일치':p===null?'확인 중':'일치';
+      tr.dataset.state=diff===null||p===null?'pending':diff!==0?'error':'ok';
       for(const v of [label,d,ordered??'—',actual,p??'—',diff??'—',flag])tr.append(make('td',v));
       if(diff!==null&&diff!==0)tr.style.color='#a63522';
       if(where)tr.title=where;
@@ -74,6 +72,62 @@
       for(const w of baseState.warnings)d.append(make('p',w));li.append(d);target.append(li);
     }
   }
+  function showConflictBatch(panel){
+    const conflicts=baseState.conflicts||[];
+    if(!conflicts.length&&!conflictUndo.length)return;
+    const box=make('div',null,'fp-confirm'), choices=[];
+    box.append(make('h4','원본 정보 확인'),make('p','서로 다른 값만 표시합니다. 같은 현장·납기 건인지 확인한 뒤 선택값을 원본 사본에 일괄 적용하세요.'));
+    for(const conflict of conflicts){
+      const field=conflict.field,label=field==='due'?'납기요청일':'현장명', groups=new Map();
+      for(const item of conflict.items){
+        const k=field==='due'?api.normalizeDate(item.display):item.display;
+        if(!groups.has(k))groups.set(k,{value:item.display,items:[]});
+        groups.get(k).items.push(item);
+      }
+      const values=[...groups.values()].sort((a,b)=>b.items.length-a.items.length);
+      const row=make('div',null,'fp-choice'), select=make('select');
+      row.append(make('strong',label),make('span',values.length+'개 값 · '+conflict.items.length+'개 셀'));
+      select.setAttribute('aria-label',label+' 적용값');
+      values.forEach((v,i)=>select.add(new Option(v.value+' ('+v.items.length+'곳'+(i===0&&v.items.length>(values[1]?.items.length||0)?' · 최다 입력':'')+')',String(i))));
+      select.add(new Option('이번에는 보류','skip'));
+      row.append(select);
+      const locations=make('details');locations.append(make('summary','원본 위치와 값 비교'));
+      const table=make('table'),head=make('tr');head.append(make('th','원본 위치'),make('th','입력값'));table.append(head);
+      for(const v of values)for(const item of v.items){
+        const tr=make('tr');tr.append(make('td',item.sheet+'!'+item.address),make('td',item.display));table.append(tr);
+      }
+      locations.append(table);row.append(locations);box.append(row);choices.push({conflict,values,select});
+    }
+    if(choices.length){
+      const apply=make('button','선택값 일괄 적용');apply.type='button';apply.className='fp-primary';
+      const sync=()=>{apply.disabled=choices.every(c=>c.select.value==='skip')};
+      for(const c of choices)c.select.onchange=sync;
+      apply.onclick=()=>{
+        const snapshot=[];
+        for(const {conflict,values,select} of choices){
+          if(select.value==='skip')continue;
+          const chosen=values[Number(select.value)];if(!chosen)continue;
+          const v=conflict.field==='due'?api.normalizeDate(chosen.value):chosen.value;
+          for(const item of conflict.items){
+            const cell=book.getWorksheet(item.sheet).getCell(item.address);
+            snapshot.push({cell,value:cell.value});
+            cell.value=conflict.field==='due'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?new Date(v+'T00:00:00Z'):v;
+          }
+        }
+        if(!snapshot.length)return;
+        conflictUndo.push(snapshot);sourceChanged=true;baseState=api.readTemplate(book);render();
+      };
+      box.append(apply,make('p','최다 입력 표시는 참고용입니다. 서로 다른 현장이나 납기라면 일괄 적용하지 마세요.'));
+    }
+    if(conflictUndo.length){
+      const undo=make('button','마지막 일괄 적용 취소');undo.type='button';
+      undo.onclick=()=>{
+        for(const {cell,value} of conflictUndo.pop())cell.value=value;
+        sourceChanged=true;baseState=api.readTemplate(book);render();
+      };box.append(undo);
+    }
+    panel.append(box);
+  }
   function showAuditControls(panel,audit,missing){
     for(const field of ['site','due'])if(state.meta.some(m=>!m[field])){
       const box=make('div'),label=field==='site'?'현장명':'납기요청일',input=make('input');
@@ -89,24 +143,6 @@
         confirmedInfo[field]=normalized;sourceChanged=true;render();
       };
       box.append(make('p',label+' 미기재 · 확인값은 빈 항목에만 적용됩니다.'),input,apply);panel.append(box);
-    }
-    for(const conflict of baseState.conflicts||[]){
-      const field=conflict.field, label=field==='due'?'납기요청일':'현장명';
-      const box=make('div'), select=make('select');
-      box.append(make('p',label+' 불일치 · 원본 셀의 값을 선택해 확인하세요.'));
-      select.add(new Option('확인된 값 선택',''));
-      conflict.items.forEach((v,i)=>select.add(new Option(v.sheet+'!'+v.address+' · '+v.display,String(i))));
-      const apply=make('button','선택값을 원본 사본에 적용');apply.type='button';
-      apply.onclick=()=>{
-        if(select.value==='')return;
-        const chosen=conflict.items[Number(select.value)];
-        if(!confirm(label+'을(를) 모든 표시된 셀에 '+chosen.display+'로 적용하시겠습니까?'))return;
-        const v=field==='due'?api.normalizeDate(chosen.display):chosen.display;
-        for(const item of conflict.items)book.getWorksheet(item.sheet).getCell(item.address).value=
-          field==='due'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?new Date(v+'T00:00:00Z'):v;
-        sourceChanged=true;baseState=api.readTemplate(book);render();
-      };
-      box.append(select,apply);panel.append(box);
     }
     if(audit.missing.length){
       const box=make('div');box.append(make('p','원본에서 발주 합계를 확인할 수 없는 방향입니다. 영업 원본의 발주 수량을 확인해 입력하세요.'));
@@ -211,9 +247,9 @@
     state={...allocated.state,meta:allocated.state.meta.map(m=>({...m,
       site:m.site||confirmedInfo.site||'',due:m.due||confirmedInfo.due||''}))};lastAudit=api.audit(baseState,manualTotals);
     showIssues();
-    const panel=auditPanel();showReconciliation(panel,lastAudit,allocated);showAuditControls(panel,lastAudit,allocated.missing);
+    const panel=auditPanel();showConflictBatch(panel);showReconciliation(panel,lastAudit,allocated);showAuditControls(panel,lastAudit,allocated.missing);
     if(baseState.issues.length||lastAudit.issues.length||lastAudit.missing.length||allocated.missing.length||baseState.conflicts?.length||state.meta.some(m=>!m.site||!m.due)){
-      status('발주 수량·원본 정보·계단별 배분 확인 후 생성할 수 있습니다. 아래 확인 항목을 검토하세요.');return;
+      status('확인 필요 · 아래 원본 정보와 수량 대조를 확인하세요.');return;
     }
     try{
       const result=api.pack(state.rows), errors=api.verify(state.rows,result);
@@ -247,13 +283,13 @@
       }
       const total=boxes.reduce((n,b)=>n+b.qty,0);
       readyToGenerate=true;
-      status(state.meta.length+'개 상세 시트 · '+boxes.length+'박스 · '+total+' EA · 발주/상세/포장 수량 일치');
+      status('검증 완료 · '+state.meta.length+'개 상세 시트 · '+boxes.length+'박스 · '+total+' EA · 발주/상세/포장 수량 일치');
       enable();
     }catch(err){invalidate();status('생성 중단: '+err.message);$('fpErrors').append(make('li',err.message))}
   }
   $('fpFile').addEventListener('change',async e=>{
     const f=e.target.files[0];if(!f||loading)return;
-    loading=true;invalidate();book=null;baseState=null;state=null;manualTotals={};allocations={};allocationDraft={};confirmedInfo={};sourceChanged=false;$('fpMapping').hidden=true;status('엑셀 읽는 중...');
+    loading=true;invalidate();book=null;baseState=null;state=null;manualTotals={};allocations={};allocationDraft={};confirmedInfo={};sourceChanged=false;conflictUndo=[];$('fpMapping').hidden=true;status('엑셀 읽는 중...');
     try{
       if(!/\.xlsx$/i.test(f.name))throw Error('현재 .xlsx 파일을 지원합니다.');
       const X=await excel();const w=new X.Workbook();await w.xlsx.load(await f.arrayBuffer());
