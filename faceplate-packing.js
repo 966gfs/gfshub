@@ -16,57 +16,184 @@
     return v;
   }
   const cell = (s,r,c) => value(s.getCell(r,c));
+  // Read the contents of sheets, regardless of their names. Merged cells are
+  // visited only at their master so headings are not counted more than once.
   function readTemplate(book) {
-    const rows=[], issues=[], meta=[], controls=[];
-    const sheets=book.worksheets.filter(s=>/^\s*\d+\s*동\s*$/.test(s.name));
-    if(!sheets.length) throw Error('동별 시트를 찾지 못했습니다. 동 이름이 있는 시트가 필요합니다.');
-    for(const s of sheets) {
-      const building=s.name.replace(/\s/g,'');
-      meta.push({sheet:s.name, site:clean(cell(s,3,2)), address:clean(cell(s,4,2)),
-        contact:clean(cell(s,5,2)), phone:clean(cell(s,5,5)), order:clean(cell(s,6,2)),
-        due:clean(cell(s,7,2)), note:clean(cell(s,8,2))});
-      if(clean(cell(s,10,1))!==directions[0] || clean(cell(s,10,4))!==directions[1]) {
-        issues.push({where:s.name+'!A10:F12', message:'방향 열 구조가 예상과 다릅니다. 이 양식은 자동 처리할 수 없습니다.'}); continue;
-      }
-      const note=clean(cell(s,8,2));
-      const groups={};
-      for(const d of directions) {
-        const stairs=[...note.matchAll(/(\d+)\s*계단\s*(좌상우하|좌하우상)/g)]
-          .filter(m=>m[2]===d).map(m=>m[1]);
-        groups[d]=stairs.length ? stairs.join('·')+'계단' : '';
-      }
-      for(const [d,col] of [[directions[0],1],[directions[1],4]]) {
-        let foundTotal=false, total=0;
-        for(let r=13;r<=s.rowCount;r++){
-          const left=clean(cell(s,r,col)), right=clean(cell(s,r,col+1)), qty=cell(s,r,col+2);
-          const at=s.name+'!'+s.getCell(r,col).address+':'+s.getCell(r,col+2).address;
-          if(left==='합계') {foundTotal=true;controls.push({where:at,building,direction:d,expected:qty,actual:total});break}
-          if(!left&&!right&&(qty==null||qty==='')) continue;
-          if(!left||!right||!numeric(qty)) {issues.push({where:at,message:'층수 또는 수량을 확인하세요.'});continue}
-          if(!/^(?:B\d+F|\d+F|PH\d+)$/i.test(left)||!/^(?:B\d+F|\d+F|PH\d+)$/i.test(right)){
-            issues.push({where:at,message:'층수 표기를 확인하세요.'});continue
-          }
-          total+=qty;
-          rows.push({building,direction:d,stairs:groups[d],left,right,qty,sheet:s.name,row:r,col,where:at});
+    const rows=[],issues=[],warnings=[],meta=[],controls=[];
+    const norm=v=>clean(v).replace(/\s+/g,'');
+    const coord=(r,c)=>{let s='';for(let n=c;n;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s+r};
+    const floor=v=>/^(?:B\d+F|\d+F|PH\d+F?)$/i.test(clean(v));
+    const qty=v=>typeof v==='number'&&numeric(v)?v:
+      /^\d+\s*(?:EA)?$/i.test(clean(v))?Number(clean(v).replace(/\s*EA$/i,'')):null;
+    const identity=t=>{
+      const n=clean(t);
+      const b=n.match(/(?:^|[^0-9])((?:\d+)\s*동)(?=$|[^가-힣0-9])/);
+      const z=n.match(/(?:^|[^가-힣0-9])((?:\d+|[A-Za-z])\s*구역)(?=$|[^가-힣0-9])/)
+        ||n.match(/(?:^|[^가-힣0-9])(구역\s*(?:\d+|[A-Za-z]))(?=$|[^가-힣0-9])/);
+      return {building:b?norm(b[1]):'',zone:z?norm(z[1]):''};
+    };
+    function scan(s) {
+      const grid=new Map();
+      s.eachRow((row,r)=>row.eachCell((c,col)=>{
+        if(c.isMerged&&c.master.address!==c.address)return;
+        const v=value(c);if(v==null||v==='')return;
+        if(!grid.has(r))grid.set(r,new Map());grid.get(r).set(col,v);
+      }));
+      return grid;
+    }
+    const sheets=book.worksheets.map(s=>({s,g:scan(s)}));
+    function metadata(s,g) {
+      const m={sheet:s.name,site:'',address:'',contact:'',phone:'',order:'',due:'',note:''};
+      const labels={'현장명':'site','배송지주소':'address','납품주소':'address','담당자':'contact',
+        '연락처':'phone','발주일':'order','납기요청일':'due','납기일':'due','비고':'note'};
+      for(const [r,cells] of g) {
+        if(r>80)continue;
+        for(const [col,v] of cells) {
+          const key=labels[norm(v)];if(!key||m[key])continue;
+          const next=[...cells].filter(([c])=>c>col).sort((a,b)=>a[0]-b[0])[0];
+          if(next&&!labels[norm(next[1])])m[key]=clean(next[1]);
         }
-        if(!foundTotal) issues.push({where:s.name,message:d+' 합계 행을 찾지 못했습니다.'});
-        if(total>0&&!groups[d]) issues.push({where:s.name+'!B8',message:d+' 계단 정보를 확인하세요.'});
+      }
+      return m;
+    }
+    const candidates=[];
+    for(const {s,g} of sheets) {
+      const headers=[],flat=[];
+      const aliases={building:['동','동명'],zone:['구역','구역명'],stairs:['계단','계단명','코어'],
+        direction:['표시면','방향'],left:['좌측층수','왼쪽층수'],right:['우측층수','오른쪽층수'],qty:['수량','수량EA','EA']};
+      for(const [r,cells] of g){
+        const cols={};
+        for(const [c,v] of cells)for(const [key,names] of Object.entries(aliases))
+          if(names.includes(norm(v)))cols[key]=c;
+        if(cols.direction&&cols.left&&cols.right&&cols.qty)flat.push({r,cols});
+        for(const [c,v] of cells) {
+          const d=norm(v);if(!directions.includes(d))continue;
+          let hasQty=false;
+          for(let rr=r+1;rr<=r+5;rr++)for(const [cc,vv] of g.get(rr)||[])
+            if(cc>=c+2&&cc<=c+3&&/^수량(?:\(EA\)|EA)?$/i.test(norm(vv)))hasQty=true;
+          if(hasQty)headers.push({r,c,d});
+        }
+      }
+      if(headers.length||flat.length)candidates.push({s,g,headers,flat});
+    }
+    // A total/overall sheet often repeats the detail sheets.
+    const summaryName=n=>/^(?:합계|총괄|전체|summary)$|\((?:합계|총괄|전체|summary)\)\s*$/i.test(n.trim());
+    const detail=candidates.filter(x=>!summaryName(x.s.name));
+    const selected=detail.length?detail:candidates;
+    for(const {s,g} of sheets){
+      if(summaryName(s.name)||candidates.some(x=>x.s===s))continue;
+      const vals=[...g.values()].flatMap(cells=>[...cells.values()]);
+      if(vals.some(floor)&&vals.some(v=>qty(v)!==null))
+        issues.push({where:s.name,message:'층수 데이터가 있는 시트의 방향·수량 열을 식별하지 못했습니다. 누락 방지를 위해 생성을 중단합니다.'});
+    }
+    const owners=new Map();
+    function separate(base,stairs,d,sheet,where) {
+      const key=JSON.stringify([base,stairs,d]), prev=owners.get(key);
+      if(!prev){owners.set(key,{sheet,where});return base}
+      if(prev.sheet===sheet&&prev.where===where)return base;
+      warnings.push(where+' — 동일 구분의 별도 표를 구간으로 분리했습니다.');
+      return base+' · '+sheet+' '+where.split('!').at(-1);
+    }
+    for(const {s,g,headers,flat} of selected) {
+      const m=metadata(s,g);meta.push(m);
+      const sheetId=identity(s.name);
+      if(flat.length&&!headers.length) {
+        for(let f=0;f<flat.length;f++){
+          const {r:hr,cols}=flat[f], end=flat[f+1]?.r||s.rowCount+1;
+          const groupNames=new Map();
+          let building=sheetId.building,zone=sheetId.zone,stairs='';
+          for(let r=hr+1;r<end;r++){
+            const cells=g.get(r)||new Map(), get=k=>{
+              if(!cols[k])return '';
+              const v=cells.get(cols[k]);if(v!=null)return clean(v);
+              const merged=s.getCell?.(r,cols[k]);return merged?.isMerged?clean(value(merged)):'';
+            };
+            if(get('building')&&get('building')!==building){building=get('building');zone=sheetId.zone;stairs=''}
+            if(get('zone'))zone=get('zone');
+            if(get('stairs'))stairs=get('stairs');
+            const d=norm(get('direction')),l=get('left'),rr=get('right'),q=qty(cells.get(cols.qty));
+            if(['합계','소계','총계'].includes(l)||['합계','소계','총계'].includes(get('building')))continue;
+            if(!d&&!l&&!rr&&q===null)continue;
+            const where=s.name+'!'+coord(r,cols.qty);
+            if(!directions.includes(d)||!floor(l)||!floor(rr)||q===null) {
+              issues.push({where,message:'방향·층수·수량을 확인하세요.'});continue;
+            }
+            let base=[building,zone].filter(Boolean).join(' · ')||s.name+' (동 미기재)';
+            const groupKey=JSON.stringify([base,stairs,d]);
+            if(!groupNames.has(groupKey))groupNames.set(groupKey,separate(base,stairs||'계단 미기재',d,s.name,s.name+'!'+coord(hr,cols.qty)));
+            base=groupNames.get(groupKey);
+            if(!building||!stairs)warnings.push(where+' — 동 또는 계단 미기재.');
+            rows.push({building:base,stairs:stairs||'계단 미기재',direction:d,left:l,right:rr,qty:q,
+              sheet:s.name,row:r,col:cols.qty,where});
+          }
+        }
+        continue;
+      }
+      const ordered=headers.sort((a,b)=>a.r-b.r||a.c-b.c);
+      const occupied=new Set();
+      for(let h=0;h<ordered.length;h++) {
+        const {r:hr,c:hc,d}=ordered[h];
+        const nextRight=ordered.find(x=>x.r===hr&&x.c>hc);
+        const endCol=nextRight?nextRight.c-1:hc+8;
+        let qc=0;
+        for(let r=hr;r<=hr+5&&!qc;r++)for(const [c,v] of g.get(r)||[]) {
+          if(c>=hc&&c<=endCol&&/^수량(?:\(EA\)|EA)?$/i.test(norm(v))){qc=c;break}
+        }
+        if(!qc||qc<hc+2) {
+          issues.push({where:s.name+'!'+coord(hr,hc),message:d+' 층수·수량 열을 식별하지 못했습니다.'});continue;
+        }
+        // Prefer the nearest explicit building/zone heading above this block.
+        let id={...sheetId}, context=[];
+        let start=Math.max(1,hr-25);
+        for(let r=start;r<hr;r++)if(['합계','소계'].includes(clean(g.get(r)?.get(hc))))start=r+1;
+        for(let r=start;r<=hr;r++)for(const [c,v] of g.get(r)||[]) {
+          const t=clean(v);if(c<hc-2||c>endCol)continue;
+          if(/\d+\s*계단\s*(?:좌상우하|좌하우상)/.test(t))context.push(t);
+          if(t.length>45)continue;
+          const found=identity(t);
+          if(found.building||found.zone){if(found.building&&found.building!==id.building)id.zone='';
+            if(found.building)id.building=found.building;if(found.zone)id.zone=found.zone;}
+          context.push(t);
+        }
+        if(!id.building&&!id.zone)id=sheetId;
+        let base=[id.building,id.zone].filter(Boolean).join(' · ')||s.name+' (동 미기재)';
+        if(!id.building)warnings.push(s.name+'!'+coord(hr,hc)+' — 동 번호 미기재, 시트/구역명으로 구분했습니다.');
+        const noteText=context.join(' ')+' '+(ordered.length<=2?m.note:'');
+        const stairMatches=[...noteText.matchAll(/(\d+)\s*계단\s*(좌상우하|좌하우상)/g)]
+          .filter(x=>x[2]===d).map(x=>x[1]);
+        const explicit=context.map(t=>t.match(/^(\d+)\s*계단$/)?.[1]).filter(Boolean).at(-1);
+        const stairs=explicit?explicit+'계단':[...new Set(stairMatches)].join('·')+(stairMatches.length?'계단':'')||'계단 미기재';
+        base=separate(base,stairs,d,s.name,s.name+'!'+coord(hr,hc));
+        let total=0, count=0, foundTotal=false;
+        for(let r=hr+1;r<=s.rowCount;r++) {
+          if(ordered.some(x=>x.r===r&&x.c<=qc&&x.c>=hc))break;
+          const cells=g.get(r)||new Map(), l=clean(cells.get(hc)), rr=clean(cells.get(hc+1)), q=qty(cells.get(qc));
+          if(l==='합계'||l==='소계'){
+            foundTotal=true;if(q!==null&&q!==total)issues.push({where:s.name+'!'+coord(r,qc),message:'상세 '+total+'EA와 합계 '+q+'EA가 다릅니다.'});
+            break;
+          }
+          if(floor(l)&&floor(rr)&&q!==null) {
+            const key=r+':'+qc;if(occupied.has(key))continue;occupied.add(key);
+            rows.push({building:base,stairs,direction:d,left:l,right:rr,qty:q,sheet:s.name,row:r,col:qc,
+              where:s.name+'!'+coord(r,hc)+':'+coord(r,qc)});
+            total+=q;count++;
+          } else if(floor(l)||floor(rr)||q!==null&&count>0&&(l||rr)) {
+            issues.push({where:s.name+'!'+coord(r,hc),message:'층수 또는 수량을 확인하세요.'});
+          } else if(count>0&&l&&!rr&&q===null) break;
+        }
+        if(stairs==='계단 미기재'&&total>0)warnings.push(s.name+'!'+coord(hr,hc)+' — 계단 미기재로 표시합니다.');
+        if(!count&&!foundTotal)warnings.push(s.name+'!'+coord(hr,hc)+' — 상세 행이 없습니다.');
+        controls.push({where:s.name+'!'+coord(hr,hc),building:base,direction:d,actual:total});
       }
     }
-    for(const c of controls) if(!numeric(c.expected)||c.expected!==c.actual)
-      issues.push({where:c.where,message:'상세 '+c.actual+'EA와 원본 합계 '+clean(c.expected)+'가 다릅니다.'});
-    const summary=book.getWorksheet('합계');
-    if(summary) {
-      for(const [d,col] of [[directions[0],3],[directions[1],6]]) {
-        let expected;
-        for(let r=13;r<=summary.rowCount;r++) if(clean(cell(summary,r,col-2))==='합계'){expected=cell(summary,r,col);break}
-        const actual=rows.filter(x=>x.direction===d).reduce((n,x)=>n+x.qty,0);
-        if(expected!==undefined&&expected!==actual) issues.push({where:'합계!'+(col===3?'C':'F')+' 합계',message:d+' 요약 '+expected+'EA / 상세 '+actual+'EA'});
-      }
+    if(!rows.length) {
+      // Flat tables can still be connected using the column mapping screen.
+      throw Error('시트에서 방향별 층수·수량 표를 찾지 못했습니다. 아래 열 연결에서 표를 지정하세요. 확인한 시트: '+book.worksheets.map(s=>s.name).join(', '));
     }
-    const summaryMeta=summary?{site:clean(cell(summary,3,2)),order:clean(cell(summary,6,2)),
-      due:clean(cell(summary,7,2)),note:clean(cell(summary,8,2))}:null;
-    return {rows,issues,meta,controls,summaryMeta};
+    const overall=candidates.find(x=>summaryName(x.s.name));
+    const summaryMeta=overall?metadata(overall.s,overall.g):null;
+    if(summaryMeta)for(const m of meta)for(const k of ['site','address','contact','phone','order','due'])if(!m[k])m[k]=summaryMeta[k];
+    return {rows,issues,warnings,meta,controls,summaryMeta};
   }
   function pack(rows) {
     const groups=new Map(), boxes=[];
