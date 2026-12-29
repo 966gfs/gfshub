@@ -26,6 +26,7 @@
         for(const box of r.boxes){
           const line=el('div',null,'fp-record-box');
           line.append(el('strong',box.id+' · '+box.building+' · '+box.stairs+' · '+box.direction+' · '+box.qty+' EA'));
+          if(box.siteLabel)line.append(el('p',box.siteLabel));
           const table=el('table'),head=el('tr');
           for(const name of ['좌측 층수','우측 층수','수량 EA'])head.append(el('th',name));
           table.append(head);
@@ -110,7 +111,7 @@
       const site=String(payload.site||'').trim(),due=String(payload.due||'').trim();
       const boxes=(payload.boxes||[]).map(b=>({
         id:String(b.id||''),building:String(b.building||''),stairs:String(b.stairs||''),
-        direction:String(b.direction||''),qty:b.qty,
+        direction:String(b.direction||''),qty:b.qty,...(b.siteLabel?{siteLabel:String(b.siteLabel).trim()}:{}),
         lines:(b.lines||[]).map(l=>({left:String(l.left||''),right:String(l.right||''),qty:l.qty}))
       }));
       if(!site||!due||!boxes.length||new Set(boxes.map(b=>b.id)).size!==boxes.length||
@@ -119,7 +120,7 @@
           b.lines.some(l=>!l.left||!l.right||!Number.isSafeInteger(l.qty)||l.qty<1)||
           b.lines.reduce((n,l)=>n+l.qty,0)!==b.qty))throw Error('현장·납기·박스 수량을 확인해주세요.');
       const total=boxes.reduce((n,b)=>n+b.qty,0);
-      const id='fp_'+await digest([site,due,boxes]);
+      const id='fp_'+await digest([site,due,boxes.map(({siteLabel,...box})=>box)]);
       if(records.some(r=>r.id===id)){message('같은 작업지시서가 이미 등록되어 있습니다.');return false}
       const now=new Date().toISOString(),actor=window.gfsAuditActor?.();
       const record={id,site,due,contact:String(payload.contact||''),phone:String(payload.phone||''),
