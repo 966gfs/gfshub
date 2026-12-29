@@ -423,7 +423,7 @@ html body:not(.gfs-layout-admin) :is(details.r15-settings,button[onclick*="openS
                 <button type="button" onclick="switchTab('replace')" id="tabReplaceBtn" class="module-tab module-replace" aria-pressed="false" aria-controls="viewReplace">
                     <span class="module-icon"><i class="fa-solid fa-repeat" aria-hidden="true"></i></span><span class="module-copy"><strong>표시면 교체 리스트</strong><small>교체 요청 · 잔여재고 사용 관리</small></span><span class="module-indicator" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
                 </button>
-                <button type="button" onclick="switchTab('packing')" id="tabPackingBtn" class="module-tab module-inventory" aria-pressed="false" aria-controls="viewPacking"><span class="module-icon"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i></span><span class="module-copy"><strong>표시면 작업지시서 생성</strong><small>발주 엑셀 · 포장 지시서 · 라벨</small></span><span class="module-indicator" aria-hidden="true"><i class="fa-solid fa-check"></i></span></button>
+                <button type="button" onclick="switchTab('packing')" id="tabPackingBtn" class="module-tab module-inventory" aria-pressed="false" aria-controls="viewPacking"><span class="module-icon"><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i></span><span class="module-copy"><strong>계단표시면 작업지시서 생성</strong><small>발주 엑셀 · 포장 지시서 · 라벨</small></span><span class="module-indicator" aria-hidden="true"><i class="fa-solid fa-check"></i></span></button>
                 <button type="button" onclick="switchTab('inventory')" id="tabInventoryBtn" class="module-tab module-inventory" aria-pressed="false" aria-controls="viewInventory">
                     <span class="module-icon"><i class="fa-solid fa-boxes-stacked" aria-hidden="true"></i></span><span class="module-copy"><strong>표시면 재고관리</strong><small>잔여재고 조회 · 수량 관리</small></span><span class="module-indicator" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
                 </button>
@@ -449,7 +449,7 @@ html body:not(.gfs-layout-admin) :is(details.r15-settings,button[onclick*="openS
                         <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="defect" checked class="w-4 h-4 accent-blue-600"> 불량 관리 대장</label>
                         <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="calc" checked class="w-4 h-4 accent-blue-600"> 생산성 분석 및 인원 산정</label>
                         <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="replace" checked class="w-4 h-4 accent-blue-600"> 표시면 교체 리스트</label>
-                        <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="packing" checked class="w-4 h-4 accent-blue-600"> 표시면 작업지시서 생성</label>
+                        <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="packing" checked class="w-4 h-4 accent-blue-600"> 계단표시면 작업지시서 생성</label>
                         <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="inventory" checked class="w-4 h-4 accent-blue-600"> 표시면 재고관리</label><label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="issue" checked class="w-4 h-4 accent-blue-600"> 불출 내역 관리</label>
                         <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="shipment" checked class="w-4 h-4 accent-blue-600"> 일신비츠온 출하관리</label>
                         <label class="flex items-center gap-2 py-2 text-sm cursor-pointer"><input type="checkbox" data-module-visibility="issueCalendar" checked class="w-4 h-4 accent-blue-600"> 불출 달력</label>
@@ -1119,7 +1119,7 @@ html body:not(.gfs-layout-admin) :is(details.r15-settings,button[onclick*="openS
 @media(max-width:650px){#viewPacking .fp-card{padding:12px}#viewPacking #fpAuditPanel .fp-choice{grid-template-columns:1fr}#viewPacking .fp-hero{padding:15px}}
 </style>
 <div class="fp-shell">
-<header class="fp-hero"><h2>표시면 작업지시서 생성</h2><p>영업 발주 엑셀을 등록하고 수량을 확인한 뒤 작업지시서와 박스라벨을 출력합니다.</p></header>
+<header class="fp-hero"><h2>계단표시면 작업지시서 생성</h2><p>영업 발주 엑셀을 등록하고 수량을 확인한 뒤 작업지시서와 박스라벨을 출력합니다.</p></header>
 <nav class="fp-steps" aria-label="작업 순서"><span>01 엑셀 등록</span><span>02 원본·수량 확인</span><span>03 납품 정보</span><span>04 저장·인쇄</span></nav>
 <div class="fp-card">
 <h3 class="fp-title"><span class="fp-num">01</span>영업 발주 엑셀 등록</h3>
@@ -1145,6 +1145,7 @@ html body:not(.gfs-layout-admin) :is(details.r15-settings,button[onclick*="openS
 <button type="button" id="fpExport" disabled>결과 엑셀 저장</button>
 <button type="button" id="fpPrintWork" disabled>작업지시서 인쇄 / PDF</button>
 <button type="button" id="fpPrintLabel" disabled>박스라벨 인쇄 / PDF</button></div>
+<p class="fp-help">엑셀 저장 시 폴더 선택 창에서 바탕화면을 선택하고 쓰기 권한을 허용하세요. 선택한 위치에 계벽소표시면작업지시서포장 폴더가 생성됩니다. Chrome·Edge에서 지원합니다.</p>
 <div id="fpBoxes"></div></div></div>
 </section>
 <div id="viewIssue" class="hidden space-y-6">
@@ -8345,6 +8346,6 @@ window.gfsOpenAnnualCalendar=()=>{const d=ensure();if(!d.open)d.showModal()};
 }
 </style>
 <script src="./faceplate-packing.js?v=7"></script>
-<script src="./faceplate-packing-ui.js?v=10"></script>
+<script src="./faceplate-packing-ui.js?v=11"></script>
 <script src="./faceplate-packing-records.js?v=1"></script>
 </body></html>
