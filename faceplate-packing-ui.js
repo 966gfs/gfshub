@@ -393,7 +393,7 @@
     for(const m of state.meta)info.addRow([m.sheet,m.site,m.contact,m.phone,
       state.rows.filter(r=>r.sheet===m.sheet).reduce((n,r)=>n+r.qty,0),m.due,m.address,m.note]);
     const margins={left:0.35,right:0.35,top:0.35,bottom:0.35,header:0.1,footer:0.1};
-    const work=w.addWorksheet('박스별 작업지시서',{pageSetup:{paperSize:9,orientation:'landscape',scale:100,fitToPage:false,margins:{...margins,top:9/25.4,bottom:9/25.4,left:9/25.4,right:9/25.4},horizontalCentered:true,verticalCentered:false}});
+    const work=w.addWorksheet('박스별 작업지시서',{pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:1,margins:{...margins,top:9/25.4,bottom:9/25.4,left:9/25.4,right:9/25.4},horizontalCentered:true,verticalCentered:false}});
     const labels=w.addWorksheet('박스라벨',{pageSetup:{paperSize:9,orientation:'portrait',scale:85,fitToPage:false,margins,horizontalCentered:true}});
     // Excel column widths are character units; 7px per unit at the default workbook font.
     // Keep a small horizontal safety margin inside the 278mm web layout.
@@ -473,7 +473,9 @@
       page.forEach((b,j)=>labelBlock(b,start+(j>=2?16:0),j%2?8:1));
       if(i<labelPages.length-1)labels.getRow(start+31).addPageBreak();
     });
-    work.pageSetup.printArea='A1:G'+(workPages.length*26);
+    // Separate print areas keep each two-box group on its own A4 page.
+    // Fit-to-page can ignore manual breaks in Excel, so each area is explicit.
+    work.pageSetup.printArea=workPages.map((_,i)=>'A'+(i*26+1)+':G'+(i*26+26)).join('&&');
     labels.pageSetup.printArea='A1:M'+(labelPages.length*32);
     const reference=w.addWorksheet('납품·수량 검증');
     reference.columns=[32,36,20,20,20,20,32,46,20,38].map(width=>({width}));
