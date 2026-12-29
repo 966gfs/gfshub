@@ -20,6 +20,7 @@
   function render() {
     invalidate();
     for(const e of state.issues)$('fpErrors').append(make('li',e.where+' — '+e.message));
+    for(const warning of state.warnings||[])$('fpErrors').append(make('li',warning));
     const sites=new Set(state.meta.map(m=>m.site).filter(Boolean));
     if(sites.size>1)$('fpErrors').append(make('li','시트별 현장명이 다릅니다. 각 현장 정보를 출력에서 구분해 확인하세요.'));
     const dues=new Set(state.meta.map(m=>m.due).filter(Boolean));
@@ -56,7 +57,7 @@
         $('fpBoxes').append(pair);
       }
       const total=boxes.reduce((n,b)=>n+b.qty,0);
-      status('작업지시서 생성 완료 · '+boxes.length+'박스 · '+total+' EA · 원본 수량 일치');
+      status(state.meta.length+'개 상세 시트 취합 완료 · '+boxes.length+'박스 · '+total+' EA · 상세 수량 검증 완료');
       enable();
     }catch(err){invalidate();status('생성 중단: '+err.message);$('fpErrors').append(make('li',err.message))}
   }
@@ -104,7 +105,12 @@
     }catch(e){status('열 연결 실패: '+e.message)}
   };
   const colors=['245A81','48784A','70419A','A15C25','276B70','8C465F'];
-  function color(building){if(building==='303동')return '70419A';const i=state.meta.findIndex(m=>m.sheet===building);return colors[(Math.max(i,0))%colors.length]}
+  function color(building){
+    const name=building.match(/\d+동/)?.[0]||building;
+    if(name==='303동')return '70419A';
+    const names=[...new Set(state.rows.map(r=>r.building.match(/\d+동/)?.[0]||r.building))];
+    return colors[Math.max(0,names.indexOf(name))%colors.length];
+  }
   function lines(b){return b.lines.map(r=>r.left+' / '+r.right+' ×'+r.qty)}
   function download(buf,name,type){const u=URL.createObjectURL(new Blob([buf],{type})),a=make('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000)}
   async function exportWorkbook() {
