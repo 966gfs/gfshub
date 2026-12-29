@@ -19,6 +19,61 @@
     }
     panel.replaceChildren();panel.style.cssText='display:grid;gap:12px;margin:12px 0';return panel;
   }
+  function showReconciliation(panel,audit,allocated){
+    const section=make('div'), heading=make('h4','수량 대조 목록');
+    section.append(heading,make('p','전체 발주를 먼저 확인하고 동·계단·표시면별 차이를 확인하세요. 포장은 검증 완료 후 표시됩니다.'));
+    const table=make('table'),head=make('tr');
+    for(const t of ['구분','표시면','발주 EA','상세 EA','포장 EA','차이 EA','상태'])head.append(make('th',t));
+    table.append(head);
+    let packed=null;
+    if(!baseState.issues.length&&!audit.issues.length&&!audit.missing.length&&!allocated.missing.length&&!baseState.conflicts?.length){
+      try{const bs=api.pack(state.rows);if(!api.verify(state.rows,bs).length)packed=bs}catch(_){}
+    }
+    function add(label,d,ordered,actual,p,where){
+      const tr=make('tr'),diff=ordered==null?null:actual-ordered;
+      const flag=diff===null?'발주 확인 필요':diff!==0?'수량 불일치':p===null?'확인 중':'일치';
+      for(const v of [label,d,ordered??'—',actual,p??'—',diff??'—',flag])tr.append(make('td',v));
+      if(diff!==null&&diff!==0)tr.style.color='#a63522';
+      if(where)tr.title=where;
+      table.append(tr);
+    }
+    for(const c of audit.checks.filter(c=>c.scope==='전체 발주 대조')){
+      const p=packed?packed.filter(b=>b.direction===c.direction).reduce((n,b)=>n+b.qty,0):null;
+      add('전체 발주',c.direction,c.ordered,c.actual,p,c.source+' · '+c.where);
+    }
+    const totals=audit.checks.filter(c=>c.scope==='전체 발주 대조');
+    const order=totals.every(c=>c.ordered!==null)?totals.reduce((n,c)=>n+c.ordered,0):null;
+    add('전체 합계','전체',order,totals.reduce((n,c)=>n+c.actual,0),packed?packed.reduce((n,b)=>n+b.qty,0):null,'');
+    const scroll=make('div');scroll.style.overflowX='auto';scroll.append(table);section.append(scroll);
+    const details=make('details');details.append(make('summary','동·계단별 상세 대조 ('+(baseState.controls||[]).length+'건)'));
+    const sub=make('table'),h=make('tr');
+    for(const t of ['동 / 계단','표시면','발주 EA','상세 EA','포장 EA','차이 EA','상태'])h.append(make('th',t));
+    sub.append(h);
+    for(const c of baseState.controls||[]){
+      const tr=make('tr'),diff=c.declared===null?null:c.actual-c.declared;
+      const p=packed&&!allocated.missing.length?packed.filter(b=>b.building===c.building&&b.direction===c.direction&&
+        (b.stairs===c.stairs||baseState.allocations?.some(r=>r.building===c.building&&r.stairs===c.stairs&&r.direction===c.direction&&api.allocationStairs(r).includes(b.stairs))))
+        .reduce((n,b)=>n+b.qty,0):null;
+      for(const v of [c.building+' / '+c.stairs,c.direction,c.declared??'—',c.actual,p??'—',diff??'—',diff===null?'합계 미기재':diff?'수량 불일치':p===null?'확인 중':'일치'])tr.append(make('td',v));
+      tr.title=c.where;sub.append(tr);
+    }
+    const sc=make('div');sc.style.overflowX='auto';sc.append(sub);details.append(sc);section.append(details);panel.append(section);
+  }
+  function showIssues(){
+    const target=$('fpErrors'), groups=new Map();
+    for(const e of [...baseState.issues,...lastAudit.issues]){
+      const k=e.message;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(e.where);
+    }
+    for(const [message,locations] of groups){
+      const li=make('li'),details=make('details');
+      details.append(make('summary',message+' · '+locations.length+'곳'));
+      const list=make('p',locations.join(' / '));details.append(list);li.append(details);target.append(li);
+    }
+    if(baseState.warnings?.length){
+      const li=make('li'),d=make('details');d.append(make('summary','참고 사항 '+baseState.warnings.length+'건'));
+      for(const w of baseState.warnings)d.append(make('p',w));li.append(d);target.append(li);
+    }
+  }
   function showAuditControls(panel,audit,missing){
     for(const field of ['site','due'])if(state.meta.some(m=>!m[field])){
       const box=make('div'),label=field==='site'?'현장명':'납기요청일',input=make('input');
@@ -155,9 +210,8 @@
     const allocated=api.applyAllocations(baseState,allocations);
     state={...allocated.state,meta:allocated.state.meta.map(m=>({...m,
       site:m.site||confirmedInfo.site||'',due:m.due||confirmedInfo.due||''}))};lastAudit=api.audit(baseState,manualTotals);
-    for(const e of [...baseState.issues,...lastAudit.issues])$('fpErrors').append(make('li',e.where+' — '+e.message));
-    for(const warning of baseState.warnings||[])$('fpErrors').append(make('li',warning));
-    const panel=auditPanel();showAuditControls(panel,lastAudit,allocated.missing);
+    showIssues();
+    const panel=auditPanel();showReconciliation(panel,lastAudit,allocated);showAuditControls(panel,lastAudit,allocated.missing);
     if(baseState.issues.length||lastAudit.issues.length||lastAudit.missing.length||allocated.missing.length||baseState.conflicts?.length||state.meta.some(m=>!m.site||!m.due)){
       status('발주 수량·원본 정보·계단별 배분 확인 후 생성할 수 있습니다. 아래 확인 항목을 검토하세요.');return;
     }
@@ -168,18 +222,18 @@
       boxes=result;
       const deliveries=new Map();
       for(const m of state.meta){
-        const k=JSON.stringify([m.site,m.contact,m.phone,m.due]);
+        const k=JSON.stringify([m.siteDisplay||m.site,m.contact,m.phone,m.due]);
         if(!deliveries.has(k))deliveries.set(k,{...m,qty:0});
         deliveries.get(k).qty+=state.rows.filter(r=>r.sheet===m.sheet).reduce((n,r)=>n+r.qty,0);
       }
       for(const m of deliveries.values()){
         const card=make('div',null,'fp-delivery');
         card.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #dbe3eb';
-        card.append(make('span',(m.site||'현장명 미기재')+' · '+(m.contact||'담당자 미기재')+' · '+m.qty+' EA'+
+        card.append(make('span',(m.siteDisplay||m.site||'현장명 미기재')+' · '+(m.contact||'담당자 미기재')+' · '+m.qty+' EA'+
           (m.phone?' · '+m.phone:'')+(m.due?' · 납기 '+m.due:'')));
         const button=make('button','교체 요청 등록');button.type='button';
         button.addEventListener('click',()=>{
-          const sheets=new Set(state.meta.filter(x=>JSON.stringify([x.site,x.contact,x.phone,x.due])===JSON.stringify([m.site,m.contact,m.phone,m.due])).map(x=>x.sheet));
+          const sheets=new Set(state.meta.filter(x=>JSON.stringify([x.siteDisplay||x.site,x.contact,x.phone,x.due])===JSON.stringify([m.siteDisplay||m.site,m.contact,m.phone,m.due])).map(x=>x.sheet));
           const grouped=new Map();
           for(const r of state.rows.filter(r=>sheets.has(r.sheet)&&r.qty>0)){
             const key=JSON.stringify([r.building,r.stairs,r.direction]);
@@ -187,7 +241,7 @@
             grouped.get(key).qty+=r.qty;
           }
           if(!window.gfsOpenPackingReplacement){status('교체 요청 화면을 불러오지 못했습니다. 새로고침 후 다시 시도하세요.');return}
-          window.gfsOpenPackingReplacement({site:m.site,due:m.due,rows:[...grouped.values()]});
+          window.gfsOpenPackingReplacement({site:m.siteDisplay||m.site,due:m.due,rows:[...grouped.values()]});
         });
         card.append(button);$('fpDelivery').append(card);
       }
