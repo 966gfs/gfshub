@@ -3,7 +3,23 @@
   'use strict';
   const directions = ['좌상우하', '좌하우상'];
   const clean = v => v == null ? '' : String(v).trim();
-  const numeric = v => typeof v === 'number' && Number.isInteger(v) && v >= 0;
+  const numeric = v => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+  const qty = v => {
+    if (numeric(v)) return v;
+    const s=clean(v);
+    if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)\s*(?:EA)?$/i.test(s)) return null;
+    const n=Number(s.replace(/\s*EA$/i,'').replace(/,/g,''));
+    return numeric(n)?n:null;
+  };
+  const emptyQty = v => v == null || /^(?:\s*|[-–—])$/.test(clean(v));
+  const uncachedFormula = (s,r,c) => {
+    const v=s.getCell(r,c).value;
+    return v && typeof v==='object' && ('formula' in v || 'sharedFormula' in v) && v.result==null;
+  };
+  const quantityCellError = (s,r,c) => {
+    const v=s.getCell(r,c).value;
+    return v && typeof v==='object' && (v.error || v.result?.error);
+  };
   function value(cell) {
     const v = cell.value;
     if (v instanceof Date) return v.toISOString().slice(0,10);
@@ -23,8 +39,6 @@
     const norm=v=>clean(v).replace(/\s+/g,'');
     const coord=(r,c)=>{let s='';for(let n=c;n;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s+r};
     const floor=v=>/^(?:B\d+F|\d+F|PH\d+F?)$/i.test(clean(v));
-    const qty=v=>typeof v==='number'&&numeric(v)?v:
-      /^\d+\s*(?:EA)?$/i.test(clean(v))?Number(clean(v).replace(/\s*EA$/i,'')):null;
     const identity=t=>{
       const n=clean(t);
       const b=n.match(/(?:^|[^0-9])((?:\d+)\s*동)(?=$|[^가-힣0-9])/);
@@ -111,8 +125,15 @@
             if(get('building')&&get('building')!==building){building=get('building');zone=sheetId.zone;stairs=''}
             if(get('zone'))zone=get('zone');
             if(get('stairs'))stairs=get('stairs');
-            const d=norm(get('direction')),l=get('left'),rr=get('right'),q=qty(cells.get(cols.qty));
+            const d=norm(get('direction')),l=get('left'),rr=get('right'),raw=cells.get(cols.qty),q=qty(raw);
             if(['합계','소계','총계'].includes(l)||['합계','소계','총계'].includes(get('building')))continue;
+            if(quantityCellError(s,r,cols.qty)&&(floor(l)||floor(rr))){
+              issues.push({where:s.name+'!'+coord(r,cols.qty),message:'수량 셀의 Excel 오류를 확인하세요.'});continue;
+            }
+            if(uncachedFormula(s,r,cols.qty)&&(floor(l)||floor(rr))){
+              issues.push({where:s.name+'!'+coord(r,cols.qty),message:'수량 수식의 계산값이 없습니다. 원본 Excel에서 계산 후 저장하세요.'});continue;
+            }
+            if(emptyQty(raw)||q===0)continue;
             if(!d&&!l&&!rr&&q===null)continue;
             const where=s.name+'!'+coord(r,cols.qty);
             if(!directions.includes(d)||!floor(l)||!floor(rr)||q===null) {
@@ -167,18 +188,30 @@
         let total=0, count=0, foundTotal=false;
         for(let r=hr+1;r<=s.rowCount;r++) {
           if(ordered.some(x=>x.r===r&&x.c<=qc&&x.c>=hc))break;
-          const cells=g.get(r)||new Map(), l=clean(cells.get(hc)), rr=clean(cells.get(hc+1)), q=qty(cells.get(qc));
+          const cells=g.get(r)||new Map(), l=clean(cells.get(hc)), rr=clean(cells.get(hc+1)), raw=cells.get(qc), q=qty(raw);
           if(l==='합계'||l==='소계'){
-            foundTotal=true;if(q!==null&&q!==total)issues.push({where:s.name+'!'+coord(r,qc),message:'상세 '+total+'EA와 합계 '+q+'EA가 다릅니다.'});
+            foundTotal=true;
+            if(quantityCellError(s,r,qc)||uncachedFormula(s,r,qc))
+              issues.push({where:s.name+'!'+coord(r,qc),message:'합계 수식을 확인하고 원본 Excel에서 계산 후 저장하세요.'});
+            else if(q!==null&&q!==total)issues.push({where:s.name+'!'+coord(r,qc),message:'상세 '+total+'EA와 합계 '+q+'EA가 다릅니다.'});
             break;
           }
+          if(quantityCellError(s,r,qc)&&(floor(l)||floor(rr))){
+            issues.push({where:s.name+'!'+coord(r,qc),message:'수량 셀의 Excel 오류를 확인하세요.'});continue;
+          }
+          if(uncachedFormula(s,r,qc)&&(floor(l)||floor(rr))){
+            issues.push({where:s.name+'!'+coord(r,qc),message:'수량 수식의 계산값이 없습니다. 원본 Excel에서 계산 후 저장하세요.'});continue;
+          }
+          // Floor pairs can be printed on both directions even when only one
+          // direction is ordered. An empty or zero quantity is not a box.
+          if(emptyQty(raw)||q===0)continue;
           if(floor(l)&&floor(rr)&&q!==null) {
             const key=r+':'+qc;if(occupied.has(key))continue;occupied.add(key);
             rows.push({building:base,stairs,direction:d,left:l,right:rr,qty:q,sheet:s.name,row:r,col:qc,
               where:s.name+'!'+coord(r,hc)+':'+coord(r,qc)});
             total+=q;count++;
-          } else if(floor(l)||floor(rr)||q!==null&&count>0&&(l||rr)) {
-            issues.push({where:s.name+'!'+coord(r,hc),message:'층수 또는 수량을 확인하세요.'});
+          } else if(floor(l)||floor(rr)||q!==null) {
+            issues.push({where:s.name+'!'+coord(r,qc),message:'수량이 입력된 행의 층수 또는 수량을 확인하세요.'});
           } else if(count>0&&l&&!rr&&q===null) break;
         }
         if(stairs==='계단 미기재'&&total>0)warnings.push(s.name+'!'+coord(hr,hc)+' — 계단 미기재로 표시합니다.');
@@ -248,18 +281,25 @@
       const vals=Object.fromEntries(Object.keys(columns).map(k=>[k,clean(get(k))]));
       if(!Object.values(vals).some(Boolean))continue;
       if(vals.building==='합계'||vals.building==='소계')continue;
-      const qty=Number(get('qty')), direction=vals.direction||'';
+      const raw=get('qty'), n=qty(raw), direction=vals.direction||'';
       const where=sheet.name+'!'+sheet.getCell(r,columns.qty).address;
+      if(quantityCellError(sheet,r,columns.qty)&&(vals.left||vals.right)){
+        issues.push({where,message:'수량 셀의 Excel 오류를 확인하세요.'});continue;
+      }
+      if(uncachedFormula(sheet,r,columns.qty)&&(vals.left||vals.right)){
+        issues.push({where,message:'수량 수식의 계산값이 없습니다. 원본 Excel에서 계산 후 저장하세요.'});continue;
+      }
+      if(emptyQty(raw)||n===0)continue;
       if(!vals.building||!vals.stairs||!directions.includes(direction)||!vals.left||!vals.right||
         !/^(?:B\d+F|\d+F|PH\d+)$/i.test(vals.left)||!/^(?:B\d+F|\d+F|PH\d+)$/i.test(vals.right)||
-        get('qty')===''||get('qty')==null||!numeric(qty)) {
+        n===null) {
         issues.push({where,message:'필수 항목, 방향, 층수 또는 수량을 확인하세요.'});continue;
       }
       const key=JSON.stringify([vals.building,vals.stairs,direction,vals.left,vals.right]);
       if(seen.has(key))issues.push({where,message:'동일 층수 조합이 중복됩니다. 원본을 확인하세요.'});
       seen.add(key);
       rows.push({building:vals.building,stairs:vals.stairs,direction,left:vals.left,right:vals.right,
-        qty,sheet:sheet.name,row:r,col:columns.qty,where});
+        qty:n,sheet:sheet.name,row:r,col:columns.qty,where});
     }
     return {rows,issues,meta:[{...meta,sheet:sheet.name}],controls:[],mapped:true};
   }
