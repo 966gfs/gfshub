@@ -2,12 +2,12 @@
   'use strict';
   const $=id=>document.getElementById(id), api=window.GfsFaceplatePacking;
   if(!api||!$('fpFile'))return;
-  let book=null, state=null, boxes=[], confirmed=false, loading=false;
+  let book=null, state=null, boxes=[], loading=false;
   const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
   const status=msg=>{$('fpStatus').textContent=msg};
-  const enable=()=>{const ready=!!state&&!state.issues.length&&confirmed&&boxes.length>0;
-    for(const id of ['fpExport','fpPrintWork','fpPrintLabel','fpCopy'])$(id).disabled=!ready};
-  function invalidate(){confirmed=false;boxes=[];$('fpApprove').checked=false;$('fpBoxes').replaceChildren();enable()}
+  const enable=()=>{const ready=!!state&&!state.issues.length&&boxes.length>0;
+    for(const id of ['fpExport','fpPrintWork','fpPrintLabel'])$(id).disabled=!ready};
+  function invalidate(){boxes=[];$('fpBoxes').replaceChildren();$('fpErrors').replaceChildren();$('fpDelivery').replaceChildren();enable()}
   async function excel() {
     if(window.ExcelJS)return window.ExcelJS;
     if(!window.gfsFaceplateExcel)window.gfsFaceplateExcel=new Promise((resolve,reject)=>{
@@ -17,54 +17,58 @@
     }).catch(e=>{window.gfsFaceplateExcel=null;throw e});
     return window.gfsFaceplateExcel;
   }
-  function field(parent,label,val,change) {
-    const wrap=make('label',label), input=make('input');input.value=val||'';
-    input.addEventListener('change',()=>{change(input.value.trim());invalidate();status('내용이 변경되었습니다. 다시 확인해 주세요.')});
-    wrap.append(input);parent.append(wrap);
-  }
   function render() {
-    $('fpMeta').replaceChildren();$('fpGroups').replaceChildren();$('fpErrors').replaceChildren();
-    for(const m of state.meta) {
-      const details=make('details'), title=make('summary',m.sheet+' 기본 정보');details.append(title);
-      const grid=make('div',null,'fp-fields');details.append(grid);
-      for(const [key,label] of Object.entries({site:'현장명',address:'배송지주소',contact:'담당자',phone:'연락처',order:'발주일',due:'납기요청일',note:'비고'})) {
-        field(grid,label,m[key],v=>m[key]=v);
-      }
-      $('fpMeta').append(details);
-    }
-    const groups=new Map();
-    for(const r of state.rows) {
-      const k=JSON.stringify([r.building,r.direction]);
-      if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r);
-    }
-    for(const group of groups.values()) {
-      const first=group[0], line=make('div',null,'fp-group');
-      line.append(make('strong',first.building+' · '+first.direction+' · '+group.reduce((n,r)=>n+r.qty,0)+' EA'));
-      field(line,'계단 / 통합 코어',first.stairs,v=>group.forEach(r=>r.stairs=v));
-      $('fpGroups').append(line);
-    }
+    invalidate();
     for(const e of state.issues)$('fpErrors').append(make('li',e.where+' — '+e.message));
-    const sites=new Set(state.meta.map(m=>m.site).filter(Boolean)), dues=new Set(state.meta.map(m=>m.due).filter(Boolean));
-    if(state.summaryMeta){
-      const m=state.summaryMeta;
-      $('fpErrors').append(make('li','합계 시트 참고 · 현장명 '+m.site+' · 발주일 '+m.order+' · 납기요청일 '+m.due));
-      if(m.due&&[...dues].some(v=>v!==m.due))$('fpErrors').append(make('li','합계 시트와 동별 시트의 납기 표기가 다릅니다. 긴급 여부와 날짜를 확인하세요.'));
-    }
-    if(sites.size>1)$('fpErrors').append(make('li','시트별 현장명이 다릅니다. 기본 정보에서 확인하세요.'));
-    if(dues.size>1)$('fpErrors').append(make('li','시트별 납기요청일이 다릅니다. 긴급 표시와 날짜를 확인하세요.'));
-    $('fpApprove').disabled=state.issues.length>0||!state.rows.some(r=>r.qty>0);
-    status(state.rows.length+'개 상세 행 · '+state.rows.reduce((n,r)=>n+r.qty,0)+' EA');
+    const sites=new Set(state.meta.map(m=>m.site).filter(Boolean));
+    if(sites.size>1)$('fpErrors').append(make('li','시트별 현장명이 다릅니다. 각 현장 정보를 출력에서 구분해 확인하세요.'));
+    const dues=new Set(state.meta.map(m=>m.due).filter(Boolean));
+    if(state.summaryMeta?.due&&[...dues].some(v=>v!==state.summaryMeta.due))
+      $('fpErrors').append(make('li','납기 표기 차이 · 합계: '+state.summaryMeta.due+' / 동별: '+[...dues].join(', ')));
+    if(state.issues.length){status('원본 오류가 있어 생성을 중단했습니다. 표시된 셀을 확인하세요.');return}
+    try{
+      const result=api.pack(state.rows), errors=api.verify(state.rows,result);
+      if(errors.length)throw Error(errors.join(' / '));
+      if(!result.length)throw Error('포장할 수량이 없습니다.');
+      boxes=result;
+      const deliveries=new Map();
+      for(const m of state.meta){
+        const k=JSON.stringify([m.site,m.contact,m.phone,m.due]);
+        if(!deliveries.has(k))deliveries.set(k,{...m,qty:0});
+        deliveries.get(k).qty+=state.rows.filter(r=>r.sheet===m.sheet).reduce((n,r)=>n+r.qty,0);
+      }
+      for(const m of deliveries.values())$('fpDelivery').append(make('p',
+        (m.site||'현장명 미기재')+' · '+(m.contact||'담당자 미기재')+' · '+m.qty+' EA'+
+        (m.phone?' · '+m.phone:'')+(m.due?' · 납기 '+m.due:'')));
+      for(let i=0;i<boxes.length;i+=2) {
+        const pair=make('div',null,'fp-preview-pair');
+        for(const b of boxes.slice(i,i+2)){
+          const card=make('article',null,'fp-preview-box');
+          card.append(make('div',siteFor(b),'fp-site'));
+          card.append(make('div',b.building+' | '+b.id+' | '+b.qty+' EA','fp-band'));
+          card.append(make('div',b.stairs+' / '+b.direction,'fp-direction'));
+          const table=make('table'),head=make('tr');
+          for(const t of ['좌측 층수','우측 층수','체결 수량 EA'])head.append(make('th',t));
+          table.append(head);
+          for(const l of b.lines){const tr=make('tr');for(const v of [l.left,l.right,l.qty])tr.append(make('td',v));table.append(tr)}
+          card.append(table,make('div','포장 합계  '+b.qty+' EA','fp-band'));pair.append(card);
+        }
+        $('fpBoxes').append(pair);
+      }
+      const total=boxes.reduce((n,b)=>n+b.qty,0);
+      status('작업지시서 생성 완료 · '+boxes.length+'박스 · '+total+' EA · 원본 수량 일치');
+      enable();
+    }catch(err){invalidate();status('생성 중단: '+err.message);$('fpErrors').append(make('li',err.message))}
   }
   $('fpFile').addEventListener('change',async e=>{
     const f=e.target.files[0];if(!f||loading)return;
-    loading=true;invalidate();book=null;state=null;$('fpMeta').replaceChildren();$('fpGroups').replaceChildren();$('fpErrors').replaceChildren();
+    loading=true;invalidate();book=null;state=null;$('fpMapping').hidden=true;status('엑셀 읽는 중...');
     try{
       if(!/\.xlsx$/i.test(f.name))throw Error('현재 .xlsx 파일을 지원합니다.');
       const X=await excel();const w=new X.Workbook();await w.xlsx.load(await f.arrayBuffer());
       book=w;
-      try{state=api.readTemplate(w);render()}catch(err){status(err.message+' 열 연결에서 직접 지정할 수 있습니다.');$('fpApprove').disabled=true}
-      setupMapping();
-    }catch(err){status('읽기 실패: '+err.message);$('fpApprove').disabled=true}
+      try{state=api.readTemplate(w);render()}catch(err){status(err.message+' 다른 양식의 열 연결을 이용하세요.');setupMapping()}
+    }catch(err){status('읽기 실패: '+err.message)}
     finally{loading=false}
   });
   const mappingFields={building:'동',stairs:'계단',direction:'표시면',left:'좌측 층수',right:'우측 층수',qty:'수량'};
@@ -99,30 +103,13 @@
       render();
     }catch(e){status('열 연결 실패: '+e.message)}
   };
-  $('fpApprove').addEventListener('change',()=>{
-    confirmed=false;boxes=[];$('fpBoxes').replaceChildren();
-    if(!$('fpApprove').checked||!state){enable();return}
-    try {
-      boxes=api.pack(state.rows);const errors=api.verify(state.rows,boxes);
-      if(errors.length)throw Error(errors.join(' / '));
-      confirmed=true;
-      for(const b of boxes) {
-        const d=make('details'), summary=make('summary',b.id+' · '+b.building+' · '+b.stairs+' · '+b.direction+' · '+b.qty+' EA');
-        d.append(summary);
-        for(const l of b.lines)d.append(make('div',l.left+' / '+l.right+' ×'+l.qty,'fp-line'));
-        $('fpBoxes').append(d);
-      }
-      status('검증 일치 · '+boxes.length+'박스 · '+boxes.reduce((n,b)=>n+b.qty,0)+' EA');
-    }catch(err){$('fpApprove').checked=false;status('생성 중단: '+err.message)}
-    enable();
-  });
   const colors=['245A81','48784A','70419A','A15C25','276B70','8C465F'];
   function color(building){if(building==='303동')return '70419A';const i=state.meta.findIndex(m=>m.sheet===building);return colors[(Math.max(i,0))%colors.length]}
   function lines(b){return b.lines.map(r=>r.left+' / '+r.right+' ×'+r.qty)}
   function download(buf,name,type){const u=URL.createObjectURL(new Blob([buf],{type})),a=make('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000)}
   async function exportWorkbook() {
     const X=await excel(), w=new X.Workbook();
-    const summary=w.addWorksheet('포장 수량 집계'), detail=w.addWorksheet('박스 포장 상세'), checks=w.addWorksheet('수량 검증'), info=w.addWorksheet('확인 기본 정보');
+    const summary=w.addWorksheet('포장 수량 집계'), detail=w.addWorksheet('박스 포장 상세'), checks=w.addWorksheet('수량 검증'), info=w.addWorksheet('납품 정보');
     summary.addRow(['동','계단','표시면','상세 수량','정박스','잔량 EA','총 박스','포장 수량','차이']);
     checks.addRow(['동','계단','표시면','상세 수량','포장 수량','차이']);
     const grouped=new Map();
@@ -137,14 +124,15 @@
     checks.addRow(['합계','','',total,packed,packed-total]);
     detail.addRow(['박스번호','동','계단','표시면','좌측 층수','우측 층수','수량','원본 시트','원본 행','원본 열']);
     for(const b of boxes)for(const r of b.lines)detail.addRow([b.id,b.building,b.stairs,b.direction,r.left,r.right,r.qty,r.sheet,r.row,r.col]);
-    info.addRow(['시트','현장명','배송지주소','담당자','연락처','발주일','납기요청일','비고']);
-    for(const m of state.meta)info.addRow([m.sheet,m.site,m.address,m.contact,m.phone,m.order,m.due,m.note]);
+    info.addRow(['동 / 원본 시트','현장명','담당자','연락처','납품 수량 EA','납기요청일','배송지주소','비고']);
+    for(const m of state.meta)info.addRow([m.sheet,m.site,m.contact,m.phone,
+      state.rows.filter(r=>r.sheet===m.sheet).reduce((n,r)=>n+r.qty,0),m.due,m.address,m.note]);
     for(const sh of [summary,detail,checks,info]){
       sh.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}};
       sh.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF24486A'}};
       sh.views=[{state:'frozen',ySplit:1}];sh.columns.forEach(c=>c.width=20);
     }
-    info.getColumn(2).width=48;info.getColumn(3).width=48;info.getColumn(8).width=60;
+    info.getColumn(2).width=48;info.getColumn(3).width=20;info.getColumn(7).width=48;info.getColumn(8).width=60;
     const work=w.addWorksheet('박스별 작업지시서',{pageSetup:{paperSize:9,orientation:'landscape',scale:90,fitToPage:false}});
     work.columns=[{width:16},{width:16},{width:13},{width:2},{width:16},{width:16},{width:13}];
     const labels=w.addWorksheet('박스라벨',{pageSetup:{paperSize:9,orientation:'portrait',scale:85,fitToPage:false}});
@@ -154,12 +142,17 @@
       c.font={bold:true,size:14,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+color(b.building)}};
     }
     function workBlock(b,start,col) {
-      band(work,start,col,b.building+'  |  '+b.id+'  |  '+b.qty+' EA',b);
-      work.mergeCells(start+1,col,start+1,col+2);work.getCell(start+1,col).value=b.stairs+' / '+b.direction;
-      work.mergeCells(start+2,col,start+2,col+2);work.getCell(start+2,col).value=siteFor(b);
-      work.getCell(start+2,col).alignment={shrinkToFit:true};
+      work.mergeCells(start,col,start,col+2);work.getCell(start,col).value=siteFor(b);
+      work.getCell(start,col).alignment={shrinkToFit:true,horizontal:'center'};
+      band(work,start+1,col,b.building+'  |  '+b.id+'  |  '+b.qty+' EA',b);
+      work.mergeCells(start+2,col,start+2,col+2);work.getCell(start+2,col).value=b.stairs+' / '+b.direction;
       ['좌측 층수','우측 층수','수량 EA'].forEach((v,i)=>work.getCell(start+3,col+i).value=v);
-      b.lines.forEach((r,i)=>[r.left,r.right,r.qty].forEach((v,j)=>work.getCell(start+4+i,col+j).value=v));
+      b.lines.forEach((r,i)=>[r.left,r.right,r.qty].forEach((v,j)=>{
+        const c=work.getCell(start+4+i,col+j);c.value=v;c.font={bold:true,size:11};
+        c.alignment={horizontal:'center',vertical:'middle'};
+        if(i%2===0)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE9EEF2'}};
+      }));
+      band(work,start+24,col,'포장 합계   '+b.qty+' EA',b);
     }
     function labelBlock(b,start,col) {
       band(labels,start,col,b.building+'  |  '+b.stairs,b);
@@ -187,33 +180,26 @@
   }
   function siteFor(b){return state.meta.find(m=>m.sheet===b.lines[0].sheet)?.site||''}
   $('fpExport').onclick=async()=>{try{await exportWorkbook()}catch(e){status('엑셀 생성 실패: '+e.message)}};
-  $('fpCopy').onclick=async()=>{
-    try{
-      if(!confirmed||!book)return;
-      if(!state.mapped)for(const m of state.meta){
-        const sh=book.getWorksheet(m.sheet);
-        for(const [addr,key] of Object.entries({B3:'site',B4:'address',B5:'contact',E5:'phone',B6:'order',B7:'due',B8:'note'}))sh.getCell(addr).value=m[key];
-      }
-      const name='사용자 확인 계단';const old=book.getWorksheet(name);if(old)book.removeWorksheet(old.id);
-      const sh=book.addWorksheet(name);sh.addRow(['원본 시트','원본 행','수량 열','동','확인 계단','표시면']);
-      for(const r of state.rows)sh.addRow([r.sheet,r.row,r.col,r.building,r.stairs,r.direction]);
-      download(await book.xlsx.writeBuffer(),'표시면_확인원본_사본.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    }catch(e){status('원본 사본 생성 실패: '+e.message)}
-  };
   function print(kind) {
     const frame=make('iframe');frame.style.cssText='position:fixed;width:1px;height:1px;left:-10000px;border:0';document.body.append(frame);
     const doc=frame.contentDocument;doc.open();doc.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"></head><body></body></html>');doc.close();
     const style=doc.createElement('style');
-    style.textContent='@page{size:A4 '+(kind==='work'?'landscape':'portrait')+';margin:9mm}*{box-sizing:border-box}body{font:12pt/1.3 sans-serif;margin:0}.page{break-after:page;display:grid;grid-template-columns:1fr 1fr;gap:5mm;align-content:start}.page:last-child{break-after:auto}.box{border:1px solid #586779;padding:4mm;break-inside:avoid}.head{color:white;font-size:16pt;font-weight:bold;padding:2mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}.dir{font-weight:bold;font-size:14pt;margin:2mm 0}.line{border-bottom:1px solid #ddd;padding:1px 0;font-size:10pt}';
+    style.textContent='@page{size:A4 '+(kind==='work'?'landscape':'portrait')+';margin:9mm}*{box-sizing:border-box;print-color-adjust:exact;-webkit-print-color-adjust:exact}body{font:12pt/1.2 sans-serif;margin:0}.page{break-after:page;display:grid;grid-template-columns:1fr 1fr;gap:5mm;align-content:start}.page:last-child{break-after:auto}.box{break-inside:avoid;text-align:center}.head,.total{color:white;font-weight:bold;padding:2mm;background:#24486a}.head{font-size:16pt}.dir{font-weight:bold;font-size:13pt;padding:1mm}.site{font-size:9pt;padding:1mm}.lines{border-collapse:collapse;width:100%;font-size:11pt;font-weight:bold}.lines th{background:#e3e9ef}.lines td,.lines th{padding:1mm}.lines tr:nth-child(even){background:#eef1f3}.total{font-size:14pt;margin-top:3mm}';
     doc.head.append(style);const count=kind==='work'?2:4;
     for(let i=0;i<boxes.length;i+=count){
       const page=doc.createElement('section');page.className='page';
       for(const b of boxes.slice(i,i+count)){
         const box=doc.createElement('article');box.className='box';
-        const head=doc.createElement('div');head.className='head';head.style.background='#'+color(b.building);head.textContent=b.building+' · '+b.stairs+' · '+b.id+'/'+boxes.length;
-        box.append(head);const site=doc.createElement('div');site.style.fontSize='9pt';site.textContent=siteFor(b);box.append(site);
-        const dir=doc.createElement('div');dir.className='dir';dir.textContent=b.direction+' · '+b.qty+' EA';box.append(dir);
-        for(const l of lines(b)){const line=doc.createElement('div');line.className='line';line.textContent=l;box.append(line)}
+        const site=doc.createElement('div');site.className='site';site.textContent=siteFor(b);box.append(site);
+        const head=doc.createElement('div');head.className='head';head.style.background='#'+color(b.building);head.textContent=b.building+' · '+b.id+' · '+b.qty+' EA';box.append(head);
+        const dir=doc.createElement('div');dir.className='dir';dir.textContent=b.stairs+' / '+b.direction;box.append(dir);
+        if(kind==='work'){
+          const table=doc.createElement('table');table.className='lines';
+          const header=doc.createElement('tr');for(const label of ['좌측 층수','우측 층수','체결 수량 EA']){const th=doc.createElement('th');th.textContent=label;header.append(th)}table.append(header);
+          for(const l of b.lines){const tr=doc.createElement('tr');for(const v of [l.left,l.right,l.qty]){const td=doc.createElement('td');td.textContent=v;tr.append(td)}table.append(tr)}
+          box.append(table);
+        }else for(const l of lines(b)){const line=doc.createElement('div');line.textContent=l;box.append(line)}
+        const total=doc.createElement('div');total.className='total';total.textContent='포장 합계  '+b.qty+' EA';box.append(total);
         page.append(box);
       }doc.body.append(page);
     }
