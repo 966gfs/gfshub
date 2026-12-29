@@ -411,10 +411,10 @@
       merged(sh,start,col,siteFor(b),{site:true,size:small?9:10,bold:true,color:{argb:'FF183653'}});
       merged(sh,start+1,col,b.building+'  |  '+b.id+'  |  '+b.qty+' EA',
         {size:small?14:19,bold:true,color:{argb:'FFFFFFFF'}},shade);
-      const directionText=b.direction==='좌상우하'?'좌상우하 · 좌 ↑ / 우 ↓':'좌하우상 · 좌 ↓ / 우 ↑';
+      const directionText=b.direction;
       merged(sh,start+2,col,(b.stairs&&b.stairs!=='-'?b.stairs+'  /  ':'')+directionText+
         (small?'  /  총 '+boxes.length+'박스':''),
-        {size:small?10:15,bold:true,color:{argb:'FF183653'}});
+        {size:small?10:13,bold:true,color:{argb:'FF183653'}});
       const leftUp=b.direction==='좌상우하';
       [leftUp?'좌측 ↑':'좌측 ↓',leftUp?'우측 ↓':'우측 ↑','체결 수량 (EA)'].forEach((v,j)=>{
         const c=sh.getCell(start+3,col+j);c.value=v;c.alignment=center;
@@ -433,7 +433,7 @@
     }
     function heights(sh,start,small){
       const h=small?[15,23,17,15,...Array(20).fill(13),17,7]:
-        [28.05,30,24,22.05,...Array(20).fill(21.4),27,4.95];
+        [20,26,18,18,...Array(20).fill(23),21,2];
       h.forEach((v,i)=>sh.getRow(start+i).height=v);
     }
     function labelBlock(b,start,col){
@@ -505,9 +505,9 @@
   }
   async function writeExport(folder,buffer){
     const stamp=new Date().toISOString().replace(/[-:.]/g,'');
-    let name='계단표시면_포장작업지시서_인쇄v27_'+stamp+'.xlsx', suffix=0;
+    let name='계단표시면_포장작업지시서_인쇄v28_'+stamp+'.xlsx', suffix=0;
     for(;;){
-      try{await folder.getFileHandle(name);name='계단표시면_포장작업지시서_인쇄v27_'+stamp+'_'+(++suffix)+'.xlsx'}
+      try{await folder.getFileHandle(name);name='계단표시면_포장작업지시서_인쇄v28_'+stamp+'_'+(++suffix)+'.xlsx'}
       catch(e){if(e.name==='NotFoundError')break;throw e}
     }
     const file=await folder.getFileHandle(name,{create:true}), stream=await file.createWritable();
@@ -520,7 +520,7 @@
       const folder=await chooseExportFolder();
       const buffer=await exportWorkbook();
       if(folder){const name=await writeExport(folder,buffer);status(exportFolderName+' 폴더에 저장 완료 · '+name)}
-      else{download(buffer,'계단표시면_포장작업지시서_인쇄v27.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');status('브라우저 다운로드 폴더에 저장합니다. 폴더 선택은 Chrome 또는 Edge에서 지원합니다.')}
+      else{download(buffer,'계단표시면_포장작업지시서_인쇄v28.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');status('브라우저 다운로드 폴더에 저장합니다. 폴더 선택은 Chrome 또는 Edge에서 지원합니다.')}
     }catch(e){status(e.name==='AbortError'?'폴더 선택을 취소했습니다.':'엑셀 저장 실패: '+e.message)}
     finally{button.disabled=!readyToGenerate}
   };
