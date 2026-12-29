@@ -171,7 +171,7 @@
     try{
       const {key,type,...base}=old;
       const next={...base,archived,revision:(old.revision||0)+1,updatedAt:new Date().toISOString()};
-      await persist(next,old,archived?'보관':'보관 해제');message(archived?'삭제 목록으로 이동했습니다.':'복구했습니다.');
+      await persist(next,old,archived?'삭제':'복구');message(archived?'삭제 목록으로 이동했습니다.':'복구했습니다.');
     }finally{busy=false}
   }
   window.gfsPackingRecords={connect,register};
