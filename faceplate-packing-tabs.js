@@ -18,6 +18,8 @@
   }
   workspace.append(paneHeading('엑셀 등록·납품 정보','현재 작업'),cards[0],cards[2],cards[1],cards[3]);
   recordPanel.append(paneHeading('작업지시서 내역','공동 내역'),records);
+  const recordList=records.querySelector('#fpRecordList');
+  if(recordList){recordList.tabIndex=0;recordList.setAttribute('aria-label','작업지시서 내역 목록')}
   layout.append(workspace,recordPanel);
   function title(card,number,label){
    const h=card.querySelector(':scope > .fp-title'),num=h?.querySelector('.fp-num');
@@ -52,7 +54,12 @@
    .fp-shell .fp-record-card{font-size:14px;line-height:1.5}
    .fp-shell .fp-card{padding:16px 20px;margin-bottom:0}
    @media screen{
-    #viewPacking .fp-shell{max-width:none;container-type:inline-size}
+    /* Release width constraints only while the packing screen is active. */
+    #gfsWorkspace:has(#viewPacking:not(.hidden)){width:100%!important;max-width:none!important;margin-inline:0!important;box-sizing:border-box}
+    #gfsWorkspace:has(#viewPacking:not(.hidden)) .gfs-workspace-content,
+    #gfsWorkspace:has(#viewPacking:not(.hidden)) #mainContainer,
+    #viewPacking{width:100%!important;max-width:none!important;min-width:0!important;margin-inline:0!important;box-sizing:border-box}
+    #viewPacking .fp-shell{width:100%!important;max-width:none!important;min-width:0;box-sizing:border-box;margin-inline:0;container-type:inline-size}
     #viewPacking .fp-steps[hidden]{display:none!important}
     #viewPacking .fp-split-layout{display:grid;grid-template-columns:minmax(0,55fr) minmax(0,45fr);align-items:start;gap:16px;margin-top:14px}
     #viewPacking .fp-split-pane{min-width:0;background:#fff;border:1px solid #cbd5e1;border-radius:15px;padding:16px;scroll-margin-top:12px}
@@ -63,8 +70,18 @@
     #viewPacking .fp-workspace .fp-card:last-child{margin-bottom:0}
     #viewPacking .fp-record-panel .fp-records{min-width:0}
     #viewPacking #fpStatus[data-state=ok]{display:block;width:fit-content;max-width:100%;padding:6px 10px;overflow-wrap:anywhere}
+    /* The list scrolls independently; search and sorting remain visible. */
+    @container (min-width: 961px){
+      #viewPacking .fp-record-panel{position:sticky;top:12px;max-height:max(300px,calc(100dvh - 120px));display:flex;flex-direction:column;overflow:hidden}
+      #viewPacking .fp-record-panel .fp-pane-heading{flex:none}
+      #viewPacking .fp-record-panel .fp-records{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+      #viewPacking .fp-record-panel .fp-record-tools,
+      #viewPacking .fp-record-panel .fp-records > :not(#fpRecordList){flex:none}
+      #viewPacking #fpRecordList{min-height:0;overflow-y:auto;overscroll-behavior-y:auto;scrollbar-gutter:stable;padding-right:4px}
+    }
     @container (max-width: 960px){
       #viewPacking .fp-split-layout{grid-template-columns:minmax(0,1fr)}
+      #viewPacking #fpRecordList{max-height:60dvh;overflow-y:auto;overscroll-behavior-y:auto;scrollbar-gutter:stable}
     }
    }
    @media screen and (max-width:1000px){
