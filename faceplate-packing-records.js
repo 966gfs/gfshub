@@ -17,16 +17,69 @@
     const year=m[1].length===2?'20'+m[1]:m[1];
     return year+'.'+m[2].padStart(2,'0')+'.'+m[3].padStart(2,'0');
   }
+  let searchTerm='',sortMode='dueAsc';
+  function recordStyles(){
+    if($('fpRecordUiStyles'))return;
+    const style=el('style');style.id='fpRecordUiStyles';style.textContent=`
+      #viewPacking .fp-record-tools{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:12px 0;padding:12px;background:#f3f7fb;border:1px solid #d5e1eb;border-radius:10px}
+      #viewPacking .fp-record-tools label{display:grid;gap:4px;font-size:13px;font-weight:600;color:#34536b}
+      #viewPacking .fp-record-tools .fp-record-search{flex:1 1 180px}
+      #viewPacking .fp-record-tools :is(input,select){min-height:40px;box-sizing:border-box}
+      #viewPacking .fp-record-tools .fp-record-count{font-size:13px;color:#52677b;align-self:center}
+      #viewPacking .fp-record-state{font-size:12px;font-weight:700;border-radius:20px;padding:3px 9px;background:#fff2d9;color:#79500b}
+      #viewPacking .fp-record-state.is-ready{background:#e4f4e9;color:#21603b}
+      #viewPacking .fp-record-state.is-archived{background:#edf0f3;color:#536476}
+      #viewPacking .fp-record-actions .fp-record-schedule-action{background:#24486a;color:white;border-color:#24486a}
+      #viewPacking .fp-record-meta{font-size:12px;color:#596d80}
+      #viewPacking .fp-steps button[aria-pressed=true]{box-shadow:inset 0 -3px #91b7d3}
+      #viewPacking .fp-steps button:focus-visible,#viewPacking .fp-record-actions button:focus-visible{outline:2px solid #3986b6;outline-offset:2px}
+      @media(max-width:600px){#viewPacking .fp-record-tools label{flex:1 1 100%}#viewPacking .fp-record-tools :is(input,select){width:100%}}
+    `;document.head.append(style);
+  }
+  function ensureRecordTools(root){
+    recordStyles();
+    let bar=$('fpRecordTools');if(bar)return bar;
+    bar=el('div',null,'fp-record-tools');bar.id='fpRecordTools';
+    const searchLabel=el('label','현장명 검색','fp-record-search'),search=el('input');
+    search.type='search';search.placeholder='현장명 입력';search.value=searchTerm;
+    search.addEventListener('input',()=>{searchTerm=search.value.trim().toLocaleLowerCase('ko-KR');render()});
+    searchLabel.append(search);
+    const sortLabel=el('label','정렬'),sort=el('select');
+    for(const [value,label] of [['dueAsc','납기일 빠른순'],['dueDesc','납기일 늦은순'],['recent','최근 수정순']]){
+      const option=el('option',label);option.value=value;sort.append(option);
+    }
+    sort.value=sortMode;sort.addEventListener('change',()=>{sortMode=sort.value;render()});sortLabel.append(sort);
+    const count=el('span',null,'fp-record-count');count.id='fpRecordCount';count.setAttribute('aria-live','polite');
+    bar.append(searchLabel,sortLabel,count);root.before(bar);return bar;
+  }
+  function dueOrder(value){
+    const m=String(value||'').replaceAll('/','-').match(/^([0-9]{4}|[0-9]{2})[-.]([0-9]{1,2})[-.]([0-9]{1,2})/);
+    return m?Number((m[1].length===2?'20'+m[1]:m[1])+m[2].padStart(2,'0')+m[3].padStart(2,'0')):null;
+  }
   function render(){
     const root=$('fpRecordList');if(!root)return;
+    ensureRecordTools(root);
     root.replaceChildren();
-    if(!records.length){root.append(el('p','등록된 작업지시서 내역이 없습니다.','fp-record-empty'));return}
-    for(const r of [...records].sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)))){
+    const visible=records.filter(r=>String(r.site||'').toLocaleLowerCase('ko-KR').includes(searchTerm));
+    $('fpRecordCount').textContent=visible.length+'건 / 전체 '+records.length+'건';
+    if(!visible.length){root.append(el('p',searchTerm?'검색 결과가 없습니다.':'등록된 작업지시서 내역이 없습니다.','fp-record-empty'));return}
+    visible.sort((a,b)=>{
+      if(sortMode==='recent')return String(b.updatedAt).localeCompare(String(a.updatedAt));
+      const x=dueOrder(a.due),y=dueOrder(b.due);
+      if(x===null||y===null)return x===y?0:x===null?1:-1;
+      return (sortMode==='dueDesc'?-1:1)*(x-y)||String(b.updatedAt).localeCompare(String(a.updatedAt));
+    });
+    for(const r of visible){
       const boxes=Array.isArray(r.boxes)?r.boxes:[];
       const card=el('article',null,'fp-record-card');
       const heading=el('div',null,'fp-record-heading');
       heading.append(el('strong',r.site||'현장명 미입력'));
-      if(r.archived)heading.append(el('span','삭제됨','fp-record-badge'));
+      if(r.archived)heading.append(el('span','삭제됨','fp-record-state is-archived'));
+      else {
+        const state=el('span',!r.receivedDate?'입고일 미입력':!r.productionDate?'제작일 미정':'일정 등록','fp-record-state');
+        if(r.receivedDate&&r.productionDate)state.classList.add('is-ready');
+        heading.append(state);
+      }
       card.append(heading);
       const facts=el('dl',null,'fp-record-facts');
       function fact(label,value,cls=''){
@@ -74,8 +127,10 @@
       if(meta.childNodes.length)card.append(meta);
       const actions=el('div',null,'fp-record-actions');
       if(!r.archived){
-        const edit=el('button','수정 / 제작일정');edit.type='button';
-        edit.onclick=()=>editRecord(r).catch(e=>message(e.message,true));actions.append(edit);
+        const schedule=el('button',r.receivedDate&&r.productionDate?'제작일정 수정':'제작일정 입력','fp-record-schedule-action');schedule.type='button';
+        schedule.onclick=()=>editRecord(r,'schedule').catch(e=>message(e.message,true));
+        const edit=el('button','정보 수정');edit.type='button';
+        edit.onclick=()=>editRecord(r,'info').catch(e=>message(e.message,true));actions.append(schedule,edit);
       }
       const toggle=el('button',r.archived?'삭제 취소':'삭제');toggle.type='button';
       toggle.className='fp-record-delete';
@@ -197,21 +252,22 @@
     `;
     document.head.append(style);
   }
-  async function editRecord(old){
+  async function editRecord(old,mode='all'){
     if(!window.gfsRequireOperator?.())return;
     ensureEditStyles();
     const dialog=el('dialog',null,'fp-edit-dialog');
     dialog.setAttribute('aria-labelledby','fpEditTitle');
     const form=el('form');
     const head=el('header',null,'fp-edit-head');
-    const title=el('h3','작업지시서 수정 · 제작일정');title.id='fpEditTitle';
-    head.append(title,el('p','현장 정보와 입고·제작 일정을 확인하고 저장하세요.'));
+    const title=el('h3',mode==='schedule'?'제작일정 입력·수정':mode==='info'?'작업지시서 정보 수정':'작업지시서 수정 · 제작일정');title.id='fpEditTitle';
+    head.append(title,el('p',mode==='schedule'?old.site||'현장 일정을 입력하세요.':mode==='info'?'현장 및 납품 정보를 확인하고 저장하세요.':'현장 정보와 입고·제작 일정을 확인하고 저장하세요.'));
     const body=el('div',null,'fp-edit-body'),fields={};
     const groups=[
       ['현장 및 납품 정보',[['site','현장명','text'],['due','납기일','date'],['contact','담당자','text'],['phone','연락처','tel']]],
       ['입고 및 제작 일정',[['receivedDate','표시면 입고일','date'],['productionDate','유도등반 제작일','date']]]
     ];
     for(const [heading,items] of groups){
+      if(mode==='schedule'&&heading==='현장 및 납품 정보'||mode==='info'&&heading==='입고 및 제작 일정')continue;
       const section=el('section',null,'fp-edit-section');section.append(el('h4',heading));
       for(const [key,label,type] of items){
         const wrap=el('label',label,'fp-edit-field'+(key==='site'?' fp-edit-wide':''));
@@ -244,7 +300,7 @@
       }catch(err){error.textContent='저장 실패 · '+err.message}
       finally{busy=false;saving=false;save.disabled=false;cancel.disabled=false;save.textContent='변경사항 저장'}
     };
-    dialog.showModal();fields.site.focus();
+    dialog.showModal();(fields.site||fields.receivedDate)?.focus();
   }
   async function setArchived(id,archived){
     if(busy)throw Error('저장 중입니다.');
