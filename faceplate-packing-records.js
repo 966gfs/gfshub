@@ -260,7 +260,14 @@
       .fp-edit-dialog .fp-edit-actions .fp-edit-cancel{background:white;color:#29485f}
       .fp-edit-dialog .fp-edit-actions .fp-edit-save{background:#20577c;border-color:#20577c;color:white}
       .fp-edit-dialog .fp-edit-actions button:disabled{opacity:.65;cursor:wait}
-      @media(max-width:480px){.fp-edit-dialog .fp-edit-section{grid-template-columns:minmax(0,1fr)}.fp-edit-dialog .fp-edit-head,.fp-edit-dialog .fp-edit-body,.fp-edit-dialog .fp-edit-actions{padding-left:16px;padding-right:16px}}
+      .fp-output-dialog .fp-output-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+      .fp-output-dialog .fp-output-actions button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:68px;padding:12px 14px;border:1px solid #a9c5d8;border-radius:10px;background:#f0f6fb;color:#194568;text-align:left;cursor:pointer}
+      .fp-output-dialog .fp-output-actions button strong{font-size:15px;line-height:1.35}
+      .fp-output-dialog .fp-output-actions button small{font-size:12px;line-height:1.35;color:#49657b}
+      .fp-output-dialog .fp-output-actions button:hover{background:#dfeef8;border-color:#39799f}
+      .fp-output-dialog .fp-output-actions button:focus-visible{outline:2px solid #2876a5;outline-offset:2px}
+      .fp-output-dialog .fp-output-actions button:disabled{opacity:.6;cursor:wait}
+      @media(max-width:480px){.fp-output-dialog .fp-output-actions{grid-template-columns:minmax(0,1fr)}.fp-edit-dialog .fp-edit-section{grid-template-columns:minmax(0,1fr)}.fp-edit-dialog .fp-edit-head,.fp-edit-dialog .fp-edit-body,.fp-edit-dialog .fp-edit-actions{padding-left:16px;padding-right:16px}}
     `;
     document.head.append(style);
   }
@@ -316,21 +323,22 @@
   }
   function openOutput(record){
     ensureEditStyles();
-    const snapshot=structuredClone(record),dialog=el('dialog',null,'fp-edit-dialog');
+    const snapshot=structuredClone(record),dialog=el('dialog',null,'fp-edit-dialog fp-output-dialog');
     dialog.setAttribute('aria-label','작업지시서 다시 출력');
     const head=el('header',null,'fp-edit-head');
     head.append(el('h3','작업지시서 다시 출력'),el('p',snapshot.site+' · 납기 '+displayDate(snapshot.due)+' · '+snapshot.total+' EA · 버전 '+snapshot.revision));
     const body=el('div',null,'fp-edit-body');
     body.append(el('p','선택한 저장 내역으로 출력합니다. 현재 진행 중인 엑셀 작업은 유지됩니다.'));
-    const actions=el('div',null,'fp-record-actions'),error=el('p',null,'fp-edit-error');error.setAttribute('role','alert');
+    const actions=el('div',null,'fp-output-actions'),error=el('p',null,'fp-edit-error');error.setAttribute('role','alert');
     let running=false;
-    for(const [label,action] of [
-      ['엑셀 다운로드',()=>window.gfsPackingOutput.excel(snapshot)],
-      ['작업지시서 PDF',()=>window.gfsPackingOutput.pdf(snapshot)],
-      ['작업지시서 인쇄',()=>window.gfsPackingOutput.print(snapshot,'work')],
-      ['박스라벨 인쇄',()=>window.gfsPackingOutput.print(snapshot,'label')]
+    for(const [label,description,action] of [
+      ['엑셀 다운로드','작업지시서·박스라벨 파일',()=>window.gfsPackingOutput.excel(snapshot)],
+      ['PDF 다운로드','작업지시서 PDF 파일',()=>window.gfsPackingOutput.pdf(snapshot)],
+      ['작업지시서 인쇄','가로 A4 · 2분할',()=>window.gfsPackingOutput.print(snapshot,'work')],
+      ['박스라벨 인쇄','세로 A4 · 4분할',()=>window.gfsPackingOutput.print(snapshot,'label')]
     ]){
-      const button=el('button',label);button.type='button';
+      const button=el('button');button.type='button';
+      button.append(el('strong',label),el('small',description));
       button.onclick=async()=>{
         if(running)return;
         const latest=records.find(r=>r.id===snapshot.id);
