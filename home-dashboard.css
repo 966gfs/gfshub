@@ -325,3 +325,11 @@ body.gfs-layout-admin .gd-admin{display:block}
 #gfsPortalHome .gd-plan .gd-plan-item strong{font-size:13px!important;font-weight:700!important}
 #gfsPortalHome .gd-plan .gd-plan-item small{font-size:12px!important}
 #gfsPortalHome .gd-plan .gd-plan-item .gd-replacement-badge{font-size:12px!important}
+
+/* Compact two-line stair faceplate entries in the weekly plan. */
+.gd-dashboard .gd-packing-item{display:grid!important;grid-template-columns:minmax(0,1fr);gap:2px!important;width:100%;text-align:left;min-width:0;box-sizing:border-box;padding:4px 6px!important;margin-top:3px!important;line-height:1.25!important;background:#e6f5ed!important;border:1px solid #b5dbc7!important;border-left:3px solid #55a77c!important;border-radius:7px;color:#184b39;cursor:pointer;font-family:inherit}
+.gd-dashboard .gd-packing-first{display:flex;align-items:baseline;gap:4px;min-width:0;white-space:nowrap}
+.gd-dashboard .gd-packing-badge{flex:none;font-size:10px;font-weight:700;color:#226548}
+.gd-dashboard .gd-packing-site{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:#183b52}
+.gd-dashboard .gd-packing-detail{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:400;color:#42645a}
+.gd-dashboard .gd-packing-item:focus-visible{outline:2px solid #2876a5;outline-offset:2px}
