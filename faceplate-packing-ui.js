@@ -338,25 +338,27 @@
     }catch(e){status('열 연결 실패: '+e.message)}
   };
   const colors=['245A81','48784A','70419A','A15C25','276B70','8C465F'];
-  function color(building){
+  function colorFor(building,ctxState=state){
     const name=building.match(/\d+동/)?.[0]||building;
     if(name==='303동')return '70419A';
-    const names=[...new Set(state.rows.map(r=>r.building.match(/\d+동/)?.[0]||r.building))];
+    const names=[...new Set(ctxState.rows.map(r=>r.building.match(/\d+동/)?.[0]||r.building))];
     return colors[Math.max(0,names.indexOf(name))%colors.length];
   }
+  function color(building){return colorFor(building)}
   function lines(b){return b.lines.map(r=>r.left+' / '+r.right+' ×'+r.qty)}
-  function printPages(kind){
+  function pagesFor(kind,sourceBoxes,siteLookup){
     const pages=[], count=kind==='work'?2:4;
-    for(const b of boxes){
+    for(const b of sourceBoxes){
       let page=pages.at(-1);
       if(!page||page.length===count||(kind==='work'&&
-        (page[0].building!==b.building||siteFor(page[0])!==siteFor(b)))){
+        (page[0].building!==b.building||siteLookup(page[0])!==siteLookup(b)))){
         page=[];pages.push(page);
       }
       page.push(b);
     }
     return pages;
   }
+  function printPages(kind){return pagesFor(kind,boxes,siteFor)}
   function download(buf,name,type){const u=URL.createObjectURL(new Blob([buf],{type})),a=make('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000)}
   // Excel stores one print-area name containing a union of ranges. Keep each
   // two-box block a separate print area so fitting never combines the blocks.
@@ -426,40 +428,17 @@
     parts.push(tail);
     return await new Blob(parts).arrayBuffer();
   }
-  async function exportWorkbook() {
-    const X=await excel(), w=new X.Workbook();
-    // Keep reference data together in one non-printing worksheet.
-    const section=()=>({rows:[],addRow(values){this.rows.push(values)}});
-    const summary=section(), detail=section(), checks=section(), info=section();
-    summary.addRow(['동','계단','표시면','발주 수량','상세 수량','정박스','잔량 EA','총 박스','포장 수량','차이','비고']);
-    checks.addRow(['범위 / 원본','표시면','발주 기준','상세 수량','포장 수량','차이','근거','원본 위치']);
-    const grouped=new Map();
-    for(const r of state.rows){const k=JSON.stringify([r.building,r.stairs,r.direction]);grouped.set(k,(grouped.get(k)||0)+r.qty)}
-    for(const [k,q] of grouped) {
-      const [building,stairs,direction]=JSON.parse(k), bs=boxes.filter(b=>b.building===building&&b.stairs===stairs&&b.direction===direction);
-      const packed=bs.reduce((n,b)=>n+b.qty,0);
-      const source=(baseState.controls||[]).filter(c=>c.building===building&&c.stairs===stairs&&c.direction===direction);
-      const allocated=(baseState.allocations||[]).some(r=>r.building===building&&r.direction===direction&&(r.stairs===stairs||api.allocationStairs(r).includes(stairs)));
-      const ordered=allocated?q:source.length&&source.every(c=>c.declared!==null)?source.reduce((n,c)=>n+c.declared,0):null;
-      summary.addRow([building,stairs,direction,ordered,q,Math.floor(q/20),q%20,bs.length,packed,packed-q,
-        allocated?'확인된 원본 묶음 / 계단 배분':ordered===null?'계단별 발주 합계 미기재':'']);
-      checks.addRow([building+' / '+stairs,direction,ordered,q,packed,ordered===null?null:packed-ordered,
-        allocated?'확인된 원본 묶음 / 계단 배분':'원본 시트 합계',source.map(c=>c.where).join(', ')]);
-    }
-    const total=state.rows.reduce((n,r)=>n+r.qty,0), packed=boxes.reduce((n,b)=>n+b.qty,0);
-    for(const c of lastAudit.checks.filter(c=>c.scope==='전체 발주 대조')){
-      const p=boxes.filter(b=>b.direction===c.direction).reduce((n,b)=>n+b.qty,0);
-      checks.addRow([c.scope,c.direction,c.ordered,c.actual,p,p-c.ordered,c.source,c.where]);
-    }
-    const orderTotal=lastAudit.checks.filter(c=>c.scope==='전체 발주 대조').reduce((n,c)=>n+c.ordered,0);
-    checks.addRow(['전체 합계','',orderTotal,total,packed,packed-orderTotal,'발주 / 상세 / 포장 대조','']);
-    summary.addRow(['합계','','',orderTotal,total,boxes.filter(b=>b.qty===20).length,
-      boxes.filter(b=>b.qty<20).reduce((n,b)=>n+b.qty,0),boxes.length,packed,packed-orderTotal,'']);
-    detail.addRow(['박스번호','동','계단','표시면','좌측 층수','우측 층수','수량','원본 시트','원본 행','원본 열']);
-    for(const b of boxes)for(const r of b.lines)detail.addRow([b.id,b.building,b.stairs,b.direction,r.left,r.right,r.qty,r.sheet,r.row,r.col]);
-    info.addRow(['동 / 원본 시트','현장명','담당자','연락처','납품 수량 EA','납기요청일','배송지주소','비고']);
-    for(const m of state.meta)info.addRow([m.sheet,m.site,m.contact,m.phone,
-      state.rows.filter(r=>r.sheet===m.sheet).reduce((n,r)=>n+r.qty,0),m.due,m.address,m.note]);
+  function currentContext(){return {boxes,state,siteFor}}
+  function savedContext(record){
+    if(!record||!Array.isArray(record.boxes)||!record.boxes.length)throw Error('저장된 박스 내역이 없습니다.');
+    const boxes=record.boxes.map(b=>({...b,lines:(b.lines||[]).map(l=>({...l}))}));
+    if(boxes.some(b=>!b.id||!b.building||!['좌상우하','좌하우상'].includes(b.direction)||!Number.isSafeInteger(b.qty)||b.qty<1||b.qty>20||b.lines.length>20||b.lines.reduce((n,l)=>n+l.qty,0)!==b.qty))
+      throw Error('저장된 박스 수량을 확인해주세요.');
+    return {boxes,state:{rows:boxes.map(b=>({building:b.building}))},siteFor:b=>b.siteLabel||record.site||''};
+  }
+  function addBoxWorksheets(w,ctx){
+    const {boxes,state}=ctx,siteFor=ctx.siteFor;
+    const color=b=>colorFor(b,state),printPages=k=>pagesFor(k,boxes,siteFor);
     const margins={left:0.35,right:0.35,top:0.35,bottom:0.35,header:0.1,footer:0.1};
     const work=w.addWorksheet('박스별 작업지시서',{pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:1,horizontalDpi:undefined,verticalDpi:undefined,margins:{left:0.2,right:0.2,top:0.2,bottom:0.2,header:0,footer:0},horizontalCentered:true,verticalCentered:false}});
     const labels=w.addWorksheet('박스라벨',{pageSetup:{paperSize:9,orientation:'portrait',scale:85,fitToPage:false,margins,horizontalCentered:true}});
@@ -545,6 +524,43 @@
     // Width and font compensation preserve the printed proportions.
     work.pageSetup.printArea='A1:G'+(workPages.length*26);
     labels.pageSetup.printArea='A1:M'+(labelPages.length*32);
+    return workPages.length;
+  }
+  async function exportWorkbook() {
+    const X=await excel(), w=new X.Workbook();
+    // Keep reference data together in one non-printing worksheet.
+    const section=()=>({rows:[],addRow(values){this.rows.push(values)}});
+    const summary=section(), detail=section(), checks=section(), info=section();
+    summary.addRow(['동','계단','표시면','발주 수량','상세 수량','정박스','잔량 EA','총 박스','포장 수량','차이','비고']);
+    checks.addRow(['범위 / 원본','표시면','발주 기준','상세 수량','포장 수량','차이','근거','원본 위치']);
+    const grouped=new Map();
+    for(const r of state.rows){const k=JSON.stringify([r.building,r.stairs,r.direction]);grouped.set(k,(grouped.get(k)||0)+r.qty)}
+    for(const [k,q] of grouped) {
+      const [building,stairs,direction]=JSON.parse(k), bs=boxes.filter(b=>b.building===building&&b.stairs===stairs&&b.direction===direction);
+      const packed=bs.reduce((n,b)=>n+b.qty,0);
+      const source=(baseState.controls||[]).filter(c=>c.building===building&&c.stairs===stairs&&c.direction===direction);
+      const allocated=(baseState.allocations||[]).some(r=>r.building===building&&r.direction===direction&&(r.stairs===stairs||api.allocationStairs(r).includes(stairs)));
+      const ordered=allocated?q:source.length&&source.every(c=>c.declared!==null)?source.reduce((n,c)=>n+c.declared,0):null;
+      summary.addRow([building,stairs,direction,ordered,q,Math.floor(q/20),q%20,bs.length,packed,packed-q,
+        allocated?'확인된 원본 묶음 / 계단 배분':ordered===null?'계단별 발주 합계 미기재':'']);
+      checks.addRow([building+' / '+stairs,direction,ordered,q,packed,ordered===null?null:packed-ordered,
+        allocated?'확인된 원본 묶음 / 계단 배분':'원본 시트 합계',source.map(c=>c.where).join(', ')]);
+    }
+    const total=state.rows.reduce((n,r)=>n+r.qty,0), packed=boxes.reduce((n,b)=>n+b.qty,0);
+    for(const c of lastAudit.checks.filter(c=>c.scope==='전체 발주 대조')){
+      const p=boxes.filter(b=>b.direction===c.direction).reduce((n,b)=>n+b.qty,0);
+      checks.addRow([c.scope,c.direction,c.ordered,c.actual,p,p-c.ordered,c.source,c.where]);
+    }
+    const orderTotal=lastAudit.checks.filter(c=>c.scope==='전체 발주 대조').reduce((n,c)=>n+c.ordered,0);
+    checks.addRow(['전체 합계','',orderTotal,total,packed,packed-orderTotal,'발주 / 상세 / 포장 대조','']);
+    summary.addRow(['합계','','',orderTotal,total,boxes.filter(b=>b.qty===20).length,
+      boxes.filter(b=>b.qty<20).reduce((n,b)=>n+b.qty,0),boxes.length,packed,packed-orderTotal,'']);
+    detail.addRow(['박스번호','동','계단','표시면','좌측 층수','우측 층수','수량','원본 시트','원본 행','원본 열']);
+    for(const b of boxes)for(const r of b.lines)detail.addRow([b.id,b.building,b.stairs,b.direction,r.left,r.right,r.qty,r.sheet,r.row,r.col]);
+    info.addRow(['동 / 원본 시트','현장명','담당자','연락처','납품 수량 EA','납기요청일','배송지주소','비고']);
+    for(const m of state.meta)info.addRow([m.sheet,m.site,m.contact,m.phone,
+      state.rows.filter(r=>r.sheet===m.sheet).reduce((n,r)=>n+r.qty,0),m.due,m.address,m.note]);
+    const workPageCount=addBoxWorksheets(w,currentContext());
     const reference=w.addWorksheet('납품·수량 검증');
     reference.columns=[32,36,20,20,20,20,32,46,20,38].map(width=>({width}));
     const band=cell=>{cell.font={name:'맑은 고딕',bold:true,color:{argb:'FFFFFFFF'}};
@@ -558,7 +574,7 @@
       }
       reference.addRow([]);
     }
-    return await setWorkPrintAreas(await w.xlsx.writeBuffer(),workPages.length);
+    return await setWorkPrintAreas(await w.xlsx.writeBuffer(),workPageCount);
   }
   function siteFor(b){const m=state.meta.find(m=>m.sheet===b.lines[0].sheet);return m?.siteDisplay||m?.site||''}
   const exportFolderName='계벽소표시면작업지시서포장';
@@ -606,7 +622,9 @@
     return new Promise((resolve,reject)=>canvas.toBlob(
       b=>b?resolve(b):reject(Error('PDF 페이지 이미지를 만들지 못했습니다.')),'image/jpeg',0.96));
   }
-  async function workPdf(){
+  async function workPdf(ctx=currentContext()){
+    const {boxes,state}=ctx,siteFor=ctx.siteFor;
+    const color=b=>colorFor(b,state),printPages=k=>pagesFor(k,boxes,siteFor);
     const pages=printPages('work').map(page=>page.map(b=>({
       id:b.id,building:b.building,stairs:b.stairs,direction:b.direction,qty:b.qty,
       site:siteFor(b),shade:'#'+color(b.building),lines:b.lines.map(l=>({...l}))
@@ -702,7 +720,9 @@
     }catch(e){status(e.name==='AbortError'?'폴더 선택을 취소했습니다.':'PDF 저장 실패 · '+e.message)}
     finally{button.disabled=!readyToGenerate||!boxes.length}
   }
-  function print(kind) {
+  function print(kind,ctx=currentContext()) {
+    const {boxes,state}=ctx,siteFor=ctx.siteFor;
+    const color=b=>colorFor(b,state),printPages=k=>pagesFor(k,boxes,siteFor);
     const frame=make('iframe');frame.style.cssText='position:fixed;width:1px;height:1px;left:-10000px;border:0';document.body.append(frame);
     const doc=frame.contentDocument;doc.open();doc.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"></head><body></body></html>');doc.close();
     const style=doc.createElement('style');
@@ -759,6 +779,22 @@
     }
     frame.contentWindow.focus();frame.contentWindow.print();setTimeout(()=>frame.remove(),60000);
   }
+  window.gfsPackingOutput={
+    async excel(record){
+      const ctx=savedContext(record),X=await excel(),w=new X.Workbook();
+      const count=addBoxWorksheets(w,ctx);
+      const sheet=w.addWorksheet('등록 정보');
+      sheet.columns=[22,55].map(width=>({width}));
+      for(const row of [['현장명',record.site],['납기일',record.due],['담당자',record.contact],['연락처',record.phone],['총 수량 EA',record.total],['박스 수',ctx.boxes.length],['표시면 입고일',record.receivedDate||'미입력'],['유도등반 제작일',record.productionDate||'미정'],['저장 내역 버전',record.revision]])sheet.addRow(row);
+      const buffer=await setWorkPrintAreas(await w.xlsx.writeBuffer(),count);
+      download(buffer,'계단표시면_작업지시서_'+record.id+'_v'+record.revision+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    },
+    async pdf(record){
+      const blob=await workPdf(savedContext(record)),url=URL.createObjectURL(blob),a=make('a');
+      a.href=url;a.download='계단표시면_작업지시서_'+record.id+'_v'+record.revision+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+    },
+    print(record,kind='work'){print(kind==='label'?'label':'work',savedContext(record))}
+  };
   if($('fpPdfWork'))$('fpPdfWork').onclick=saveWorkPdf;
   $('fpPrintWork').onclick=()=>{if(readyToGenerate)print('work')};$('fpPrintLabel').onclick=()=>{if(readyToGenerate)print('label')};
 })();
