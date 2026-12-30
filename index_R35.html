@@ -6530,9 +6530,10 @@ let attempts=0;const start=()=>{if(r38Cloud()){load();return;}if(++attempts<30)s
 .gfs-sidebar-link .module-copy{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
 .gfs-sidebar-link .module-copy strong{font-size:13px;line-height:1.25;font-weight:700;word-break:keep-all;overflow-wrap:anywhere}
 .gfs-sidebar-link .module-copy small{font-size:11px;line-height:1.2;color:#64748b;word-break:keep-all;overflow-wrap:anywhere}
-.gfs-sidebar-link .gfs-sidebar-check{display:none;margin-left:auto;color:var(--accent);font-weight:800}
+.gfs-sidebar-link .gfs-sidebar-check{display:inline-block;visibility:hidden;flex:0 0 16px;width:16px;margin-left:0;text-align:center;color:var(--accent);font-weight:800}
 .gfs-sidebar-link.is-current{background:var(--tint);border-color:color-mix(in srgb,var(--accent) 35%,white);color:var(--accent)}
-.gfs-sidebar-link.is-current .gfs-sidebar-check{display:inline}
+.gfs-sidebar-link.is-current .gfs-sidebar-check{visibility:visible}
+.gfs-sidebar-collapsed .gfs-sidebar-link .gfs-sidebar-check{display:none}
 .gfs-sidebar-link[data-module-key="packing"].is-current,
 .gfs-sidebar-link[data-module-key="packing"].is-current:hover{background:#e8f7f1;border-color:#9bcbbd;color:#173653}
 .gfs-sidebar-link[data-module-key="packing"].is-current .module-icon{background:transparent;color:#047857}
