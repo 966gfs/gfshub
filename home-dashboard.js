@@ -124,6 +124,7 @@
         node.prepend(planHeader);
         const calendar=window.gfsIssueCalendar;
         const calendarAvailable=!$('tabIssueCalendarBtn').hidden;
+        const packing=window.gfsPackingRecords?.homePlan?.()||[];
         const grid=el('div','','gd-days');
         node.append(grid);
         for (const [i,label] of ['월','화','수','목','금'].entries()) {
@@ -134,13 +135,14 @@
             grid.append(column);
             const items=feed?.entries?.filter(item=>item.date===date)??[];
             const notes=feed?.notes?.filter(item=>item.date===date).map(item=>item.text)??[];
+            const packingItems=packing.filter(item=>item.date===date);
             const replacementItems=dataState.replace==='ready'?replacements.filter(item=>{if(item.received===true)return false;const due=Date.parse(String(item.dueDate||'').slice(0,10)+'T00:00:00');return Number.isFinite(due)&&monday(iso(due))===selected+i*day;}).sort((a,b)=>String(a.dueDate).localeCompare(String(b.dueDate))):[];
             let message='';
             if (!calendarAvailable || !feed) message='연동 대상 기간 아님';
             else if (feed.failed) message='조회 실패';
             else if (!feed.entries) message='조회 중';
             else if (!items.length&&!notes.length) message='등록된 일정 없음';
-            if (message) column.append(el('p',message,'gd-empty'));
+            if (message && !packingItems.length) column.append(el('p',message,'gd-empty'));
             else {
                 if(notes.length)column.append(el('p',notes.join(' · '),'gd-plan-note gd-empty'));
                 if(!items.length&&!notes.length)column.append(el('p','등록된 일정 없음','gd-empty'));
@@ -150,6 +152,15 @@
                     card.append(el('strong',item.name),el('small',' · '+item.quantityLabel+' · '+(item.done?'✓ 제작 완료':'제작 예정')));
                     column.append(card);
                 }
+            }
+            for(const item of packingItems){
+                const card=button('',()=>window.gfsPackingRecords?.showRecord(item.id),'gd-plan-item gd-packing-item');
+                card.title=item.site+' · '+item.qty.toLocaleString('ko-KR')+' EA · 작업지시서 보기';
+                const first=el('span','','gd-packing-first');
+                first.append(el('span','계단표시면','gd-packing-badge'),el('strong',item.site,'gd-packing-site'));
+                const due=/^\d{4}-\d{2}-\d{2}$/.test(String(item.due||''))?item.due.slice(5).replace('-','.'):item.due||'미정';
+                const detail=el('small',item.qty.toLocaleString('ko-KR')+' EA · 납기 '+due+(item.boxes?' · '+item.boxes+'박스':''),'gd-packing-detail');
+                card.append(first,detail);column.append(card);
             }
             for(const item of replacementItems){
                 const card=el('div','','gd-plan-item gd-replacement-item');
