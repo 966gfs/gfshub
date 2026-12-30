@@ -68,6 +68,11 @@
     if(d.getUTCFullYear()!==y||d.getUTCMonth()!==month-1||d.getUTCDate()!==day)return s;
     return d.toISOString().slice(0,10);
   };
+  const validDue = v => {
+    const s=clean(v);
+    return s==='긴급' || (/^\d{4}-\d{2}-\d{2}$/.test(s) && normalizeDate(s)===s &&
+      (()=>{const d=new Date(s+'T00:00:00Z');return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===s})());
+  };
   // Read the contents of sheets, regardless of their names. Merged cells are
   // visited only at their master so headings are not counted more than once.
   function readTemplate(book) {
@@ -131,11 +136,13 @@
     }
     // A total/overall sheet often repeats the detail sheets.
     const summaryName=n=>/^(?:합계|총괄|전체|취합|메인|메인발주서|발주서|summary)$|\((?:합계|총괄|전체|취합|summary)\)\s*$/i.test(n.trim().replace(/\s+/g,''));
-    const detail=candidates.filter(x=>!summaryName(x.s.name));
+    const isMainName=n=>/^(?:메인(?:발주서)?|총괄)(?:$|[ _-].+)|^.+[ _-](?:메인(?:발주서)?|총괄)$/i.test(n.trim());
+    const isSummary=n=>summaryName(n)||isMainName(n);
+    const detail=candidates.filter(x=>!isSummary(x.s.name));
     const selected=detail.length?detail:candidates;
     // Read the independent overall sheet without adding its rows to packing.
     const references=[];
-    if(detail.length)for(const {s,g,headers,flat} of candidates.filter(x=>summaryName(x.s.name))){
+    if(detail.length)for(const {s,g,headers,flat} of candidates.filter(x=>isSummary(x.s.name))){
       for(const {r:hr,c:hc,d} of headers){
         const next=headers.find(h=>h.r===hr&&h.c>hc);
         const end=next?next.c-1:hc+8;
@@ -182,7 +189,7 @@
     for(const {s,g} of sheets){
       if(candidates.some(x=>x.s===s))continue;
       const vals=[...g.values()].flatMap(cells=>[...cells.values()]);
-      if(summaryName(s.name)){
+      if(isSummary(s.name)){
         if(vals.some(floor)||vals.some(v=>directions.includes(norm(v))))
           issues.push({where:s.name,message:'총괄 시트의 수량 표를 식별하지 못했습니다. 총괄과 상세 대조를 위해 양식을 확인하세요.'});
         continue;
@@ -320,9 +327,9 @@
       throw Error('시트에서 방향별 층수·수량 표를 찾지 못했습니다. 아래 열 연결에서 표를 지정하세요. 확인한 시트: '+book.worksheets.map(s=>s.name).join(', '));
     }
     // The main order may contain only the delivery header, without a floor table.
-    const mainHeader=sheets.find(x=>/^(?:메인(?:발주서)?|발주서)$/i.test(x.s.name.replace(/\s+/g,'')));
-    const overall=mainHeader||candidates.find(x=>summaryName(x.s.name))
-      ||sheets.find(x=>summaryName(x.s.name));
+    const mainHeader=sheets.find(x=>/^(?:메인(?:발주서)?|발주서)$/i.test(x.s.name.replace(/\s+/g,'')))||sheets.find(x=>isMainName(x.s.name));
+    const overall=mainHeader||candidates.find(x=>isSummary(x.s.name))
+      ||sheets.find(x=>isSummary(x.s.name));
     const summaryMeta=overall?metadata(overall.s,overall.g):null;
     if(summaryMeta)for(const m of meta)for(const k of ['site','address','contact','phone','order','due'])if(!m[k])m[k]=summaryMeta[k];
     const confirmedMeta=readConfirmedInfo(book);
@@ -333,7 +340,7 @@
     }).filter(Boolean))].sort((a,b)=>b.length-a.length);
     function siteKey(m){
       let t=norm(m.site);
-      if(summaryName(m.sheet)){
+      if(isSummary(m.sheet)){
         for(const ending of ['_취합','_전체','(취합)','(전체)']){
           if(t.endsWith(ending)&&t.length>ending.length){t=t.slice(0,-ending.length);break}
         }
@@ -564,6 +571,6 @@
     return {rows,issues,meta:[{...meta,sheet:sheet.name}],controls:[],mapped:true,
       allocations:rows.filter(r=>/\d+[·ㆍ,]\d+/.test(r.stairs))};
   }
-  root.GfsFaceplatePacking={readTemplate,readMapped,pack,verify,audit,normalizeDate,applyAllocations,allocationKey,allocationStairs,allocationFingerprint,sourceFingerprint,readConfirmedTotals,readConfirmedInfo,readSavedAllocations};
+  root.GfsFaceplatePacking={readTemplate,readMapped,pack,verify,audit,normalizeDate,validDue,applyAllocations,allocationKey,allocationStairs,allocationFingerprint,sourceFingerprint,readConfirmedTotals,readConfirmedInfo,readSavedAllocations};
   if(typeof module!=='undefined'&&module.exports)module.exports=root.GfsFaceplatePacking;
 })(typeof window!=='undefined'?window:globalThis);
