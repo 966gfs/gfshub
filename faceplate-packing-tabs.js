@@ -104,6 +104,15 @@
     #viewPacking .fp-workspace .fp-title{margin:0 0 8px}
     #viewPacking .fp-workspace .fp-help{margin:5px 0}
    }
+   @media screen and (min-width:1001px){
+    @container (min-width:961px){
+     #viewPacking .fp-split-layout{align-items:stretch}
+     /* The workspace determines the row height; history scrolls within it. */
+     #viewPacking .fp-record-panel{contain:size;position:static;align-self:stretch;min-height:0;max-height:none;box-sizing:border-box;overflow:hidden}
+     #viewPacking .fp-record-panel .fp-records{min-height:0;flex:1 1 0}
+     #viewPacking .fp-record-panel #fpRecordList{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior-y:auto}
+    }
+   }
    .fp-detail-dialog{border:1px solid #c4d4e1;border-radius:14px;width:min(680px,92vw);max-height:80vh;overflow:auto;padding:20px;color:#183653;background:white}
    .fp-detail-dialog::backdrop{background:#142c4355}
   `;document.head.append(style);
