@@ -6,11 +6,19 @@
   const nav=shell.querySelector('.fp-steps'), cards=[...shell.querySelectorAll(':scope > .fp-card')];
   const records=shell.querySelector('.fp-records');
   if(!nav||cards.length!==4||!records)return;
-  const recordPanel=document.createElement('div');recordPanel.className='fp-card';
-  cards[2].after(recordPanel);recordPanel.append(records);
-  // Keep the four steps as sibling cards in their reading order.
-  const workspace=document.createElement('div');cards[0].before(workspace);
-  workspace.append(cards[0],cards[2],cards[1],cards[3]);workspace.after(recordPanel);
+  const layout=document.createElement('div');layout.className='fp-split-layout';
+  cards[0].before(layout);
+  const workspace=document.createElement('section');workspace.className='fp-split-pane fp-workspace';workspace.id='fpPanel0';
+  const recordPanel=document.createElement('section');recordPanel.className='fp-split-pane fp-record-panel';recordPanel.id='fpPanel1';
+  function paneHeading(label,tag){
+   const head=document.createElement('header');head.className='fp-pane-heading';
+   const title=document.createElement('h3');title.textContent=label;
+   const badge=document.createElement('span');badge.textContent=tag;
+   head.append(title,badge);return head;
+  }
+  workspace.append(paneHeading('엑셀 등록·납품 정보','현재 작업'),cards[0],cards[2],cards[1],cards[3]);
+  recordPanel.append(paneHeading('작업지시서 내역','공동 내역'),records);
+  layout.append(workspace,recordPanel);
   function title(card,number,label){
    const h=card.querySelector(':scope > .fp-title'),num=h?.querySelector('.fp-num');
    if(!h||!num)return;num.textContent=number;
@@ -21,17 +29,14 @@
   title(cards[2],'02','납품 정보 확인');
   title(cards[1],'03','원본·수량 확인');
   title(cards[3],'04','저장 및 인쇄');
-  const panels=[workspace,recordPanel];
-  const names=['엑셀 등록·납품 정보','작업지시서 내역'];
-  nav.replaceChildren();nav.setAttribute('aria-label','계단표시면 메뉴');
-  const buttons=names.map((name,i)=>{
-   const b=document.createElement('button');b.type='button';b.textContent=name;b.id='fpTab'+i;
-   b.setAttribute('aria-controls','fpPanel'+i);nav.append(b);return b;
+  // Existing output and registration links use these navigation IDs.
+  // Keep them available for scrolling while both panels remain visible.
+  nav.replaceChildren();nav.hidden=true;
+  [workspace,recordPanel].forEach((pane,i)=>{
+   const b=document.createElement('button');b.type='button';b.id='fpTab'+i;
+   b.textContent=i?'작업지시서 내역':'엑셀 등록·납품 정보';
+   b.onclick=()=>pane.scrollIntoView({behavior:'smooth',block:'start'});nav.append(b);
   });
-  function select(i){
-   panels.forEach((p,n)=>{p.hidden=n!==i;buttons[n].setAttribute('aria-pressed',String(n===i))});
-  }
-  panels.forEach((p,i)=>{p.id='fpPanel'+i;buttons[i].onclick=()=>select(i)});
   const style=document.createElement('style');style.textContent=`
    .fp-shell .fp-steps{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
    .fp-shell .fp-steps button{border:1px solid #c4d4e1;border-radius:8px;background:#fff;color:#24486a;padding:8px 14px;font-weight:600;font-size:14px}
@@ -46,6 +51,25 @@
    .fp-shell .fp-card{margin:0 0 12px}
    .fp-shell .fp-record-card{font-size:14px;line-height:1.5}
    .fp-shell .fp-card{padding:16px 20px;margin-bottom:0}
+   @media screen{
+    #viewPacking .fp-shell{max-width:none;container-type:inline-size}
+    #viewPacking .fp-steps[hidden]{display:none!important}
+    #viewPacking .fp-split-layout{display:grid;grid-template-columns:minmax(0,55fr) minmax(0,45fr);align-items:start;gap:16px;margin-top:14px}
+    #viewPacking .fp-split-pane{min-width:0;background:#fff;border:1px solid #cbd5e1;border-radius:15px;padding:16px;scroll-margin-top:12px}
+    #viewPacking .fp-pane-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #dbe5ec;padding-bottom:12px;margin-bottom:12px}
+    #viewPacking .fp-pane-heading h3{font-size:21px;font-weight:700;margin:0;color:#183653}
+    #viewPacking .fp-pane-heading span{font-size:12px;font-weight:700;background:#e5f1eb;color:#226549;padding:4px 10px;border-radius:20px;white-space:nowrap}
+    #viewPacking .fp-workspace .fp-card{margin:0 0 10px;padding:14px 16px;min-width:0;box-shadow:none;background:#fbfcfd}
+    #viewPacking .fp-workspace .fp-card:last-child{margin-bottom:0}
+    #viewPacking .fp-record-panel .fp-records{min-width:0}
+    #viewPacking #fpStatus[data-state=ok]{display:block;width:fit-content;max-width:100%;padding:6px 10px;overflow-wrap:anywhere}
+    @container (max-width: 960px){
+      #viewPacking .fp-split-layout{grid-template-columns:minmax(0,1fr)}
+    }
+   }
+   @media screen and (max-width:1000px){
+    #viewPacking .fp-split-layout{grid-template-columns:minmax(0,1fr)}
+   }
    .fp-detail-dialog{border:1px solid #c4d4e1;border-radius:14px;width:min(680px,92vw);max-height:80vh;overflow:auto;padding:20px;color:#183653;background:white}
    .fp-detail-dialog::backdrop{background:#142c4355}
   `;document.head.append(style);
@@ -60,7 +84,6 @@
    e.preventDefault();const marker=document.createComment('detail');detail.before(marker);
    moved={detail,marker};dialog.append(detail);detail.open=true;dialog.showModal();
   });
-  select(0);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
