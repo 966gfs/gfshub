@@ -2,7 +2,7 @@
   'use strict';
   const $=id=>document.getElementById(id), api=window.GfsFaceplatePacking;
   if(!api||!$('fpFile'))return;
-  let book=null, baseState=null, state=null, boxes=[], loading=false, readyToGenerate=false, lastAudit=null;
+  let activeFilename='', book=null, baseState=null, state=null, boxes=[], loading=false, readyToGenerate=false, lastAudit=null;
   let manualTotals={}, allocations={}, allocationDraft={}, confirmedInfo={}, sourceChanged=false, conflictUndo=[];
   const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
   const status=msg=>{const el=$('fpStatus');el.textContent=msg;el.dataset.state=msg.startsWith('검증 완료')?'ok':msg.includes('실패')||msg.includes('중단')?'error':'pending'};
@@ -137,7 +137,7 @@
       apply.onclick=()=>{
         const v=input.value.trim();if(!v){alert(label+'을 입력하세요.');return}
         const normalized=field==='due'?api.normalizeDate(v):v;
-        if(field==='due'&&!/^\d{4}-\d{2}-\d{2}$/.test(normalized)&&normalized!=='긴급'){
+        if(field==='due'&&!api.validDue(normalized)){
           alert('유효한 날짜 또는 긴급을 입력하세요.');return
         }
         confirmedInfo[field]=normalized;sourceChanged=true;render();
@@ -245,9 +245,11 @@
     invalidate();
     const allocated=api.applyAllocations(baseState,allocations);
     state={...allocated.state,meta:allocated.state.meta.map(m=>({...m,
-      site:m.site||confirmedInfo.site||'',due:m.due||confirmedInfo.due||''}))};lastAudit=api.audit(baseState,manualTotals);
+      site:m.site||confirmedInfo.site||'',due:api.normalizeDate(m.due||confirmedInfo.due||'')}))};lastAudit=api.audit(baseState,manualTotals);
     showIssues();
     const panel=auditPanel();showConflictBatch(panel);showReconciliation(panel,lastAudit,allocated);showAuditControls(panel,lastAudit,allocated.missing);
+    const invalidDue=state.meta.some(m=>m.due&&!api.validDue(api.normalizeDate(m.due)));
+    if(invalidDue){status('납기요청일 확인 필요 · 실제 달력 날짜 또는 긴급을 입력한 원본을 확인하세요.');return}
     if(baseState.issues.length||lastAudit.issues.length||lastAudit.missing.length||allocated.missing.length||baseState.conflicts?.length||state.meta.some(m=>!m.site||!m.due)){
       status('확인 필요 · 아래 원본 정보와 수량 대조를 확인하세요.');return;
     }
@@ -277,12 +279,19 @@
           if(!window.gfsPackingRecords){status('작업지시서 등록 기능을 불러오지 못했습니다. 새로고침 후 다시 시도하세요.');return}
           button.disabled=true;
           try{
-            await window.gfsPackingRecords.register({site:m.deliverySite||m.siteDisplay||m.site,due:m.due,contact:m.contact,phone:m.phone,
-              filename:$('fpFile').files?.[0]?.name||'',boxes:selected.map(b=>({...b,siteLabel:siteFor(b)}))});
-          }catch(err){status('작업지시서 등록 실패 · '+err.message)}
-          finally{button.disabled=false}
+            const result=await window.gfsPackingRecords.register({site:m.deliverySite||m.siteDisplay||m.site,due:m.due,contact:m.contact,phone:m.phone,
+              filename:activeFilename,boxes:selected.map(b=>({...b,siteLabel:siteFor(b)}))});
+            const saved=result?.status==='saved', archived=result?.status==='archived';
+            feedback.textContent=saved?'등록 완료 · 작업지시서 내역에 저장했습니다.':archived?'삭제 목록에 같은 내역이 있습니다. 내역에서 복구할 수 있습니다.':'같은 작업지시서가 이미 등록되어 있습니다.';
+            feedback.style.color=saved?'#21603b':'#79500b';
+            view.hidden=false;
+            button.textContent=saved?'등록 완료':'중복 등록 확인';
+          }catch(err){feedback.textContent='등록 실패 · '+err.message;feedback.style.color='#a63522';button.disabled=false}
         });
-        card.append(button);$('fpDelivery').append(card);
+        const feedback=make('span');feedback.setAttribute('role','status');
+        const view=make('button','작업지시서 내역 보기');view.type='button';view.hidden=true;
+        view.onclick=()=>{$('fpTab1')?.click()};
+        card.append(button,feedback,view);$('fpDelivery').append(card);
       }
       const total=boxes.reduce((n,b)=>n+b.qty,0);
       readyToGenerate=true;
@@ -292,15 +301,15 @@
   }
   $('fpFile').addEventListener('change',async e=>{
     const f=e.target.files[0];if(!f||loading)return;
-    loading=true;invalidate();book=null;baseState=null;state=null;manualTotals={};allocations={};allocationDraft={};confirmedInfo={};sourceChanged=false;conflictUndo=[];$('fpMapping').hidden=true;status('엑셀 읽는 중...');
+    loading=true;e.target.disabled=true;activeFilename='';invalidate();book=null;baseState=null;state=null;manualTotals={};allocations={};allocationDraft={};confirmedInfo={};sourceChanged=false;conflictUndo=[];$('fpMapping').hidden=true;status('엑셀 읽는 중...');
     try{
       if(!/\.xlsx$/i.test(f.name))throw Error('현재 .xlsx 파일을 지원합니다.');
       const X=await excel();const w=new X.Workbook();await w.xlsx.load(await f.arrayBuffer());
-      book=w;
+      book=w;activeFilename=f.name;
       confirmedInfo=api.readConfirmedInfo(w);
       try{baseState=api.readTemplate(w);allocations={...baseState.savedAllocations};manualTotals=api.readConfirmedTotals(w,baseState.rows);render()}catch(err){status(err.message+' 다른 양식의 열 연결을 이용하세요.');setupMapping()}
-    }catch(err){status('읽기 실패: '+err.message)}
-    finally{loading=false}
+    }catch(err){book=null;baseState=null;state=null;activeFilename='';e.target.value='';invalidate();status('읽기 실패: '+err.message)}
+    finally{loading=false;e.target.disabled=false}
   });
     const mappingFields={building:'동 (선택)',stairs:'계단 (선택)',direction:'표시면',left:'좌측 층수',right:'우측 층수',qty:'수량'};
   function setupMapping(){
@@ -432,7 +441,12 @@
   function savedContext(record){
     if(!record||!Array.isArray(record.boxes)||!record.boxes.length)throw Error('저장된 박스 내역이 없습니다.');
     const boxes=record.boxes.map(b=>({...b,lines:(b.lines||[]).map(l=>({...l}))}));
-    if(boxes.some(b=>!b.id||!b.building||!['좌상우하','좌하우상'].includes(b.direction)||!Number.isSafeInteger(b.qty)||b.qty<1||b.qty>20||b.lines.length>20||b.lines.reduce((n,l)=>n+l.qty,0)!==b.qty))
+    if(new Set(boxes.map(b=>b.id)).size!==boxes.length||
+      boxes.some(b=>!b.id||!b.building||!b.stairs||!['좌상우하','좌하우상'].includes(b.direction)||
+        !Number.isSafeInteger(b.qty)||b.qty<1||b.qty>20||b.lines.length>20||
+        b.lines.some(l=>!l.left||!l.right||!Number.isSafeInteger(l.qty)||l.qty<1)||
+        b.lines.reduce((n,l)=>n+l.qty,0)!==b.qty)||
+      !Number.isSafeInteger(record.total)||boxes.reduce((n,b)=>n+b.qty,0)!==record.total)
       throw Error('저장된 박스 수량을 확인해주세요.');
     return {boxes,state:{rows:boxes.map(b=>({building:b.building}))},siteFor:b=>b.siteLabel||record.site||''};
   }
