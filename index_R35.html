@@ -1060,8 +1060,34 @@ html body:not(.gfs-layout-admin) :is(details.r15-settings,button[onclick*="openS
 <style>
 #viewPacking .fp-records{border-top:1px solid #d4dfe9;margin-top:14px;padding-top:12px}
 #viewPacking .fp-records h4{font-size:16px;font-weight:700}
-#viewPacking .fp-record-card{border:1px solid #d4dfe9;border-radius:10px;padding:12px;margin:8px 0;background:#f8fafc}
-#viewPacking .fp-record-card small{display:block;color:#52677b;margin:4px 0}
+#viewPacking .fp-record-card{border:1px solid #cbd9e5;border-radius:12px;padding:16px;margin:10px 0;background:#fff}
+#viewPacking .fp-record-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;overflow-wrap:anywhere}
+#viewPacking .fp-record-heading strong{font-size:17px;line-height:1.4;color:#183b59}
+#viewPacking .fp-record-badge{font-size:12px;font-weight:700;color:#7d4c35;background:#fff1e7;border-radius:20px;padding:3px 9px}
+#viewPacking .fp-record-facts{display:grid;grid-template-columns:1.15fr 1fr .9fr 1.25fr;gap:8px;margin:0 0 10px}
+#viewPacking .fp-record-fact{min-width:0;background:#f1f5f9;border:1px solid #e0e8f0;border-radius:8px;padding:10px 12px}
+#viewPacking .fp-record-fact dt{font-size:12px;font-weight:600;color:#52677b;margin:0 0 3px}
+#viewPacking .fp-record-fact dd{font-size:16px;font-weight:700;color:#183653;margin:0;line-height:1.35;overflow-wrap:anywhere}
+#viewPacking .fp-record-due{background:#eaf3fb;border-color:#c8deef}
+#viewPacking .fp-record-due dd{color:#164c78}
+#viewPacking .fp-record-schedule{display:flex;flex-wrap:wrap;gap:7px 14px;align-items:center;margin:8px 0 10px}
+#viewPacking .fp-record-schedule-item{display:inline-flex;align-items:center;gap:7px;font-size:13px;border:1px solid #c9dece;background:#edf7ef;color:#285d3b;border-radius:7px;padding:5px 9px}
+#viewPacking .fp-record-schedule-item.is-empty{border-color:#dce3ea;background:#f5f7fa;color:#52677b}
+#viewPacking .fp-record-schedule-label{font-weight:500}
+#viewPacking .fp-record-schedule-value{font-weight:700}
+#viewPacking .fp-record-detail{border-top:1px solid #e1e8ef;padding:9px 0 0}
+#viewPacking .fp-record-detail summary{font-size:14px;color:#24486a}
+#viewPacking .fp-record-meta{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:12px;color:#52677b;margin:8px 0;overflow-wrap:anywhere}
+#viewPacking .fp-record-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+#viewPacking .fp-record-actions button{font-size:13px;padding:7px 11px}
+#viewPacking .fp-record-actions .fp-record-delete{color:#91432f;background:#fff;border-color:#dec9c0}
+#viewPacking .fp-record-empty{padding:14px;color:#52677b;background:#f5f7fa;border-radius:8px}
+@media(max-width:700px){
+  #viewPacking .fp-record-card{padding:12px}
+  #viewPacking .fp-record-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #viewPacking .fp-record-fact{padding:8px}
+  #viewPacking .fp-record-fact dd{font-size:14px}
+}
 #viewPacking .fp-record-box{margin:10px 0;padding:8px;background:white;border-radius:7px}
 #viewPacking .fp-record-box table{border-collapse:collapse;width:100%;max-width:420px;font-size:13px}
 #viewPacking .fp-record-box th,#viewPacking .fp-record-box td{padding:5px;text-align:center;border-bottom:1px solid #dbe4ed}
@@ -8348,6 +8374,6 @@ window.gfsOpenAnnualCalendar=()=>{const d=ensure();if(!d.open)d.showModal()};
 </style>
 <script src="./faceplate-packing.js?v=9"></script>
 <script src="./faceplate-packing-ui.js?v=30"></script>
-<script src="./faceplate-packing-records.js?v=4"></script>
+<script src="./faceplate-packing-records.js?v=5"></script>
 <script src="./faceplate-packing-tabs.js?v=5"></script>
 </body></html>
