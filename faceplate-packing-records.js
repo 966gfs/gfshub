@@ -17,7 +17,7 @@
     const year=m[1].length===2?'20'+m[1]:m[1];
     return year+'.'+m[2].padStart(2,'0')+'.'+m[3].padStart(2,'0');
   }
-  let searchTerm='',sortMode='dueAsc';
+  let searchTerm='',sortMode='dueAsc',ownerMode='all';
   function recordStyles(){
     if($('fpRecordUiStyles'))return;
     const style=el('style');style.id='fpRecordUiStyles';style.textContent=`
@@ -49,8 +49,11 @@
       const option=el('option',label);option.value=value;sort.append(option);
     }
     sort.value=sortMode;sort.addEventListener('change',()=>{sortMode=sort.value;render()});sortLabel.append(sort);
+    const ownerLabel=el('label','작업 범위'),owner=el('select');
+    for(const [value,label] of [['all','전체 작업'],['mine','내 작업']]){const option=el('option',label);option.value=value;owner.append(option)}
+    owner.value=ownerMode;owner.addEventListener('change',()=>{ownerMode=owner.value;render()});ownerLabel.append(owner);
     const count=el('span',null,'fp-record-count');count.id='fpRecordCount';count.setAttribute('aria-live','polite');
-    bar.append(searchLabel,sortLabel,count);root.before(bar);return bar;
+    bar.append(searchLabel,ownerLabel,sortLabel,count);root.before(bar);return bar;
   }
   function dueOrder(value){
     const m=String(value||'').replaceAll('/','-').match(/^([0-9]{4}|[0-9]{2})[-.]([0-9]{1,2})[-.]([0-9]{1,2})/);
@@ -60,9 +63,10 @@
     const root=$('fpRecordList');if(!root)return;
     ensureRecordTools(root);
     root.replaceChildren();
-    const visible=records.filter(r=>String(r.site||'').toLocaleLowerCase('ko-KR').includes(searchTerm));
+    const uid=window.gfsAuditActor?.()?.uid||'';
+    const visible=records.filter(r=>(ownerMode==='all'||!!uid&&r.createdByUid===uid)&&String(r.site||'').toLocaleLowerCase('ko-KR').includes(searchTerm));
     $('fpRecordCount').textContent=visible.length+'건 / 전체 '+records.length+'건';
-    if(!visible.length){root.append(el('p',searchTerm?'검색 결과가 없습니다.':'등록된 작업지시서 내역이 없습니다.','fp-record-empty'));return}
+    if(!visible.length){root.append(el('p',ownerMode==='mine'?'내가 등록한 작업이 없거나 등록자 정보가 없는 이전 내역입니다.':searchTerm?'검색 결과가 없습니다.':'등록된 작업지시서 내역이 없습니다.','fp-record-empty'));return}
     visible.sort((a,b)=>{
       if(sortMode==='recent')return String(b.updatedAt).localeCompare(String(a.updatedAt));
       const x=dueOrder(a.due),y=dueOrder(b.due);
@@ -123,9 +127,12 @@
       const meta=el('div',null,'fp-record-meta');
       const created=new Date(r.createdAt);
       if(!Number.isNaN(created.getTime()))meta.append(el('span','등록 '+created.toLocaleString('ko-KR')));
+      meta.append(el('span','등록자 · '+(r.createdByName||r.actorName||'미기록')));
+      if(r.updatedByName){const d=new Date(r.updatedAt);meta.append(el('span','최종 수정 · '+r.updatedByName+(!Number.isNaN(d.getTime())?' · '+d.toLocaleString('ko-KR'):'')))}
       if(r.filename)meta.append(el('span','원본 파일 · '+r.filename));
       if(meta.childNodes.length)card.append(meta);
       const actions=el('div',null,'fp-record-actions');
+      if(!r.archived){const output=el('button','다시 출력');output.type='button';output.onclick=()=>openOutput(r);actions.append(output)}
       if(!r.archived){
         const schedule=el('button',r.receivedDate&&r.productionDate?'제작일정 수정':'제작일정 입력','fp-record-schedule-action');schedule.type='button';
         schedule.onclick=()=>editRecord(r,'schedule').catch(e=>message(e.message,true));
@@ -174,6 +181,11 @@
   async function persist(record,previous,action){
     if(!window.gfsRequireOperator?.())throw Error('승인된 운영자로 로그인해주세요.');
     if(!loaded)throw Error('내역 조회가 완료된 후 다시 시도해주세요.');
+    const actor=window.gfsAuditActor?.();
+    record={...record,
+      createdByUid:previous?(previous.createdByUid||''):(actor?.uid||''),
+      createdByName:previous?(previous.createdByName||previous.actorName||'미기록'):(actor?.name||'미기록'),
+      updatedByUid:actor?.uid||'',updatedByName:actor?.name||'미기록'};
     const audit=history(action,record);
     if(cloud()){
       await firestoreDb.runTransaction(async tx=>{
@@ -301,6 +313,40 @@
       finally{busy=false;saving=false;save.disabled=false;cancel.disabled=false;save.textContent='변경사항 저장'}
     };
     dialog.showModal();(fields.site||fields.receivedDate)?.focus();
+  }
+  function openOutput(record){
+    ensureEditStyles();
+    const snapshot=structuredClone(record),dialog=el('dialog',null,'fp-edit-dialog');
+    dialog.setAttribute('aria-label','작업지시서 다시 출력');
+    const head=el('header',null,'fp-edit-head');
+    head.append(el('h3','작업지시서 다시 출력'),el('p',snapshot.site+' · 납기 '+displayDate(snapshot.due)+' · '+snapshot.total+' EA · 버전 '+snapshot.revision));
+    const body=el('div',null,'fp-edit-body');
+    body.append(el('p','선택한 저장 내역으로 출력합니다. 현재 진행 중인 엑셀 작업은 유지됩니다.'));
+    const actions=el('div',null,'fp-record-actions'),error=el('p',null,'fp-edit-error');error.setAttribute('role','alert');
+    let running=false;
+    for(const [label,action] of [
+      ['엑셀 다운로드',()=>window.gfsPackingOutput.excel(snapshot)],
+      ['작업지시서 PDF',()=>window.gfsPackingOutput.pdf(snapshot)],
+      ['작업지시서 인쇄',()=>window.gfsPackingOutput.print(snapshot,'work')],
+      ['박스라벨 인쇄',()=>window.gfsPackingOutput.print(snapshot,'label')]
+    ]){
+      const button=el('button',label);button.type='button';
+      button.onclick=async()=>{
+        if(running)return;
+        const latest=records.find(r=>r.id===snapshot.id);
+        if(!latest||latest.archived||latest.revision!==snapshot.revision){error.textContent='내역이 변경되었습니다. 창을 닫고 최신 내역을 다시 선택해주세요.';return}
+        if(!window.gfsPackingOutput){error.textContent='출력 기능을 불러오지 못했습니다. 새로고침해주세요.';return}
+        running=true;error.textContent='';button.disabled=true;
+        try{await action()}catch(e){error.textContent='출력 실패 · '+e.message}
+        finally{running=false;button.disabled=false}
+      };
+      actions.append(button);
+    }
+    body.append(actions,error);
+    const footer=el('footer',null,'fp-edit-actions'),close=el('button','닫기','fp-edit-cancel');close.type='button';close.onclick=()=>{if(!running)dialog.close()};footer.append(close);
+    dialog.append(head,body,footer);document.body.append(dialog);
+    dialog.addEventListener('cancel',e=>{if(running)e.preventDefault()});
+    dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
   }
   async function setArchived(id,archived){
     if(busy)throw Error('저장 중입니다.');
