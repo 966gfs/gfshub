@@ -34,6 +34,16 @@
       #viewPacking .fp-record-meta{font-size:12px;color:#596d80}
       #viewPacking .fp-steps button[aria-pressed=true]{box-shadow:inset 0 -3px #91b7d3}
       #viewPacking .fp-steps button:focus-visible,#viewPacking .fp-record-actions button:focus-visible{outline:2px solid #3986b6;outline-offset:2px}
+      #viewPacking .fp-inline-facts{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px 14px;margin:9px 0;font-size:14px;color:#34536b}
+      #viewPacking .fp-inline-facts span{white-space:normal;overflow-wrap:anywhere}
+      #viewPacking .fp-inline-facts b{color:#183653}
+      #viewPacking .fp-record-more{margin:0;position:relative;font-size:13px;color:#52677b}
+      #viewPacking .fp-record-more summary{cursor:pointer;border:1px solid #c4d4e1;border-radius:7px;padding:7px 11px;list-style:none;color:#34536b;background:#fff}
+      #viewPacking .fp-record-more summary::-webkit-details-marker{display:none}
+      #viewPacking .fp-record-more[open] summary{background:#e7f1f8}
+      #viewPacking .fp-record-more-body{display:grid;gap:6px;margin-top:7px;padding:9px;border:1px solid #d5e1eb;border-radius:8px;overflow-wrap:anywhere}
+      #viewPacking .fp-record-more-body .fp-record-meta{display:grid;gap:3px;margin:0}
+      #viewPacking .fp-record-action-row{display:flex;align-items:flex-start;flex-wrap:wrap;gap:7px;margin-top:10px}
       @media(max-width:600px){#viewPacking .fp-record-tools label{flex:1 1 100%}#viewPacking .fp-record-tools :is(input,select){width:100%}}
     `;document.head.append(style);
   }
@@ -102,7 +112,6 @@
       const boxes=Array.isArray(r.boxes)?r.boxes:[];
       const card=el('article',null,'fp-record-card');card.dataset.packingId=r.id;
       card.classList.add('fp-selected-record');
-      card.append(el('p','선택한 작업지시서','fp-selected-label'));
       const heading=el('div',null,'fp-record-heading');
       heading.append(el('strong',r.site||'현장명 미입력'));
       if(r.archived)heading.append(el('span','삭제됨','fp-record-state is-archived'));
@@ -112,16 +121,15 @@
         heading.append(state);
       }
       card.append(heading);
-      const facts=el('dl',null,'fp-record-facts');
-      function fact(label,value,cls=''){
-        const item=el('div',null,'fp-record-fact'+(cls?' '+cls:''));
-        item.append(el('dt',label),el('dd',value));facts.append(item);
+      const facts=el('div',null,'fp-inline-facts');
+      function fact(label,value){
+        const item=el('span');item.append(el('span',label+' '),el('b',value));facts.append(item);
       }
-      fact('납기일',displayDate(r.due),'fp-record-due');
+      fact('납기',displayDate(r.due));
       const qty=Number(r.total);
-      fact('총 수량',(Number.isFinite(qty)?qty.toLocaleString('ko-KR'):'—')+' EA');
-      fact('박스 수',boxes.length.toLocaleString('ko-KR')+'박스');
-      fact('담당자',r.contact||'미입력');
+      fact('수량',(Number.isFinite(qty)?qty.toLocaleString('ko-KR'):'—')+' EA');
+      fact('박스',boxes.length.toLocaleString('ko-KR')+'박스');
+      fact('담당',r.contact||'미입력');
       card.append(facts);
       const schedule=el('div',null,'fp-record-schedule');
       function scheduleItem(label,value,empty){
@@ -157,8 +165,7 @@
       meta.append(el('span','등록자 · '+(r.createdByName||r.actorName||'미기록')));
       if(r.updatedByName){const d=new Date(r.updatedAt);meta.append(el('span','최종 수정 · '+r.updatedByName+(!Number.isNaN(d.getTime())?' · '+d.toLocaleString('ko-KR'):'')))}
       if(r.filename)meta.append(el('span','원본 파일 · '+r.filename));
-      if(meta.childNodes.length)card.append(meta);
-      const actions=el('div',null,'fp-record-actions');
+      const actions=el('div',null,'fp-record-actions fp-record-action-row');
       if(!r.archived){const output=el('button','다시 출력');output.type='button';output.onclick=()=>openOutput(r);actions.append(output)}
       if(!r.archived){
         const schedule=el('button',r.receivedDate&&r.productionDate?'제작일정 수정':'제작일정 입력','fp-record-schedule-action');schedule.type='button';
@@ -169,7 +176,12 @@
       const toggle=el('button',r.archived?'삭제 취소':'삭제');toggle.type='button';
       toggle.className='fp-record-delete';
       toggle.onclick=()=>setArchived(r.id,!r.archived).catch(e=>message(e.message,true));
-      actions.append(toggle);card.append(actions);root.append(card);
+      const more=el('details',null,'fp-record-more');
+      const summary=el('summary','⋯ 더보기');more.append(summary);
+      const moreBody=el('div',null,'fp-record-more-body');
+      if(meta.childNodes.length)moreBody.append(meta);
+      moreBody.append(toggle);more.append(moreBody);
+      actions.append(more);card.append(actions);root.append(card);
     }
   }
   async function localLoad(){
@@ -434,4 +446,5 @@
   window.gfsPackingRecords={connect,register,homePlan,showRecord};
   document.addEventListener('DOMContentLoaded',connect);
 })();
+
 
