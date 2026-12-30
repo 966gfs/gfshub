@@ -17,7 +17,7 @@
     const year=m[1].length===2?'20'+m[1]:m[1];
     return year+'.'+m[2].padStart(2,'0')+'.'+m[3].padStart(2,'0');
   }
-  let searchTerm='',sortMode='dueAsc',ownerMode='all',selectedId='',page=0;
+  let searchTerm='',yearFilter='',monthFilter='',selectedId='',page=0;
   const pageSize=10;
   function recordStyles(){
     if($('fpRecordUiStyles'))return;
@@ -55,36 +55,55 @@
     search.type='search';search.placeholder='현장명 입력';search.value=searchTerm;
     search.addEventListener('input',()=>{searchTerm=search.value.trim().toLocaleLowerCase('ko-KR');page=0;render()});
     searchLabel.append(search);
-    const sortLabel=el('label','정렬'),sort=el('select');
-    for(const [value,label] of [['dueAsc','납기일 빠른순'],['dueDesc','납기일 늦은순'],['recent','최근 수정순']]){
-      const option=el('option',label);option.value=value;sort.append(option);
-    }
-    sort.value=sortMode;sort.addEventListener('change',()=>{sortMode=sort.value;page=0;render()});sortLabel.append(sort);
-    const ownerLabel=el('label','작업 범위'),owner=el('select');
-    for(const [value,label] of [['all','전체 작업'],['mine','내 작업']]){const option=el('option',label);option.value=value;owner.append(option)}
-    owner.value=ownerMode;owner.addEventListener('change',()=>{ownerMode=owner.value;page=0;render()});ownerLabel.append(owner);
+    const yearLabel=el('label','등록 연도'),year=el('select');year.id='fpRecordYear';
+    const monthLabel=el('label','등록 월'),month=el('select');month.id='fpRecordMonth';
+    const allMonths=el('option','전체 월');allMonths.value='';month.append(allMonths);
+    for(let m=1;m<=12;m++){const option=el('option',m+'월');option.value=String(m).padStart(2,'0');month.append(option)}
+    month.value=monthFilter;month.addEventListener('change',()=>{monthFilter=month.value;page=0;render()});
+    year.addEventListener('change',()=>{yearFilter=year.value;page=0;render()});
+    yearLabel.append(year);monthLabel.append(month);
     const count=el('span',null,'fp-record-count');count.id='fpRecordCount';count.setAttribute('aria-live','polite');
-    bar.append(searchLabel,ownerLabel,sortLabel,count);root.before(bar);return bar;
+    bar.append(searchLabel,yearLabel,monthLabel,count);root.before(bar);return bar;
   }
-  function dueOrder(value){
-    const m=String(value||'').replaceAll('/','-').match(/^([0-9]{4}|[0-9]{2})[-.]([0-9]{1,2})[-.]([0-9]{1,2})/);
-    return m?Number((m[1].length===2?'20'+m[1]:m[1])+m[2].padStart(2,'0')+m[3].padStart(2,'0')):null;
+  const registrationCalendar=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit'});
+  function registeredParts(value){
+    const d=new Date(value||'');
+    if(Number.isNaN(d.getTime()))return {year:'',month:'',time:0};
+    const parts=Object.fromEntries(registrationCalendar.formatToParts(d).map(p=>[p.type,p.value]));
+    return {year:parts.year,month:parts.month,time:d.getTime()};
+  }
+  function refreshYears(){
+    const year=$('fpRecordYear');if(!year)return;
+    const years=[...new Set(records.map(r=>registeredParts(r.createdAt).year).filter(Boolean))].sort((a,b)=>b.localeCompare(a));
+    if(yearFilter&&!years.includes(yearFilter))years.push(yearFilter);
+    const key=years.join(',');
+    if(year.dataset.years!==key){
+      const all=el('option','전체 연도');all.value='';year.replaceChildren(all);
+      for(const y of years){const o=el('option',y+'년');o.value=y;year.append(o)}
+      year.dataset.years=key;
+    }
+    year.value=yearFilter;
+  }
+  function resetFilters(){
+    searchTerm='';yearFilter='';monthFilter='';page=0;
+    const search=$('fpRecordTools')?.querySelector('input[type=search]');
+    if(search)search.value='';
+    if($('fpRecordYear'))$('fpRecordYear').value='';
+    if($('fpRecordMonth'))$('fpRecordMonth').value='';
   }
   function render(){
     window.gfsHomeDashboard?.queue();
     const root=$('fpRecordList');if(!root)return;
     ensureRecordTools(root);
     root.replaceChildren();
-    const uid=window.gfsAuditActor?.()?.uid||'';
-    const visible=records.filter(r=>(ownerMode==='all'||!!uid&&r.createdByUid===uid)&&String(r.site||'').toLocaleLowerCase('ko-KR').includes(searchTerm));
+    refreshYears();
+    const dated=records.map(r=>({record:r,date:registeredParts(r.createdAt)}));
+    const visible=dated.filter(({record:r,date})=>
+      String(r.site||'').toLocaleLowerCase('ko-KR').includes(searchTerm)&&
+        (!yearFilter||date.year===yearFilter)&&(!monthFilter||date.month===monthFilter)
+    ).sort((a,b)=>b.date.time-a.date.time).map(x=>x.record);
     $('fpRecordCount').textContent=visible.length+'건 / 전체 '+records.length+'건';
-    if(!visible.length){root.append(el('p',ownerMode==='mine'?'내가 등록한 작업이 없거나 등록자 정보가 없는 이전 내역입니다.':searchTerm?'검색 결과가 없습니다.':'등록된 작업지시서 내역이 없습니다.','fp-record-empty'));return}
-    visible.sort((a,b)=>{
-      if(sortMode==='recent')return String(b.updatedAt).localeCompare(String(a.updatedAt));
-      const x=dueOrder(a.due),y=dueOrder(b.due);
-      if(x===null||y===null)return x===y?0:x===null?1:-1;
-      return (sortMode==='dueDesc'?-1:1)*(x-y)||String(b.updatedAt).localeCompare(String(a.updatedAt));
-    });
+    if(!visible.length){root.append(el('p',searchTerm||yearFilter||monthFilter?'조건에 맞는 작업지시서가 없습니다.':'등록된 작업지시서 내역이 없습니다.','fp-record-empty'));return}
     if(!visible.some(r=>r.id===selectedId))selectedId=visible[0].id;
     page=Math.max(0,Math.min(page,Math.ceil(visible.length/pageSize)-1));
     if(selectedId){const selectedIndex=visible.findIndex(r=>r.id===selectedId);if(selectedIndex>=0&&!(selectedIndex>=page*pageSize&&selectedIndex<(page+1)*pageSize))page=Math.floor(selectedIndex/pageSize)}
@@ -281,7 +300,7 @@
         filename:String(payload.filename||''),total,boxes,archived:false,revision:1,
         createdAt:now,updatedAt:now,actorName:actor?.name||'미기록'};
       if(new TextEncoder().encode(JSON.stringify(record)).length>850000)throw Error('내역이 너무 커서 한 번에 저장할 수 없습니다.');
-      await persist(record,null,'등록');message('작업지시서 내역 등록 완료 · '+total+' EA / '+boxes.length+'박스');return {status:'saved',id};
+      await persist(record,null,'등록');resetFilters();selectedId=id;render();message('작업지시서 내역 등록 완료 · '+total+' EA / '+boxes.length+'박스');return {status:'saved',id};
     }finally{busy=false}
   }
   function ensureEditStyles(){
@@ -433,16 +452,14 @@
   function showRecord(id){
     if(!window.gfsAuditActor?.())return;
     window.switchTab?.('packing');$('fpTab1')?.click();
-    searchTerm='';ownerMode='all';selectedId=id;page=0;render();
-    const tools=$('fpRecordTools');
-    if(tools){const input=tools.querySelector('input[type=search]'),select=tools.querySelector('label:nth-child(2) select');
-      if(input)input.value='';if(select)select.value='all';}
+    resetFilters();selectedId=id;render();
     const card=[...document.querySelectorAll('[data-packing-id]')].find(n=>n.dataset.packingId===id);
     card?.scrollIntoView({behavior:'smooth',block:'center'});
   }
   window.gfsPackingRecords={connect,register,homePlan,showRecord};
   document.addEventListener('DOMContentLoaded',connect);
 })();
+
 
 
 
