@@ -17,7 +17,8 @@
     const year=m[1].length===2?'20'+m[1]:m[1];
     return year+'.'+m[2].padStart(2,'0')+'.'+m[3].padStart(2,'0');
   }
-  let searchTerm='',sortMode='dueAsc',ownerMode='all';
+  let searchTerm='',sortMode='dueAsc',ownerMode='all',selectedId='',page=0;
+  const pageSize=10;
   function recordStyles(){
     if($('fpRecordUiStyles'))return;
     const style=el('style');style.id='fpRecordUiStyles';style.textContent=`
@@ -42,16 +43,16 @@
     bar=el('div',null,'fp-record-tools');bar.id='fpRecordTools';
     const searchLabel=el('label','현장명 검색','fp-record-search'),search=el('input');
     search.type='search';search.placeholder='현장명 입력';search.value=searchTerm;
-    search.addEventListener('input',()=>{searchTerm=search.value.trim().toLocaleLowerCase('ko-KR');render()});
+    search.addEventListener('input',()=>{searchTerm=search.value.trim().toLocaleLowerCase('ko-KR');page=0;render()});
     searchLabel.append(search);
     const sortLabel=el('label','정렬'),sort=el('select');
     for(const [value,label] of [['dueAsc','납기일 빠른순'],['dueDesc','납기일 늦은순'],['recent','최근 수정순']]){
       const option=el('option',label);option.value=value;sort.append(option);
     }
-    sort.value=sortMode;sort.addEventListener('change',()=>{sortMode=sort.value;render()});sortLabel.append(sort);
+    sort.value=sortMode;sort.addEventListener('change',()=>{sortMode=sort.value;page=0;render()});sortLabel.append(sort);
     const ownerLabel=el('label','작업 범위'),owner=el('select');
     for(const [value,label] of [['all','전체 작업'],['mine','내 작업']]){const option=el('option',label);option.value=value;owner.append(option)}
-    owner.value=ownerMode;owner.addEventListener('change',()=>{ownerMode=owner.value;render()});ownerLabel.append(owner);
+    owner.value=ownerMode;owner.addEventListener('change',()=>{ownerMode=owner.value;page=0;render()});ownerLabel.append(owner);
     const count=el('span',null,'fp-record-count');count.id='fpRecordCount';count.setAttribute('aria-live','polite');
     bar.append(searchLabel,ownerLabel,sortLabel,count);root.before(bar);return bar;
   }
@@ -74,9 +75,34 @@
       if(x===null||y===null)return x===y?0:x===null?1:-1;
       return (sortMode==='dueDesc'?-1:1)*(x-y)||String(b.updatedAt).localeCompare(String(a.updatedAt));
     });
-    for(const r of visible){
+    if(!visible.some(r=>r.id===selectedId))selectedId=visible[0].id;
+    page=Math.max(0,Math.min(page,Math.ceil(visible.length/pageSize)-1));
+    if(selectedId){const selectedIndex=visible.findIndex(r=>r.id===selectedId);if(selectedIndex>=0&&!(selectedIndex>=page*pageSize&&selectedIndex<(page+1)*pageSize))page=Math.floor(selectedIndex/pageSize)}
+    const picker=el('div',null,'fp-record-picker');
+    picker.setAttribute('aria-label','작업지시서 선택');
+    for(const r of visible.slice(page*pageSize,(page+1)*pageSize)){
+      const b=el('button',null,'fp-record-choice');b.type='button';
+      b.setAttribute('aria-pressed',String(r.id===selectedId));
+      b.append(el('strong',r.site||'현장명 미입력'));
+      const qty=Number(r.total),count=Array.isArray(r.boxes)?r.boxes.length:0;
+      b.append(el('span','납기 '+displayDate(r.due)+' · '+(Number.isFinite(qty)?qty.toLocaleString('ko-KR'):'—')+' EA · '+count+'박스'+(r.archived?' · 삭제됨':'')));
+      b.onclick=()=>{selectedId=r.id;render();const chosen=[...root.querySelectorAll('.fp-record-choice')].find(n=>n.getAttribute('aria-pressed')==='true');chosen?.focus({preventScroll:true})};
+      picker.append(b);
+    }
+    root.append(picker);
+    if(visible.length>pageSize){
+      const paging=el('div',null,'fp-record-pagination');
+      const prev=el('button','이전'),next=el('button','다음');prev.type=next.type='button';
+      prev.disabled=page===0;next.disabled=(page+1)*pageSize>=visible.length;
+      prev.onclick=()=>{page--;selectedId=visible[page*pageSize].id;render()};next.onclick=()=>{page++;selectedId=visible[page*pageSize].id;render()};
+      paging.append(prev,el('span',(page+1)+' / '+Math.ceil(visible.length/pageSize)),next);root.append(paging);
+    }
+    const r=visible.find(item=>item.id===selectedId);
+    {
       const boxes=Array.isArray(r.boxes)?r.boxes:[];
       const card=el('article',null,'fp-record-card');card.dataset.packingId=r.id;
+      card.classList.add('fp-selected-record');
+      card.append(el('p','선택한 작업지시서','fp-selected-label'));
       const heading=el('div',null,'fp-record-heading');
       heading.append(el('strong',r.site||'현장명 미입력'));
       if(r.archived)heading.append(el('span','삭제됨','fp-record-state is-archived'));
@@ -398,7 +424,7 @@
   function showRecord(id){
     if(!window.gfsAuditActor?.())return;
     window.switchTab?.('packing');$('fpTab1')?.click();
-    searchTerm='';ownerMode='all';render();
+    searchTerm='';ownerMode='all';selectedId=id;page=0;render();
     const tools=$('fpRecordTools');
     if(tools){const input=tools.querySelector('input[type=search]'),select=tools.querySelector('label:nth-child(2) select');
       if(input)input.value='';if(select)select.value='all';}
@@ -408,3 +434,4 @@
   window.gfsPackingRecords={connect,register,homePlan,showRecord};
   document.addEventListener('DOMContentLoaded',connect);
 })();
+
