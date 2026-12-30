@@ -6225,7 +6225,7 @@ function syncAdminMenus(){
 }
 function resetAdminMenus(){stopAdminWatch?.();stopAdminWatch=null;stopPendingWatch?.();stopPendingWatch=null;gpPendingBadge(0);verifiedUid='';syncAdminMenus()}
 document.addEventListener('click',e=>{if(e.target.closest?.('details.r15-settings')&&!adminAllowed()){e.preventDefault();e.stopImmediatePropagation()}},true);
-window.gfsLayoutAdmin=adminAllowed;window.gfsAuditActor=()=>allowed()?{name:String(profile.name||'미기록'),uid:auth().currentUser.uid}:null;const nameInput=document.getElementById('gfsAuthName'),remember=document.getElementById('gfsRememberName');try{const saved=localStorage.getItem('gfs_remember_name');if(saved){nameInput.value=saved;remember.checked=true}}catch(_){}remember.onchange=()=>{try{if(!remember.checked)localStorage.removeItem('gfs_remember_name')}catch(_){}};async function nameEmail(name){const n=name.trim().normalize('NFKC').toLowerCase();if(n==='gfs966')return '966gfs@gmail.com';if(n.includes('@'))return n;const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(n));return Array.from(new Uint8Array(digest).slice(0,24),x=>x.toString(16).padStart(2,'0')).join('')+'@gfs-login.invalid'}function open(){m.textContent='';if(!d.open)d.showModal()}b.onclick=async()=>{if(auth().currentUser){if(confirm('로그아웃하시겠습니까? 미저장 변경사항은 먼저 저장해주세요.')){profile=null;resetAdminMenus();await auth().signOut();location.reload()}}else open()};document.getElementById('gfsAuthClose').onclick=()=>{p.value='';updatePasswordCaseHint();d.close()};document.getElementById('gfsShowPass').onclick=e=>{p.type=p.type==='password'?'text':'password';e.target.textContent=p.type==='password'?'비밀번호 표시':'비밀번호 숨기기'};async function verify(u){if(signingUp)return;profile=null;resetAdminMenus();b.textContent='로그인';if(!u)return;try{const snap=await firebase.firestore().collection('gfs_users').doc(u.uid).get({source:'server'});const x=snap.data();if(x?.active!==true||!['admin','editor'].includes(x?.role))throw Error('승인 대기 또는 사용 중지 계정입니다.');if(auth().currentUser?.uid!==u.uid)return;profile=x;verifiedUid=u.uid;syncAdminMenus();if(adminAllowed())gpPendingStart(u.uid);
+window.gfsLayoutAdmin=adminAllowed;window.gfsAuditActor=()=>allowed()?{name:String(profile.name||'미기록'),uid:auth().currentUser.uid}:null;const nameInput=document.getElementById('gfsAuthName'),remember=document.getElementById('gfsRememberName');try{const saved=localStorage.getItem('gfs_remember_name');if(saved){nameInput.value=saved;remember.checked=true}}catch(_){}remember.onchange=()=>{try{if(!remember.checked)localStorage.removeItem('gfs_remember_name')}catch(_){}};async function nameEmail(name){const n=name.trim().normalize('NFKC').toLowerCase();if(n==='gfs966')return '966gfs@gmail.com';if(n.includes('@'))return n;const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(n));return Array.from(new Uint8Array(digest).slice(0,24),x=>x.toString(16).padStart(2,'0')).join('')+'@gfs-login.invalid'}function open(){m.textContent='';if(!d.open)d.showModal()}b.onclick=async()=>{if(auth().currentUser){if(confirm('로그아웃하시겠습니까? 미저장 변경사항은 먼저 저장해주세요.')){profile=null;resetAdminMenus();await auth().signOut();location.reload()}}else open()};document.getElementById('gfsAuthClose').onclick=()=>{p.value='';updatePasswordCaseHint();d.close()};document.getElementById('gfsShowPass').onclick=e=>{p.type=p.type==='password'?'text':'password';e.target.textContent=p.type==='password'?'비밀번호 표시':'비밀번호 숨기기'};async function verify(u){if(signingUp)return;profile=null;resetAdminMenus();b.textContent='로그인';if(!u)return;try{const snap=await firebase.firestore().collection('gfs_users').doc(u.uid).get({source:'server'});const x=snap.data();if(x?.active!==true||!['admin','editor'].includes(x?.role))throw Error('승인 대기 또는 사용 중지 계정입니다.');if(auth().currentUser?.uid!==u.uid)return;profile=x;verifiedUid=u.uid;window.gfsPackingRecords?.connect(true);window.gfsHomeDashboard?.queue();syncAdminMenus();if(adminAllowed())gpPendingStart(u.uid);
 if(adminAllowed())stopAdminWatch=firebase.firestore().collection('gfs_users').doc(u.uid).onSnapshot(doc=>{
  if(verifiedUid!==u.uid||doc.metadata.fromCache)return;const info=doc.data();
  if(info?.active!==true||info?.role!=='admin')resetAdminMenus();
@@ -6853,8 +6853,8 @@ new MutationObserver(attach).observe(document.body,{childList:true,subtree:true}
 #viewShipment .shipment-top3 ol{margin:0;padding-left:22px;font-weight:500;line-height:1.7}
 #viewShipment .shipment-top3 li{overflow-wrap:anywhere}
 </style>
-<link rel="stylesheet" href="./home-dashboard.css?v=20261223-plan-font">
-<script src="./home-dashboard.js?v=20261223-shipment-popup"></script>
+<link rel="stylesheet" href="./home-dashboard.css?v=20261230-packing-two-line">
+<script src="./home-dashboard.js?v=20261230-packing-two-line"></script>
 <style id="gfs-mobile-density-navigation">
 @media screen and (max-width:767px){
  .gfs-mobile-back{display:inline-grid;place-items:center;width:44px;min-width:44px;height:44px;padding:0;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#17385e;font-size:25px;font-weight:700;line-height:1}
@@ -8397,6 +8397,6 @@ window.gfsOpenAnnualCalendar=()=>{const d=ensure();if(!d.open)d.showModal()};
 </style>
 <script src="./faceplate-packing.js?v=9"></script>
 <script src="./faceplate-packing-ui.js?v=32"></script>
-<script src="./faceplate-packing-records.js?v=9"></script>
+<script src="./faceplate-packing-records.js?v=10"></script>
 <script src="./faceplate-packing-tabs.js?v=5"></script>
 </body></html>
