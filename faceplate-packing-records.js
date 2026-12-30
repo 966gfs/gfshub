@@ -60,6 +60,7 @@
     return m?Number((m[1].length===2?'20'+m[1]:m[1])+m[2].padStart(2,'0')+m[3].padStart(2,'0')):null;
   }
   function render(){
+    window.gfsHomeDashboard?.queue();
     const root=$('fpRecordList');if(!root)return;
     ensureRecordTools(root);
     root.replaceChildren();
@@ -75,7 +76,7 @@
     });
     for(const r of visible){
       const boxes=Array.isArray(r.boxes)?r.boxes:[];
-      const card=el('article',null,'fp-record-card');
+      const card=el('article',null,'fp-record-card');card.dataset.packingId=r.id;
       const heading=el('div',null,'fp-record-heading');
       heading.append(el('strong',r.site||'현장명 미입력'));
       if(r.archived)heading.append(el('span','삭제됨','fp-record-state is-archived'));
@@ -150,17 +151,17 @@
     records=rows.filter(x=>x.type===localType).map(x=>({...x}));
     loaded=true;render();message('이 기기에 저장된 내역 · '+records.length+'건');
   }
-  function connect(){
+  function connect(force=false){
     if(!$('fpRecordList'))return;
     if(cloud()){
-      if(mode==='cloud'&&unsubscribe)return;
+      if(mode==='cloud'&&unsubscribe&&!force)return;
       if(unsubscribe)unsubscribe();mode='cloud';loaded=false;records=[];render();
       message('공동 작업지시서 내역 조회 중...');
       unsubscribe=firestoreDb.collection(kind).onSnapshot({includeMetadataChanges:true},snap=>{
         if(snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;
         records=snap.docs.map(d=>({...d.data(),id:d.id}));
         loaded=true;render();message('공동 내역 · '+records.length+'건');
-      },err=>{unsubscribe=null;loaded=false;message('공동 내역 조회 실패 · '+err.message,true)});
+      },err=>{unsubscribe=null;loaded=false;records=[];window.gfsHomeDashboard?.queue();message('공동 내역 조회 실패 · '+err.message,true)});
     }else if(configured()){
       message('서버 연결 후 공동 내역을 조회합니다.');
     }else if(mode!=='local'||!loaded){
@@ -388,6 +389,22 @@
       await persist(next,old,archived?'삭제':'복구');message(archived?'삭제 목록으로 이동했습니다.':'복구했습니다.');
     }finally{busy=false}
   }
-  window.gfsPackingRecords={connect,register};
+  function homePlan(){
+    if(!loaded||!window.gfsAuditActor?.())return [];
+    return records.filter(r=>!r.archived&&/^\d{4}-\d{2}-\d{2}$/.test(String(r.productionDate||''))&&
+      Number.isSafeInteger(r.total)&&r.total>0).map(r=>({id:r.id,site:r.site||'현장명 미입력',
+        date:r.productionDate,qty:r.total,due:r.due,boxes:Array.isArray(r.boxes)?r.boxes.length:0}));
+  }
+  function showRecord(id){
+    if(!window.gfsAuditActor?.())return;
+    window.switchTab?.('packing');$('fpTab1')?.click();
+    searchTerm='';ownerMode='all';render();
+    const tools=$('fpRecordTools');
+    if(tools){const input=tools.querySelector('input[type=search]'),select=tools.querySelector('label:nth-child(2) select');
+      if(input)input.value='';if(select)select.value='all';}
+    const card=[...document.querySelectorAll('[data-packing-id]')].find(n=>n.dataset.packingId===id);
+    card?.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+  window.gfsPackingRecords={connect,register,homePlan,showRecord};
   document.addEventListener('DOMContentLoaded',connect);
 })();
