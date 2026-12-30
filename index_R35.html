@@ -1140,10 +1140,11 @@ html body:not(.gfs-layout-admin) :is(details.r15-settings,button[onclick*="openS
 <p class="fp-help">검증된 현장별 내역을 이 시트에 등록하고 관리합니다.</p><div id="fpDelivery"></div>
 <div class="fp-records"><h4>등록된 작업지시서</h4><p id="fpRecordStatus" role="status" aria-live="polite">내역 조회 중...</p><div id="fpRecordList"></div></div></div>
 <div class="fp-card"><h3 class="fp-title"><span class="fp-num">04</span>작업지시서 및 라벨</h3>
-<p class="fp-help">검증 완료 후 저장과 인쇄가 활성화됩니다. PDF는 인쇄 창에서 PDF로 저장하세요.</p>
+<p class="fp-help">검증 완료 후 저장과 인쇄가 활성화됩니다. PDF 다운로드는 홈페이지 주소 없이 A4 가로 2분할로 저장합니다.</p>
 <div class="fp-actions">
 <button type="button" id="fpExport" disabled>결과 엑셀 저장</button>
 <button type="button" id="fpPrintWork" disabled>작업지시서 인쇄 / PDF</button>
+<button type="button" id="fpPdfWork" disabled>작업지시서 PDF 다운로드</button>
 <button type="button" id="fpPrintLabel" disabled>박스라벨 인쇄 / PDF</button></div>
 <p class="fp-help">엑셀 저장 시 폴더 선택 창에서 바탕화면을 선택하고 쓰기 권한을 허용하세요. 선택한 위치에 계벽소표시면작업지시서포장 폴더가 생성됩니다. Chrome·Edge에서 지원합니다.</p>
 <div id="fpBoxes"></div></div></div>
@@ -8346,7 +8347,7 @@ window.gfsOpenAnnualCalendar=()=>{const d=ensure();if(!d.open)d.showModal()};
 }
 </style>
 <script src="./faceplate-packing.js?v=9"></script>
-<script src="./faceplate-packing-ui.js?v=29"></script>
+<script src="./faceplate-packing-ui.js?v=30"></script>
 <script src="./faceplate-packing-records.js?v=4"></script>
 <script src="./faceplate-packing-tabs.js?v=5"></script>
 </body></html>
