@@ -168,38 +168,83 @@
       await persist(record,null,'등록');message('작업지시서 내역 등록 완료 · '+total+' EA / '+boxes.length+'박스');return true;
     }finally{busy=false}
   }
+  function ensureEditStyles(){
+    if($('fpEditStyles'))return;
+    const style=el('style');style.id='fpEditStyles';
+    style.textContent=`
+      .fp-edit-dialog{box-sizing:border-box;width:min(600px,calc(100vw - 28px));max-width:none;max-height:calc(100dvh - 32px);margin:auto;padding:0;border:1px solid #c6d5e2;border-radius:16px;background:#fff;color:#183653;box-shadow:0 18px 60px #142c4340;font:400 15px/1.45 "Malgun Gothic",system-ui,sans-serif;overflow:auto}
+      .fp-edit-dialog::backdrop{background:#142c4366}
+      .fp-edit-dialog *{box-sizing:border-box}
+      .fp-edit-dialog .fp-edit-head{padding:20px 22px 16px;background:#f0f5fa;border-bottom:1px solid #d8e3ec}
+      .fp-edit-dialog h3,.fp-edit-dialog h4,.fp-edit-dialog p{margin:0}
+      .fp-edit-dialog h3{font-size:21px;font-weight:700;color:#173b58}
+      .fp-edit-dialog .fp-edit-head p{font-size:13px;color:#4b6478;margin-top:5px}
+      .fp-edit-dialog .fp-edit-body{padding:18px 22px;display:grid;gap:18px}
+      .fp-edit-dialog .fp-edit-section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;min-width:0}
+      .fp-edit-dialog h4{grid-column:1/-1;font-size:15px;font-weight:700;color:#20577c;border-bottom:1px solid #e0e8ef;padding-bottom:6px}
+      .fp-edit-dialog .fp-edit-field{display:flex;flex-direction:column;gap:5px;min-width:0;margin:0;font-size:14px;font-weight:600;color:#29485f}
+      .fp-edit-dialog .fp-edit-wide{grid-column:1/-1}
+      .fp-edit-dialog input{width:100%;min-width:0;min-height:42px;border:1px solid #b9cddd;border-radius:8px;padding:8px 10px;background:#fff;color:#183653;font:400 15px/1.4 "Malgun Gothic",system-ui,sans-serif}
+      .fp-edit-dialog input:focus{outline:2px solid #3986b6;outline-offset:1px}
+      .fp-edit-dialog .fp-edit-error{color:#a63522;font-size:14px;overflow-wrap:anywhere}
+      .fp-edit-dialog .fp-edit-error:empty{display:none}
+      .fp-edit-dialog .fp-edit-actions{display:flex;justify-content:flex-end;align-items:center;gap:12px;padding:14px 22px;border-top:1px solid #d8e3ec;background:#f8fafc}
+      .fp-edit-dialog .fp-edit-actions button{min-width:88px;min-height:42px;padding:8px 16px;border:1px solid #b9cddd;border-radius:8px;font:600 15px/1.3 "Malgun Gothic",system-ui,sans-serif;cursor:pointer}
+      .fp-edit-dialog .fp-edit-actions .fp-edit-cancel{background:white;color:#29485f}
+      .fp-edit-dialog .fp-edit-actions .fp-edit-save{background:#20577c;border-color:#20577c;color:white}
+      .fp-edit-dialog .fp-edit-actions button:disabled{opacity:.65;cursor:wait}
+      @media(max-width:480px){.fp-edit-dialog .fp-edit-section{grid-template-columns:minmax(0,1fr)}.fp-edit-dialog .fp-edit-head,.fp-edit-dialog .fp-edit-body,.fp-edit-dialog .fp-edit-actions{padding-left:16px;padding-right:16px}}
+    `;
+    document.head.append(style);
+  }
   async function editRecord(old){
     if(!window.gfsRequireOperator?.())return;
-    const dialog=el('dialog');dialog.style.cssText='border:1px solid #c4d4e1;border-radius:12px;padding:20px;width:min(440px,92vw);color:#183653';
-    const form=el('form');form.append(el('h3','작업지시서 수정 · 제작일정'));
-    const fields={};
-    for(const [key,label,type] of [['site','현장명','text'],['due','납기일','date'],['contact','담당자','text'],
-      ['phone','연락처','text'],['receivedDate','표시면 입고일','date'],['productionDate','유도등반 제작일','date']]){
-      const wrap=el('label',label);wrap.style.cssText='display:block;margin:10px 0';
-      const input=el('input');input.type=type;input.value=old[key]||'';input.style.cssText='display:block;width:100%;border:1px solid #bacddd;border-radius:6px;padding:7px';
-      if(key==='site'||key==='due')input.required=true;
-      fields[key]=input;wrap.append(input);form.append(wrap);
+    ensureEditStyles();
+    const dialog=el('dialog',null,'fp-edit-dialog');
+    dialog.setAttribute('aria-labelledby','fpEditTitle');
+    const form=el('form');
+    const head=el('header',null,'fp-edit-head');
+    const title=el('h3','작업지시서 수정 · 제작일정');title.id='fpEditTitle';
+    head.append(title,el('p','현장 정보와 입고·제작 일정을 확인하고 저장하세요.'));
+    const body=el('div',null,'fp-edit-body'),fields={};
+    const groups=[
+      ['현장 및 납품 정보',[['site','현장명','text'],['due','납기일','date'],['contact','담당자','text'],['phone','연락처','tel']]],
+      ['입고 및 제작 일정',[['receivedDate','표시면 입고일','date'],['productionDate','유도등반 제작일','date']]]
+    ];
+    for(const [heading,items] of groups){
+      const section=el('section',null,'fp-edit-section');section.append(el('h4',heading));
+      for(const [key,label,type] of items){
+        const wrap=el('label',label,'fp-edit-field'+(key==='site'?' fp-edit-wide':''));
+        const input=el('input');input.type=type;input.value=old[key]||'';
+        if(key==='site'||key==='due')input.required=true;
+        fields[key]=input;wrap.append(input);section.append(wrap);
+      }
+      body.append(section);
     }
-    const error=el('p');error.style.color='#a63522';form.append(error);
-    const save=el('button','저장');save.type='submit';
-    const cancel=el('button','취소');cancel.type='button';cancel.onclick=()=>dialog.close();
-    form.append(save,cancel);dialog.append(form);document.body.append(dialog);
+    const error=el('p',null,'fp-edit-error');error.setAttribute('role','alert');body.append(error);
+    const actions=el('footer',null,'fp-edit-actions');
+    const cancel=el('button','취소','fp-edit-cancel');cancel.type='button';cancel.onclick=()=>dialog.close();
+    const save=el('button','변경사항 저장','fp-edit-save');save.type='submit';
+    actions.append(cancel,save);form.append(head,body,actions);dialog.append(form);document.body.append(dialog);
+    let saving=false;
+    dialog.addEventListener('cancel',e=>{if(saving)e.preventDefault()});
     dialog.addEventListener('close',()=>dialog.remove(),{once:true});
     form.onsubmit=async e=>{
       e.preventDefault();if(busy)return;
+      error.textContent='';
       const values=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value.trim()]));
       if(values.receivedDate&&values.productionDate&&values.productionDate<values.receivedDate){
-        error.textContent='제작일은 표시면 입고일 이후로 선택해주세요.';return;
+        error.textContent='제작일은 표시면 입고일 이후로 선택해주세요.';fields.productionDate.focus();return;
       }
-      busy=true;save.disabled=true;
+      busy=true;saving=true;save.disabled=true;cancel.disabled=true;save.textContent='저장 중…';
       try{
         const {key,type,...base}=old;
         const next={...base,...values,revision:(old.revision||0)+1,updatedAt:new Date().toISOString()};
         await persist(next,old,'수정');message('작업지시서 및 제작일정을 저장했습니다.');dialog.close();
       }catch(err){error.textContent='저장 실패 · '+err.message}
-      finally{busy=false;save.disabled=false}
+      finally{busy=false;saving=false;save.disabled=false;cancel.disabled=false;save.textContent='변경사항 저장'}
     };
-    dialog.showModal();
+    dialog.showModal();fields.site.focus();
   }
   async function setArchived(id,archived){
     if(busy)throw Error('저장 중입니다.');
