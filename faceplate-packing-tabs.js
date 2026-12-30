@@ -87,6 +87,23 @@
    @media screen and (max-width:1000px){
     #viewPacking .fp-split-layout{grid-template-columns:minmax(0,1fr)}
    }
+   /* Compact list and selected-record details, limited to the packing screen. */
+   @media screen{
+    #viewPacking .fp-record-picker{display:grid;gap:6px;max-height:clamp(145px,30dvh,330px);overflow-y:auto;scrollbar-gutter:stable;padding:2px}
+    #viewPacking .fp-record-choice{display:grid;gap:3px;text-align:left;width:100%;min-width:0;padding:9px 12px;border:1px solid #cfdae4;border-radius:9px;background:#fff;color:#183653;cursor:pointer;box-shadow:none}
+    #viewPacking .fp-record-choice[aria-pressed=true]{background:#e7f1f8;border-color:#6097bd;box-shadow:inset 3px 0 #32729e}
+    #viewPacking .fp-record-choice strong{font-size:15px;overflow-wrap:anywhere}
+    #viewPacking .fp-record-choice span{font-size:13px;color:#46637a}
+    #viewPacking .fp-record-choice:focus-visible{outline:2px solid #3986b6;outline-offset:1px}
+    #viewPacking .fp-selected-record{margin-top:12px;padding:12px;border:1px solid #cbdbe6;border-radius:11px;background:#f7f9fb}
+    #viewPacking .fp-selected-label{font-size:12px;font-weight:700;color:#426078;margin:0 0 7px}
+    #viewPacking .fp-selected-record .fp-record-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    #viewPacking .fp-record-pagination{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0;font-size:13px}
+    #viewPacking .fp-record-pagination button{padding:4px 10px}
+    #viewPacking .fp-workspace .fp-card{padding:11px 14px}
+    #viewPacking .fp-workspace .fp-title{margin:0 0 8px}
+    #viewPacking .fp-workspace .fp-help{margin:5px 0}
+   }
    .fp-detail-dialog{border:1px solid #c4d4e1;border-radius:14px;width:min(680px,92vw);max-height:80vh;overflow:auto;padding:20px;color:#183653;background:white}
    .fp-detail-dialog::backdrop{background:#142c4355}
   `;document.head.append(style);
@@ -96,7 +113,7 @@
   let moved=null;
   dialog.addEventListener('close',()=>{if(moved){const {detail,marker}=moved;detail.open=false;marker.replaceWith(detail);moved=null}});
   records.addEventListener('click',e=>{
-   const summary=e.target.closest('summary');if(!summary||summary.textContent!=='박스별 내역 보기')return;
+   const summary=e.target.closest('summary');if(!summary||!summary.textContent.startsWith('박스별 내역 보기'))return;
    const detail=summary.parentElement;if(!dialog.showModal)return;
    e.preventDefault();const marker=document.createComment('detail');detail.before(marker);
    moved={detail,marker};dialog.append(detail);detail.open=true;dialog.showModal();
