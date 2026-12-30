@@ -3569,12 +3569,8 @@ function renderCalcPresetsTable() {
                 if (filterYear) {
                     if (gfsLotReportYear(item.lotNo, item.date) !== filterYear) return false;
                 }
-                // 2. 월 필터
-                if (filterMonth) {
-                    if (!item.date) return false;
-                    const parts = item.date.split('-');
-                    if (parts.length < 2 || parts[1] !== filterMonth) return false;
-                }
+                // 2. 로트 기준 월 필터
+                if (filterMonth && gfsLotReportMonth(item.lotNo, item.date) !== filterMonth) return false;
                 // 3. 검색어 필터
                 if (searchVal) {
                     const matchLot = gfsNormalizeLot(item.lotNo,item.date).toLowerCase().includes(searchVal);
@@ -3594,6 +3590,14 @@ function renderCalcPresetsTable() {
             const short=value.match(/^(\d{2})\s*[-–—/]\s*\d+$/)||value.match(/^(\d{2})\d{3}$/);
             if(short)return '20'+short[1];
             return String(date??'').match(/^(\d{4})-\d{2}-\d{2}/)?.[1]||'';
+        }
+        function gfsLotReportMonth(lot,date){
+            const parts=String(date??'').match(/^(\d{4})-(\d{2})-\d{2}/);
+            if(!parts)return '';
+            const reportYear=gfsLotReportYear(lot,date);
+            // 전년도 12월에 미리 입력한 다음 연도 로트는 다음 해 1월에 표시한다.
+            if(parts[2]==='12' && Number(reportYear)===Number(parts[1])+1)return '01';
+            return parts[2];
         }
         function gfsNormalizeLot(value,date){const v=String(value??'').trim(),m=String(date??'').match(/^(\d{4})-\d{2}-\d{2}$/);return m&&/^\d{1,3}$/.test(v)?m[1].slice(-2)+'-'+v.padStart(3,'0'):v}
         function gfsRepeatDefects(rows){const map=new Map();for(const d of rows){const cause=String(d.defectCause||'미분류').trim()||'미분류';const a=map.get(cause)||{cause,count:0,qty:0,lots:new Set()};a.count++;a.qty+=Number(d.defectQty)||0;if(d.lotNo)a.lots.add(String(d.lotNo));map.set(cause,a)}return [...map.values()].sort((a,b)=>b.count-a.count||b.qty-a.qty);}
@@ -5519,7 +5523,7 @@ function issueDisplayOrder(a,b){
  if(ga!==gb)return gb.localeCompare(ga);
  return (Number(a.issueBatchOrder)||0)-(Number(b.issueBatchOrder)||0)||String(b.id||'').localeCompare(String(a.id||''));
 }
-function issueFiltered(){const y=ie('issueYear').value,m=ie('issueMonth').value,q=ie('issueSearch').value.toLowerCase().trim();const f=ie("issueFilterInspection")?.value;return issueRows.filter(x=>(!f||(f==="excluded"?gfsIssueSupply(x):!gfsIssueSupply(x)&&(f==="today"?x.inspection===gfsTodayISO():f==="week"?gfsInspectionThisWeek(x.inspection):f==="managedMissing"?gfsManagedInspectionMissing(x):f==="missing"?!String(x.inspection||"").trim():!!String(x.inspection||"").trim())))&&(!y||gfsLotReportYear(x.lot,x.date)===y)&&(!m||String(x.date||'').slice(5,7)===m)&&(!q||[x.item,issueDisplayName(x),issueCode(x),x.lot,x.number,x.note,x.qty].some(value=>gfsSearchTextMatches(value,q)))).sort(issueDisplayOrder)}
+function issueFiltered(){const y=ie('issueYear').value,m=ie('issueMonth').value,q=ie('issueSearch').value.toLowerCase().trim();const f=ie("issueFilterInspection")?.value;return issueRows.filter(x=>(!f||(f==="excluded"?gfsIssueSupply(x):!gfsIssueSupply(x)&&(f==="today"?x.inspection===gfsTodayISO():f==="week"?gfsInspectionThisWeek(x.inspection):f==="managedMissing"?gfsManagedInspectionMissing(x):f==="missing"?!String(x.inspection||"").trim():!!String(x.inspection||"").trim())))&&(!y||gfsLotReportYear(x.lot,x.date)===y)&&(!m||gfsLotReportMonth(x.lot,x.date)===m)&&(!q||[x.item,issueDisplayName(x),issueCode(x),x.lot,x.number,x.note,x.qty].some(value=>gfsSearchTextMatches(value,q)))).sort(issueDisplayOrder)}
 function issueNumberCell(td,x){
  td.replaceChildren();const wrap=document.createElement('span');wrap.className='issue-number-actions';
  const value=document.createElement('span');value.textContent=String(x.number||'').trim()||'-';
