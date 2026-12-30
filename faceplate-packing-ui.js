@@ -358,6 +358,74 @@
     return pages;
   }
   function download(buf,name,type){const u=URL.createObjectURL(new Blob([buf],{type})),a=make('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000)}
+  // Excel stores one print-area name containing a union of ranges. Keep each
+  // two-box block a separate print area so fitting never combines the blocks.
+  async function setWorkPrintAreas(buffer, pageCount) {
+    const input=new Uint8Array(buffer), dv=new DataView(input.buffer,input.byteOffset,input.byteLength);
+    const u16=(p)=>dv.getUint16(p,true), u32=(p)=>dv.getUint32(p,true);
+    let end=-1;
+    for(let p=input.length-22;p>=Math.max(0,input.length-65557);p--){
+      if(u32(p)===0x06054b50&&p+22+u16(p+20)===input.length){end=p;break}
+    }
+    if(end<0)throw Error('엑셀 ZIP 끝 정보를 찾지 못했습니다.');
+    const count=u16(end+10), centralStart=u32(end+16), entries=[];
+    let pos=centralStart, target=null;
+    for(let i=0;i<count;i++){
+      if(u32(pos)!==0x02014b50)throw Error('엑셀 ZIP 목록이 올바르지 않습니다.');
+      const n=u16(pos+28), extra=u16(pos+30), comment=u16(pos+32);
+      const raw=input.slice(pos,pos+46+n+extra+comment);
+      const name=new TextDecoder().decode(raw.slice(46,46+n));
+      const entry={raw,name,offset:u32(pos+42),size:u32(pos+20),method:u16(pos+10)};
+      entries.push(entry);if(name==='xl/workbook.xml')target=entry;
+      pos+=raw.length;
+    }
+    if(!target)throw Error('엑셀 인쇄 설정을 찾지 못했습니다.');
+    const local=target.offset;
+    if(u32(local)!==0x04034b50)throw Error('엑셀 ZIP 항목이 올바르지 않습니다.');
+    const start=local+30+u16(local+26)+u16(local+28);
+    let data=input.slice(start,start+target.size);
+    if(target.method===8){
+      if(typeof DecompressionStream!=='function')throw Error('최신 Chrome 또는 Edge에서 저장해 주세요.');
+      const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      data=new Uint8Array(await new Response(stream).arrayBuffer());
+    }else if(target.method!==0)throw Error('지원하지 않는 엑셀 압축 방식입니다.');
+    let xml=new TextDecoder().decode(data), found=0;
+    const areas=Array.from({length:pageCount},(_,i)=>
+      "'박스별 작업지시서'!$A$"+(i*26+1)+":$G$"+((i+1)*26)).join(',');
+    xml=xml.replace(/<definedName\b[^>]*>[\s\S]*?<\/definedName>/g,tag=>{
+      if(!/name="_xlnm\.Print_Area"/.test(tag)||!/localSheetId="0"/.test(tag))return tag;
+      found++;return tag.replace(/>[\s\S]*?<\/definedName>/,'>'+areas+'</definedName>');
+    });
+    if(found!==1)throw Error('작업지시서 인쇄 영역을 확인하지 못했습니다.');
+    data=new TextEncoder().encode(xml);
+    let crc=0xffffffff;
+    for(const b of data){crc^=b;for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}
+    crc=(crc^0xffffffff)>>>0;
+    const raw=target.raw, nameLen=new DataView(raw.buffer,raw.byteOffset,raw.byteLength).getUint16(28,true);
+    const nameBytes=raw.slice(46,46+nameLen), header=new Uint8Array(30+nameLen);
+    const hv=new DataView(header.buffer), cv=new DataView(raw.buffer,raw.byteOffset,raw.byteLength);
+    hv.setUint32(0,0x04034b50,true);hv.setUint16(4,20,true);
+    hv.setUint16(6,cv.getUint16(8,true)&~8,true);hv.setUint16(8,0,true);
+    hv.setUint16(10,cv.getUint16(12,true),true);hv.setUint16(12,cv.getUint16(14,true),true);
+    hv.setUint32(14,crc,true);hv.setUint32(18,data.length,true);hv.setUint32(22,data.length,true);
+    hv.setUint16(26,nameLen,true);header.set(nameBytes,30);
+    cv.setUint16(8,cv.getUint16(8,true)&~8,true);cv.setUint16(10,0,true);
+    cv.setUint32(16,crc,true);cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);
+    const sorted=entries.slice().sort((a,b)=>a.offset-b.offset), parts=[];
+    let length=0;
+    for(let i=0;i<sorted.length;i++){
+      const e=sorted[i], next=i+1<sorted.length?sorted[i+1].offset:centralStart;
+      new DataView(e.raw.buffer,e.raw.byteOffset,e.raw.byteLength).setUint32(42,length,true);
+      if(e===target){parts.push(header,data);length+=header.length+data.length}
+      else{const chunk=input.slice(e.offset,next);parts.push(chunk);length+=chunk.length}
+    }
+    const newCentral=length;
+    for(const e of entries){parts.push(e.raw);length+=e.raw.length}
+    const tail=input.slice(end), tv=new DataView(tail.buffer,tail.byteOffset,tail.byteLength);
+    tv.setUint32(12,length-newCentral,true);tv.setUint32(16,newCentral,true);
+    parts.push(tail);
+    return await new Blob(parts).arrayBuffer();
+  }
   async function exportWorkbook() {
     const X=await excel(), w=new X.Workbook();
     // Keep reference data together in one non-printing worksheet.
@@ -393,16 +461,16 @@
     for(const m of state.meta)info.addRow([m.sheet,m.site,m.contact,m.phone,
       state.rows.filter(r=>r.sheet===m.sheet).reduce((n,r)=>n+r.qty,0),m.due,m.address,m.note]);
     const margins={left:0.35,right:0.35,top:0.35,bottom:0.35,header:0.1,footer:0.1};
-    const work=w.addWorksheet('박스별 작업지시서',{pageSetup:{paperSize:9,orientation:'landscape',scale:100,fitToPage:false,fitToWidth:undefined,fitToHeight:undefined,horizontalDpi:undefined,verticalDpi:undefined,margins:{left:0.2,right:0.2,top:0.2,bottom:0.2,header:0,footer:0},horizontalCentered:true,verticalCentered:false}});
+    const work=w.addWorksheet('박스별 작업지시서',{pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:1,horizontalDpi:undefined,verticalDpi:undefined,margins:{left:0.2,right:0.2,top:0.2,bottom:0.2,header:0,footer:0},horizontalCentered:true,verticalCentered:false}});
     const labels=w.addWorksheet('박스라벨',{pageSetup:{paperSize:9,orientation:'portrait',scale:85,fitToPage:false,margins,horizontalCentered:true}});
     // Reference workbook: A:C and E:G are 21 units each, D is 3.
-    work.columns=[21,21,21,3,21,21,21].map(width=>({width}));
+    work.columns=[26.25,26.25,26.25,3.75,26.25,26.25,26.25].map(width=>({width}));
     labels.columns=[8,8,7,8,8,7,3,8,8,7,8,8,7].map(width=>({width}));
     const fill=argb=>({type:'pattern',pattern:'solid',fgColor:{argb}});
     const center={horizontal:'center',vertical:'middle'};
     function merged(sh,row,col,value,font,background){
       sh.mergeCells(row,col,row,col+2);
-      const cell=sh.getCell(row,col);cell.value=value;cell.font={name:'맑은 고딕',...font};
+      const cell=sh.getCell(row,col);cell.value=value;cell.font={name:'맑은 고딕',...font,size:sh===work?font.size*1.25:font.size};
       cell.alignment={...center,shrinkToFit:!font.site,wrapText:!!font.site};
       if(background)cell.fill=fill('FF'+background);
     }
@@ -418,13 +486,13 @@
       const leftUp=b.direction==='좌상우하';
       [leftUp?'좌측 ↑':'좌측 ↓',leftUp?'우측 ↓':'우측 ↑','체결 수량 (EA)'].forEach((v,j)=>{
         const c=sh.getCell(start+3,col+j);c.value=v;c.alignment=center;
-        c.font={name:'맑은 고딕',size:small?9:12,bold:true};c.fill=fill('FFE3E9EF');
+        c.font={name:'맑은 고딕',size:small?9:15,bold:true};c.fill=fill('FFE3E9EF');
       });
       for(let i=0;i<20;i++){
         const line=b.lines[i];
         [line?.left||'',line?.right||'',line?.qty??''].forEach((v,j)=>{
           const c=sh.getCell(start+4+i,col+j);c.value=v;c.alignment=center;
-          c.font={name:'맑은 고딕',size:small?9:15,bold:true};
+          c.font={name:'맑은 고딕',size:small?9:18.75,bold:true};
           if(i%2===0)c.fill=fill('FFE9EEF2');
         });
       }
@@ -433,7 +501,7 @@
     }
     function heights(sh,start,small){
       const h=small?[15,23,17,15,...Array(20).fill(13),17,7]:
-        [20,26,18,18,...Array(20).fill(23),21,2];
+        [20,26,18,18,...Array(20).fill(30.5),21,2];
       h.forEach((v,i)=>sh.getRow(start+i).height=v);
     }
     function labelBlock(b,start,col){
@@ -465,7 +533,7 @@
     workPages.forEach((page,i)=>{
       const start=1+i*26;heights(work,start,false);
       page.forEach((b,j)=>block(work,b,start,j?5:1,false));
-      if(i<workPages.length-1)work.getRow(start+25).addPageBreak();
+
     });
     labelPages.forEach((page,i)=>{
       const start=1+i*32;
@@ -473,8 +541,8 @@
       page.forEach((b,j)=>labelBlock(b,start+(j>=2?16:0),j%2?8:1));
       if(i<labelPages.length-1)labels.getRow(start+31).addPageBreak();
     });
-    // A single print area preserves all pages. Fixed scale keeps manual
-    // two-box page breaks effective in Excel.
+    // The workbook print-area name is expanded after serialization.
+    // Width and font compensation preserve the printed proportions.
     work.pageSetup.printArea='A1:G'+(workPages.length*26);
     labels.pageSetup.printArea='A1:M'+(labelPages.length*32);
     const reference=w.addWorksheet('납품·수량 검증');
@@ -490,7 +558,7 @@
       }
       reference.addRow([]);
     }
-    return await w.xlsx.writeBuffer();
+    return await setWorkPrintAreas(await w.xlsx.writeBuffer(),workPages.length);
   }
   function siteFor(b){const m=state.meta.find(m=>m.sheet===b.lines[0].sheet);return m?.siteDisplay||m?.site||''}
   const exportFolderName='계벽소표시면작업지시서포장';
@@ -505,9 +573,9 @@
   }
   async function writeExport(folder,buffer){
     const stamp=new Date().toISOString().replace(/[-:.]/g,'');
-    let name='계단표시면_포장작업지시서_인쇄v28_'+stamp+'.xlsx', suffix=0;
+    let name='계단표시면_포장작업지시서_인쇄v29_'+stamp+'.xlsx', suffix=0;
     for(;;){
-      try{await folder.getFileHandle(name);name='계단표시면_포장작업지시서_인쇄v28_'+stamp+'_'+(++suffix)+'.xlsx'}
+      try{await folder.getFileHandle(name);name='계단표시면_포장작업지시서_인쇄v29_'+stamp+'_'+(++suffix)+'.xlsx'}
       catch(e){if(e.name==='NotFoundError')break;throw e}
     }
     const file=await folder.getFileHandle(name,{create:true}), stream=await file.createWritable();
@@ -520,7 +588,7 @@
       const folder=await chooseExportFolder();
       const buffer=await exportWorkbook();
       if(folder){const name=await writeExport(folder,buffer);status(exportFolderName+' 폴더에 저장 완료 · '+name)}
-      else{download(buffer,'계단표시면_포장작업지시서_인쇄v28.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');status('브라우저 다운로드 폴더에 저장합니다. 폴더 선택은 Chrome 또는 Edge에서 지원합니다.')}
+      else{download(buffer,'계단표시면_포장작업지시서_인쇄v29.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');status('브라우저 다운로드 폴더에 저장합니다. 폴더 선택은 Chrome 또는 Edge에서 지원합니다.')}
     }catch(e){status(e.name==='AbortError'?'폴더 선택을 취소했습니다.':'엑셀 저장 실패: '+e.message)}
     finally{button.disabled=!readyToGenerate}
   };
