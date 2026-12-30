@@ -561,6 +561,7 @@
     for(const m of state.meta)info.addRow([m.sheet,m.site,m.contact,m.phone,
       state.rows.filter(r=>r.sheet===m.sheet).reduce((n,r)=>n+r.qty,0),m.due,m.address,m.note]);
     const workPageCount=addBoxWorksheets(w,currentContext());
+    const fill=argb=>({type:'pattern',pattern:'solid',fgColor:{argb}});
     const reference=w.addWorksheet('납품·수량 검증');
     reference.columns=[32,36,20,20,20,20,32,46,20,38].map(width=>({width}));
     const band=cell=>{cell.font={name:'맑은 고딕',bold:true,color:{argb:'FFFFFFFF'}};
