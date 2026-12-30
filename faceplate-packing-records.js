@@ -10,39 +10,77 @@
   };
   const cloud=()=>typeof r38Cloud==='function'&&r38Cloud();
   const configured=()=>typeof getEffectiveFirebaseConfig==='function'&&!!getEffectiveFirebaseConfig();
+  function displayDate(value,fallback='미입력'){
+    const s=String(value||'').trim();if(!s)return fallback;
+    const m=s.match(/^(\d{4}|\d{2})[.\/-](\d{1,2})[.\/-](\d{1,2})(?:$|T|\s)/);
+    if(!m)return s;
+    const year=m[1].length===2?'20'+m[1]:m[1];
+    return year+'.'+m[2].padStart(2,'0')+'.'+m[3].padStart(2,'0');
+  }
   function render(){
     const root=$('fpRecordList');if(!root)return;
     root.replaceChildren();
-    if(!records.length){root.append(el('p','등록된 작업지시서 내역이 없습니다.'));return}
+    if(!records.length){root.append(el('p','등록된 작업지시서 내역이 없습니다.','fp-record-empty'));return}
     for(const r of [...records].sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)))){
+      const boxes=Array.isArray(r.boxes)?r.boxes:[];
       const card=el('article',null,'fp-record-card');
-      const title=el('strong',r.site+(r.archived?' · 삭제됨':''));card.append(title);
-      card.append(el('p',r.due+' · '+r.total+' EA · '+r.boxes.length+'박스'+(r.contact?' · '+r.contact:'')));
-      card.append(el('small','등록 '+new Date(r.createdAt).toLocaleString('ko-KR')+(r.filename?' · '+r.filename:'')));
-      const detail=el('details'),summary=el('summary','박스별 내역 보기');detail.append(summary);
+      const heading=el('div',null,'fp-record-heading');
+      heading.append(el('strong',r.site||'현장명 미입력'));
+      if(r.archived)heading.append(el('span','삭제됨','fp-record-badge'));
+      card.append(heading);
+      const facts=el('dl',null,'fp-record-facts');
+      function fact(label,value,cls=''){
+        const item=el('div',null,'fp-record-fact'+(cls?' '+cls:''));
+        item.append(el('dt',label),el('dd',value));facts.append(item);
+      }
+      fact('납기일',displayDate(r.due),'fp-record-due');
+      const qty=Number(r.total);
+      fact('총 수량',(Number.isFinite(qty)?qty.toLocaleString('ko-KR'):'—')+' EA');
+      fact('박스 수',boxes.length.toLocaleString('ko-KR')+'박스');
+      fact('담당자',r.contact||'미입력');
+      card.append(facts);
+      const schedule=el('div',null,'fp-record-schedule');
+      function scheduleItem(label,value,empty){
+        const item=el('span',null,'fp-record-schedule-item');
+        item.append(el('span',label,'fp-record-schedule-label'),
+          el('b',displayDate(value,empty),'fp-record-schedule-value'));
+        if(!value)item.classList.add('is-empty');
+        schedule.append(item);
+      }
+      scheduleItem('표시면 입고일',r.receivedDate,'미입력');
+      scheduleItem('유도등반 제작일',r.productionDate,'미정');
+      card.append(schedule);
+      const detail=el('details',null,'fp-record-detail');
+      detail.append(el('summary','박스별 내역 보기 · '+boxes.length+'박스'));
       let built=false;
       detail.addEventListener('toggle',()=>{
         if(!detail.open||built)return;built=true;
-        for(const box of r.boxes){
+        for(const box of boxes){
           const line=el('div',null,'fp-record-box');
           line.append(el('strong',box.id+' · '+box.building+' · '+box.stairs+' · '+box.direction+' · '+box.qty+' EA'));
           if(box.siteLabel)line.append(el('p',box.siteLabel));
           const table=el('table'),head=el('tr');
           for(const name of ['좌측 층수','우측 층수','수량 EA'])head.append(el('th',name));
           table.append(head);
-          for(const l of box.lines){const tr=el('tr');for(const v of [l.left,l.right,l.qty])tr.append(el('td',v));table.append(tr)}
+          for(const l of box.lines||[]){const tr=el('tr');for(const v of [l.left,l.right,l.qty])tr.append(el('td',v));table.append(tr)}
           line.append(table);detail.append(line);
         }
       });
       card.append(detail);
-      card.append(el('p','표시면 입고 '+(r.receivedDate||'미입력')+' · 유도등반 제작 '+(r.productionDate||'미정')));
+      const meta=el('div',null,'fp-record-meta');
+      const created=new Date(r.createdAt);
+      if(!Number.isNaN(created.getTime()))meta.append(el('span','등록 '+created.toLocaleString('ko-KR')));
+      if(r.filename)meta.append(el('span','원본 파일 · '+r.filename));
+      if(meta.childNodes.length)card.append(meta);
+      const actions=el('div',null,'fp-record-actions');
       if(!r.archived){
         const edit=el('button','수정 / 제작일정');edit.type='button';
-        edit.onclick=()=>editRecord(r).catch(e=>message(e.message,true));card.append(edit);
+        edit.onclick=()=>editRecord(r).catch(e=>message(e.message,true));actions.append(edit);
       }
       const toggle=el('button',r.archived?'삭제 취소':'삭제');toggle.type='button';
+      toggle.className='fp-record-delete';
       toggle.onclick=()=>setArchived(r.id,!r.archived).catch(e=>message(e.message,true));
-      card.append(toggle);root.append(card);
+      actions.append(toggle);card.append(actions);root.append(card);
     }
   }
   async function localLoad(){
