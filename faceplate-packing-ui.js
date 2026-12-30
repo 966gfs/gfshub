@@ -7,7 +7,7 @@
   const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
   const status=msg=>{const el=$('fpStatus');el.textContent=msg;el.dataset.state=msg.startsWith('검증 완료')?'ok':msg.includes('실패')||msg.includes('중단')?'error':'pending'};
   const enable=()=>{const ready=readyToGenerate&&boxes.length>0;
-    for(const id of ['fpExport','fpPrintWork','fpPrintLabel'])$(id).disabled=!ready};
+    for(const id of ['fpExport','fpPrintWork','fpPdfWork','fpPrintLabel']){const el=$(id);if(el)el.disabled=!ready}};
   function invalidate(){boxes=[];readyToGenerate=false;$('fpBoxes').replaceChildren();$('fpErrors').replaceChildren();$('fpDelivery').replaceChildren();$('fpAuditPanel')?.replaceChildren();enable()}
   function auditPanel(){
     let panel=$('fpAuditPanel');
@@ -592,21 +592,131 @@
     }catch(e){status(e.name==='AbortError'?'폴더 선택을 취소했습니다.':'엑셀 저장 실패: '+e.message)}
     finally{button.disabled=!readyToGenerate}
   };
+  // Direct PDF output avoids browser-added URLs and print headers.
+  const pdfFolderName='계벽소표시면작업지시서생성';
+  let pdfFolder=null;
+  async function choosePdfFolder(){
+    if(pdfFolder)return pdfFolder;
+    if(!window.isSecureContext||typeof window.showDirectoryPicker!=='function')return null;
+    const parent=await window.showDirectoryPicker({id:'faceplate-pdf',startIn:'desktop',mode:'readwrite'});
+    pdfFolder=parent.name===pdfFolderName?parent:await parent.getDirectoryHandle(pdfFolderName,{create:true});
+    return pdfFolder;
+  }
+  function canvasJpeg(canvas){
+    return new Promise((resolve,reject)=>canvas.toBlob(
+      b=>b?resolve(b):reject(Error('PDF 페이지 이미지를 만들지 못했습니다.')),'image/jpeg',0.96));
+  }
+  async function workPdf(){
+    const pages=printPages('work').map(page=>page.map(b=>({
+      id:b.id,building:b.building,stairs:b.stairs,direction:b.direction,qty:b.qty,
+      site:siteFor(b),shade:'#'+color(b.building),lines:b.lines.map(l=>({...l}))
+    })));
+    if(!pages.length)throw Error('출력할 작업지시서가 없습니다.');
+    if(document.fonts?.ready)await document.fonts.ready;
+    const enc=new TextEncoder(), parts=[], offsets=[0];
+    let length=0;
+    function append(value){
+      const bytes=typeof value==='string'?enc.encode(value):value;
+      parts.push(bytes);length+=bytes.byteLength;
+    }
+    function object(id,content){
+      offsets[id]=length;append(id+' 0 obj\n');append(content);append('\nendobj\n');
+    }
+    append('%PDF-1.4\n');append(new Uint8Array([37,226,227,207,211,10]));
+    object(1,'<< /Type /Catalog /Pages 2 0 R >>');
+    const kids=pages.map((_,i)=>(3+i*3)+' 0 R').join(' ');
+    object(2,'<< /Type /Pages /Count '+pages.length+' /Kids ['+kids+'] >>');
+    const mm=300/25.4, width=297, height=210;
+    const pw=(width*72/25.4).toFixed(3),ph=(height*72/25.4).toFixed(3);
+    for(let i=0;i<pages.length;i++){
+      const canvas=document.createElement('canvas');
+      canvas.width=Math.round(width*mm);canvas.height=Math.round(height*mm);
+      const ctx=canvas.getContext('2d');
+      if(!ctx)throw Error('PDF 캔버스를 만들지 못했습니다.');
+      ctx.scale(canvas.width/width,canvas.height/height);
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);
+      function rect(x,y,w,h,fill){ctx.fillStyle=fill;ctx.fillRect(x,y,w,h)}
+      function text(value,x,y,w,h,pt,ink='#183653'){
+        const str=String(value??'');if(!str)return;
+        let size=pt*25.4/72;
+        const font=()=>{ctx.font='700 '+size+'px "Malgun Gothic","맑은 고딕","Noto Sans CJK KR",sans-serif'};
+        font();
+        while(ctx.measureText(str).width>w-1.2&&size>1.5){size-=0.1;font()}
+        ctx.fillStyle=ink;ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText(str,x+w/2,y+h/2);
+      }
+      pages[i].forEach((b,j)=>{
+        const x=j?151:9.5, y=9, w=136.5;
+        text(b.site,x,y,w,12,11);
+        rect(x,y+12,w,12,b.shade);text(b.building+'  |  '+b.id+'  |  '+b.qty+' EA',x,y+12,w,12,18,'#fff');
+        text((b.stairs&&b.stairs!=='-'?b.stairs+' / ':'')+b.direction,x,y+24,w,8,14);
+        const up=b.direction==='좌상우하', heads=[up?'좌측 ↑':'좌측 ↓',up?'우측 ↓':'우측 ↑','체결 수량 (EA)'];
+        rect(x,y+32,w,7,'#e3e9ef');
+        heads.forEach((v,k)=>text(v,x+k*w/3,y+32,w/3,7,13,'#000'));
+        for(let n=0;n<20;n++){
+          const yy=y+39+n*7.05, line=b.lines[n];
+          if(n%2===0)rect(x,yy,w,7.05,'#e9eef2');
+          [line?.left||'',line?.right||'',line?.qty??''].forEach((v,k)=>text(v,x+k*w/3,yy,w/3,7.05,13,'#000'));
+        }
+        rect(x,y+181,w,9,b.shade);text('포장 합계  '+b.qty+' EA',x,y+181,w,9,15,'#fff');
+      });
+      const jpeg=new Uint8Array(await (await canvasJpeg(canvas)).arrayBuffer());
+      canvas.width=1;canvas.height=1;
+      const id=3+i*3, contentId=id+1, imageId=id+2;
+      object(id,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources << /XObject << /Im0 '+imageId+' 0 R >> >> /Contents '+contentId+' 0 R >>');
+      const commands='q\n'+pw+' 0 0 '+ph+' 0 0 cm\n/Im0 Do\nQ\n';
+      object(contentId,'<< /Length '+enc.encode(commands).length+' >>\nstream\n'+commands+'endstream');
+      offsets[imageId]=length;append(imageId+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+Math.round(width*mm)+' /Height '+Math.round(height*mm)+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpeg.length+' >>\nstream\n');
+      append(jpeg);append('\nendstream\nendobj\n');
+      status('PDF 생성 중 · '+(i+1)+' / '+pages.length+'페이지');
+      await new Promise(resolve=>setTimeout(resolve,0));
+    }
+    const xref=length, count=offsets.length;
+    append('xref\n0 '+count+'\n0000000000 65535 f \n');
+    for(let i=1;i<count;i++)append(String(offsets[i]).padStart(10,'0')+' 00000 n \n');
+    append('trailer\n<< /Size '+count+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
+    return new Blob(parts,{type:'application/pdf'});
+  }
+  async function saveWorkPdf(){
+    if(!readyToGenerate||!boxes.length)return;
+    const button=$('fpPdfWork');button.disabled=true;
+    try{
+      const folder=await choosePdfFolder();
+      const blob=await workPdf();
+      const stamp=new Date().toISOString().replace(/[-:.]/g,'');
+      const base='계단표시면_작업지시서_'+stamp;
+      if(folder){
+        let name=base+'.pdf',suffix=0;
+        for(;;){
+          try{await folder.getFileHandle(name);name=base+'_'+(++suffix)+'.pdf'}
+          catch(e){if(e.name==='NotFoundError')break;throw e}
+        }
+        const file=await folder.getFileHandle(name,{create:true}),stream=await file.createWritable();
+        await stream.write(blob);await stream.close();
+        status(pdfFolderName+' 폴더에 PDF 저장 완료 · '+name);
+      }else{
+        const url=URL.createObjectURL(blob),a=document.createElement('a');
+        a.href=url;a.download=base+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+        status('PDF 다운로드 완료 · 폴더 직접 저장은 Chrome 또는 Edge에서 지원합니다.');
+      }
+    }catch(e){status(e.name==='AbortError'?'폴더 선택을 취소했습니다.':'PDF 저장 실패 · '+e.message)}
+    finally{button.disabled=!readyToGenerate||!boxes.length}
+  }
   function print(kind) {
     const frame=make('iframe');frame.style.cssText='position:fixed;width:1px;height:1px;left:-10000px;border:0';document.body.append(frame);
     const doc=frame.contentDocument;doc.open();doc.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"></head><body></body></html>');doc.close();
     const style=doc.createElement('style');
     const work=kind==='work';
-    style.textContent=`@page{size:A4 ${work?'landscape':'portrait'};margin:9mm}
+    style.textContent=`@page{size:A4 ${work?'landscape':'portrait'};margin:0}
       *{box-sizing:border-box;print-color-adjust:exact;-webkit-print-color-adjust:exact}
       html,body{margin:0;padding:0;font-family:"Malgun Gothic","맑은 고딕","Noto Sans CJK KR",sans-serif;color:#183653}
-      .page{position:relative;width:${work?'278':'191'}mm;height:${work?'190':'277'}mm;break-after:page;overflow:hidden}
+      .page{position:relative;width:${work?'297':'210'}mm;height:${work?'209.8':'296.8'}mm;break-after:page;overflow:hidden}
       .page:last-child{break-after:auto}
       .box{position:absolute;width:${work?'136.5':'93.5'}mm;height:${work?'190':'136.5'}mm;text-align:center}
-      .box:nth-child(odd){left:0}
-      .box:nth-child(even){right:0}
-      .box:nth-child(-n+2){top:0}
-      .box:nth-child(n+3){bottom:0}
+      .box:nth-child(odd){left:9.5mm}
+      .box:nth-child(even){right:9.5mm}
+      .box:nth-child(-n+2){top:9mm}
+      .box:nth-child(n+3){bottom:9mm}
       .site{height:${work?'12':'11'}mm;display:flex;align-items:center;justify-content:center;
         font-size:${work?'11':'9'}pt;font-weight:700;line-height:1.15;overflow-wrap:anywhere}
       .head,.total{color:white;font-weight:700;background:#24486a;display:flex;align-items:center;justify-content:center}
@@ -649,5 +759,6 @@
     }
     frame.contentWindow.focus();frame.contentWindow.print();setTimeout(()=>frame.remove(),60000);
   }
+  if($('fpPdfWork'))$('fpPdfWork').onclick=saveWorkPdf;
   $('fpPrintWork').onclick=()=>{if(readyToGenerate)print('work')};$('fpPrintLabel').onclick=()=>{if(readyToGenerate)print('label')};
 })();
