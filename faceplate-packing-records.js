@@ -112,15 +112,6 @@
       const boxes=Array.isArray(r.boxes)?r.boxes:[];
       const card=el('article',null,'fp-record-card');card.dataset.packingId=r.id;
       card.classList.add('fp-selected-record');
-      const heading=el('div',null,'fp-record-heading');
-      heading.append(el('strong',r.site||'현장명 미입력'));
-      if(r.archived)heading.append(el('span','삭제됨','fp-record-state is-archived'));
-      else {
-        const state=el('span',!r.receivedDate?'입고일 미입력':!r.productionDate?'제작일 미정':'일정 등록','fp-record-state');
-        if(r.receivedDate&&r.productionDate)state.classList.add('is-ready');
-        heading.append(state);
-      }
-      card.append(heading);
       const facts=el('div',null,'fp-inline-facts');
       function fact(label,value){
         const item=el('span');item.append(el('span',label+' '),el('b',value));facts.append(item);
@@ -130,6 +121,12 @@
       fact('수량',(Number.isFinite(qty)?qty.toLocaleString('ko-KR'):'—')+' EA');
       fact('박스',boxes.length.toLocaleString('ko-KR')+'박스');
       fact('담당',r.contact||'미입력');
+      if(r.archived)facts.append(el('span','삭제됨','fp-record-state is-archived'));
+      else {
+        const state=el('span',!r.receivedDate?'입고일 미입력':!r.productionDate?'제작일 미정':'일정 등록','fp-record-state');
+        if(r.receivedDate&&r.productionDate)state.classList.add('is-ready');
+        facts.append(state);
+      }
       card.append(facts);
       const schedule=el('div',null,'fp-record-schedule');
       function scheduleItem(label,value,empty){
@@ -446,5 +443,6 @@
   window.gfsPackingRecords={connect,register,homePlan,showRecord};
   document.addEventListener('DOMContentLoaded',connect);
 })();
+
 
 
