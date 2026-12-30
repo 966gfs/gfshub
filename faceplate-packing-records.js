@@ -207,6 +207,16 @@
     render();
   }
   function upsert(r){records=[r,...records.filter(x=>x.id!==r.id)]}
+  function canonicalBoxes(items){
+    return (items||[]).map(b=>({
+      id:String(b.id||''),building:String(b.building||''),stairs:String(b.stairs||''),
+      direction:String(b.direction||''),qty:b.qty,
+      lines:(b.lines||[]).map(l=>({left:String(l.left||''),right:String(l.right||''),qty:l.qty}))
+    }));
+  }
+  function currentFingerprintValue(site,due,items){
+    return JSON.stringify([String(site||'').trim(),String(due||'').trim(),canonicalBoxes(items)]);
+  }
   async function register(payload){
     if(busy)throw Error('등록 중입니다. 잠시 후 확인해주세요.');
     if(!window.gfsRequireOperator?.())throw Error('승인된 운영자로 로그인해주세요.');
@@ -224,15 +234,18 @@
           !Number.isSafeInteger(b.qty)||b.qty<1||b.qty>20||
           b.lines.some(l=>!l.left||!l.right||!Number.isSafeInteger(l.qty)||l.qty<1)||
           b.lines.reduce((n,l)=>n+l.qty,0)!==b.qty))throw Error('현장·납기·박스 수량을 확인해주세요.');
+      if(!window.GfsFaceplatePacking?.validDue(due))throw Error('납기일을 확인해주세요.');
       const total=boxes.reduce((n,b)=>n+b.qty,0);
       const id='fp_'+await digest([site,due,boxes.map(({siteLabel,...box})=>box)]);
-      if(records.some(r=>r.id===id)){message('같은 작업지시서가 이미 등록되어 있습니다.');return false}
+      const fingerprint=currentFingerprintValue(site,due,boxes);
+      const duplicate=records.find(r=>r.id===id||currentFingerprintValue(r.site,r.due,r.boxes)===fingerprint);
+      if(duplicate)return {status:duplicate.archived?'archived':'duplicate',id:duplicate.id};
       const now=new Date().toISOString(),actor=window.gfsAuditActor?.();
       const record={id,site,due,contact:String(payload.contact||''),phone:String(payload.phone||''),
         filename:String(payload.filename||''),total,boxes,archived:false,revision:1,
         createdAt:now,updatedAt:now,actorName:actor?.name||'미기록'};
       if(new TextEncoder().encode(JSON.stringify(record)).length>850000)throw Error('내역이 너무 커서 한 번에 저장할 수 없습니다.');
-      await persist(record,null,'등록');message('작업지시서 내역 등록 완료 · '+total+' EA / '+boxes.length+'박스');return true;
+      await persist(record,null,'등록');message('작업지시서 내역 등록 완료 · '+total+' EA / '+boxes.length+'박스');return {status:'saved',id};
     }finally{busy=false}
   }
   function ensureEditStyles(){
@@ -290,7 +303,7 @@
       const section=el('section',null,'fp-edit-section');section.append(el('h4',heading));
       for(const [key,label,type] of items){
         const wrap=el('label',label,'fp-edit-field'+(key==='site'?' fp-edit-wide':''));
-        const input=el('input');input.type=type;input.value=old[key]||'';
+        const input=el('input');input.type=key==='due'&&old[key]==='긴급'?'text':type;input.value=old[key]||'';
         if(key==='site'||key==='due')input.required=true;
         fields[key]=input;wrap.append(input);section.append(wrap);
       }
@@ -308,6 +321,9 @@
       e.preventDefault();if(busy)return;
       error.textContent='';
       const values=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value.trim()]));
+      if('due' in values&&!window.GfsFaceplatePacking?.validDue(values.due)){
+        error.textContent='실제 납기일 또는 긴급을 입력해주세요.';fields.due.focus();return;
+      }
       if(values.receivedDate&&values.productionDate&&values.productionDate<values.receivedDate){
         error.textContent='제작일은 표시면 입고일 이후로 선택해주세요.';fields.productionDate.focus();return;
       }
@@ -341,11 +357,15 @@
       button.append(el('strong',label),el('small',description));
       button.onclick=async()=>{
         if(running)return;
-        const latest=records.find(r=>r.id===snapshot.id);
-        if(!latest||latest.archived||latest.revision!==snapshot.revision){error.textContent='내역이 변경되었습니다. 창을 닫고 최신 내역을 다시 선택해주세요.';return}
+
         if(!window.gfsPackingOutput){error.textContent='출력 기능을 불러오지 못했습니다. 새로고침해주세요.';return}
         running=true;error.textContent='';button.disabled=true;
-        try{await action()}catch(e){error.textContent='출력 실패 · '+e.message}
+        try{
+          const latest=cloud()?(await firestoreDb.collection(kind).doc(snapshot.id).get({source:'server'})):null;
+          const current=latest?(latest.exists?latest.data():null):records.find(r=>r.id===snapshot.id);
+          if(!current||current.archived||current.revision!==snapshot.revision)throw Error('내역이 변경되었습니다. 창을 닫고 최신 내역을 다시 선택해주세요.');
+          await action();
+        }catch(e){error.textContent='출력 실패 · '+e.message}
         finally{running=false;button.disabled=false}
       };
       actions.append(button);
